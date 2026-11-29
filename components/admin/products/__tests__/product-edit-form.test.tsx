@@ -599,7 +599,7 @@ describe("EditProductForm", () => {
     await act(async () => {});
 
     await user.click(screen.getByRole("tab", { name: /Pairs/i }));
-    const search = screen.getByPlaceholderText(/Search by name, slug, or SKU/i);
+    const search = screen.getByPlaceholderText(/Search by name or SKU/i);
     await user.type(search, "charm");
 
     expect(screen.queryByRole("tab", { name: /unsaved edits/i })).not.toBeInTheDocument();
