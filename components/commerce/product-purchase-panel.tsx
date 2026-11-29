@@ -158,9 +158,11 @@ function PriceBlock({
 function KitSummaryLine({
   product,
   state,
+  emphasize = false,
 }: {
   product: ProductSummary;
   state: ReturnType<typeof useProductVariantSelection>;
+  emphasize?: boolean;
 }) {
   const { t, plural, locale } = useTranslations();
   const price = state.selectedVariant ? state.selectedVariant.price : product.price;
@@ -172,18 +174,21 @@ function KitSummaryLine({
   return (
     <p
       data-product-slug={product.slug}
-      className="text-sm leading-6 text-foreground/78"
+      className="flex items-baseline justify-between gap-4 text-xs leading-5 text-foreground/78 md:text-sm md:leading-6"
     >
-      <Link
-        href={localePath(locale, `/products/${product.slug}`)}
-        className="font-medium text-foreground underline-offset-4 hover:text-couture-red hover:underline"
-      >
-        {product.title}
-      </Link>
-      <span className="text-foreground/40"> · </span>
-      <span>{stockLabel(signal, t, plural)}</span>
-      <span className="text-foreground/40"> · </span>
-      <span className="tabular-nums">{price}</span>
+      <span className="min-w-0">
+        <Link
+          href={localePath(locale, `/products/${product.slug}`)}
+          className={`font-medium underline-offset-4 hover:underline ${
+            emphasize ? "text-couture-red hover:text-couture-red" : "text-foreground hover:text-couture-red"
+          }`}
+        >
+          {product.title}
+        </Link>
+        <span className="text-foreground/40"> · </span>
+        <span>{stockLabel(signal, t, plural)}</span>
+      </span>
+      <span className="shrink-0 tabular-nums text-foreground">{price}</span>
     </p>
   );
 }
@@ -292,19 +297,19 @@ function KitPurchase({
     <div
       data-component="ProductPurchasePanel"
       data-pairing="kit"
-      className={compact ? "space-y-4" : "border-y border-foreground/14 py-5 md:py-6"}
+      className={compact ? "space-y-3" : "border-y border-foreground/14 py-3 md:py-3.5"}
     >
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <PriceBlock product={product} selectedVariant={primary.selectedVariant ?? null} />
           <StockStatusRow signal={primarySignal} restockNotice={primaryRestock} />
         </div>
         <ProductPairingCarousel />
       </div>
 
-      <div className="space-y-3 border-t border-foreground/14 pt-4">
+      <div className="space-y-2 border-t border-foreground/14 pt-3">
         <KitSummaryLine product={product} state={primary} />
-        <KitSummaryLine product={partnerProduct} state={secondary} />
+        <KitSummaryLine product={partnerProduct} state={secondary} emphasize />
 
         {product.options.length > 0 || partnerProduct.options.length > 0 ? (
           <div className="space-y-4 pt-1">
@@ -333,52 +338,52 @@ function KitPurchase({
           </ul>
         ) : null}
 
-        <p className="font-serif text-2xl text-foreground">
-          {t("product.pairings.kitTotal", {
-            total: formatCurrency(kitTotal, product.currency, locale),
-          })}
+        <p className="flex items-baseline justify-between gap-4 font-serif text-xl text-foreground md:text-2xl">
+          <span>{t("product.pairings.kitTotalLabel")}</span>
+          <span className="tabular-nums">
+            {formatCurrency(kitTotal, product.currency, locale)}
+          </span>
         </p>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="min-w-0 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full">
-            <AddToCartButton
-              lines={[
-                {
-                  productSlug: product.slug,
-                  merchandiseId: primary.selectedVariant?.merchandiseId ?? undefined,
-                  sku: primary.selectedVariant?.sku || product.sku,
-                  itemName: product.title,
-                  price: primaryPrice,
-                },
-                {
-                  productSlug: partnerProduct.slug,
-                  merchandiseId: secondary.selectedVariant?.merchandiseId ?? undefined,
-                  sku: secondary.selectedVariant?.sku || partnerProduct.sku,
-                  itemName: partnerProduct.title,
-                  price: secondaryPrice,
-                },
-              ]}
-              value={kitTotal}
-              currency={product.currency}
-              disabled={!kitAvailable}
-              label={t("product.pairings.addKit")}
-              unavailableLabel={t("product.outOfStock")}
-            />
-          </div>
-          <div className="min-w-0 [&_[data-component=AddToCartButton]]:block [&_button]:w-full">
-            <AddToCartButton
-              productSlug={product.slug}
-              merchandiseId={primary.selectedVariant?.merchandiseId ?? undefined}
-              sku={primary.selectedVariant?.sku || product.sku}
-              itemName={product.title}
-              value={primaryPrice}
-              currency={product.currency}
-              disabled={!primarySignal.canPurchase}
-              label={t("product.pairings.addCurrentOnly", { title: product.title })}
-              variant="secondary"
-              unavailableLabel={unavailableCtaLabel(primarySignal, t)}
-            />
-          </div>
+        <div
+          data-kit-ctas="stacked"
+          className="grid grid-cols-1 gap-2 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full"
+        >
+          <AddToCartButton
+            lines={[
+              {
+                productSlug: product.slug,
+                merchandiseId: primary.selectedVariant?.merchandiseId ?? undefined,
+                sku: primary.selectedVariant?.sku || product.sku,
+                itemName: product.title,
+                price: primaryPrice,
+              },
+              {
+                productSlug: partnerProduct.slug,
+                merchandiseId: secondary.selectedVariant?.merchandiseId ?? undefined,
+                sku: secondary.selectedVariant?.sku || partnerProduct.sku,
+                itemName: partnerProduct.title,
+                price: secondaryPrice,
+              },
+            ]}
+            value={kitTotal}
+            currency={product.currency}
+            disabled={!kitAvailable}
+            label={t("product.pairings.addKit")}
+            unavailableLabel={t("product.outOfStock")}
+          />
+          <AddToCartButton
+            productSlug={product.slug}
+            merchandiseId={primary.selectedVariant?.merchandiseId ?? undefined}
+            sku={primary.selectedVariant?.sku || product.sku}
+            itemName={product.title}
+            value={primaryPrice}
+            currency={product.currency}
+            disabled={!primarySignal.canPurchase}
+            label={t("product.pairings.addCurrentOnly", { title: product.title })}
+            variant="secondary"
+            unavailableLabel={unavailableCtaLabel(primarySignal, t)}
+          />
         </div>
       </div>
     </div>

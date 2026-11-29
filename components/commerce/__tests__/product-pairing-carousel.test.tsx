@@ -78,6 +78,7 @@ describe("ProductPairingCarousel equal grid", () => {
     expect(grid).toHaveClass("grid");
     expect(grid).toHaveClass("grid-cols-2");
     expect(grid).toHaveClass("md:grid-cols-3");
+    expect(grid).toHaveClass("xl:grid-cols-4");
 
     const cards = screen.getAllByRole("button");
     expect(cards).toHaveLength(3);

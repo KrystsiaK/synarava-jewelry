@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Link2 } from "lucide-react";
@@ -36,6 +37,15 @@ type ProductPairingsManagerProps = {
 
 const PAIRS_HELP =
   "Synarava-only necklace ↔ charm links. Not pushed to Shopify. A partner is hidden on the storefront unless it is ACTIVE + PUBLIC and has a Shopify variant merchandise id — draft, private, unlisted, or variant-less partners stay off the PDP carousel even while linked here. Pair photos can be multiple; reorder and delete them one by one.";
+
+function partnerStatusLine(partner: AdminProductPairingRow["partner"]): string {
+  const visible =
+    partner.status === "ACTIVE" && partner.visibility === "PUBLIC" && partner.hasShopifyVariant;
+  const status = partner.status.charAt(0) + partner.status.slice(1).toLowerCase();
+  const visibility = partner.visibility.charAt(0) + partner.visibility.slice(1).toLowerCase();
+  if (visible) return `${status} · ${visibility} · visible on site`;
+  return `${status} · ${visibility}`;
+}
 
 export function ProductPairingsManager({
   productId,
@@ -109,7 +119,7 @@ export function ProductPairingsManager({
               <li key={row.id} className="flex items-center gap-3 text-sm">
                 <Link2 className="size-4 shrink-0 text-[var(--adm-muted)]" aria-hidden />
                 <Link
-                  href={`/admin/products/${row.partner.slug}`}
+                  href={`/admin/products/${row.partner.id}`}
                   className="font-medium text-[var(--adm-ink)] underline-offset-2 hover:underline"
                 >
                   {row.partner.name}
@@ -121,10 +131,15 @@ export function ProductPairingsManager({
         </section>
       ) : (
         <>
-          <section className="space-y-3" aria-label="Add pairing partner">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[var(--adm-ink)]">Pairs</h3>
+            <AdminHelp label="Pairs guidance">{PAIRS_HELP}</AdminHelp>
+          </div>
+
+          <section className="space-y-3" aria-label="Add charm">
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--adm-muted)]">
-                Add addon product
+                Add charm
               </span>
               <AdminTextControl
                 name="pairing-search"
@@ -134,7 +149,7 @@ export function ProductPairingsManager({
                   // Inside the product Save form — Enter must not submit Save.
                   if (event.key === "Enter") event.preventDefault();
                 }}
-                placeholder="Search by name, slug, or SKU"
+                placeholder="Search by name or SKU"
                 clearable
                 onClear={() => setQuery("")}
               />
@@ -177,12 +192,12 @@ export function ProductPairingsManager({
           </section>
 
           <AdminOrderedList
-            label="Linked addons"
-            help={PAIRS_HELP}
+            label="Linked charms"
             items={pairings}
             getKey={(row) => row.id}
             minItems={0}
             showItemControls={false}
+            className="!space-y-3 [&_.adm-ordered-list__header]:sr-only [&_.adm-ordered-list__rows]:space-y-3 [&_.adm-ordered-list__row]:rounded-[var(--adm-radius)] [&_.adm-ordered-list__row]:border [&_.adm-ordered-list__row]:border-[var(--adm-border)] [&_.adm-ordered-list__row]:bg-[var(--adm-panel)] [&_.adm-ordered-list__row]:p-4"
             onChange={(next) => {
               const previousIds = pairings.map((row) => row.id);
               const nextIds = next.map((row) => row.id);
@@ -203,17 +218,28 @@ export function ProductPairingsManager({
               });
             }}
             renderItem={(row, controls) => (
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-bg-soft)]">
+                    {row.partner.imageUrl ? (
+                      <Image
+                        src={row.partner.imageUrl}
+                        alt=""
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : null}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={`/admin/products/${row.partner.slug}`}
-                      className="font-medium text-[var(--adm-ink)] underline-offset-2 hover:underline"
+                      href={`/admin/products/${row.partner.id}`}
+                      className="font-medium text-[var(--adm-ink)] underline underline-offset-2 hover:text-[var(--adm-accent)]"
                     >
                       {row.partner.name}
                     </Link>
-                    <p className="text-xs text-[var(--adm-muted)]">
-                      {row.partner.status}/{row.partner.visibility} · /{row.partner.slug}
+                    <p className="mt-0.5 text-xs text-[var(--adm-muted)]">
+                      {partnerStatusLine(row.partner)}
                     </p>
                     {row.partner.status !== "ACTIVE"
                     || row.partner.visibility !== "PUBLIC"
@@ -236,41 +262,46 @@ export function ProductPairingsManager({
                   />
                 </div>
 
-                <AdminMediaTiles
-                  items={row.images.map((image) => ({
-                    id: image.id,
-                    url: image.imageUrl,
-                  }))}
-                  disabled={isPending}
-                  addLabel="Add photo"
-                  emptyHint="No pair photos yet. Add a photo to show this pair together on the product page."
-                  onAdd={(file) => {
-                    const body = new FormData();
-                    body.set("pairingId", row.id);
-                    body.set("productId", productId);
-                    body.set("file", file);
-                    startTransition(async () => {
-                      applyResult(await uploadProductPairingImageAction(body));
-                    });
-                  }}
-                  onMove={(imageId, direction) => {
-                    startTransition(async () => {
-                      applyResult(
-                        await reorderProductPairingImageAction(
-                          row.id,
-                          imageId,
-                          direction === "left" ? "up" : "down",
-                          productId,
-                        ),
-                      );
-                    });
-                  }}
-                  onRemove={(imageId) => {
-                    startTransition(async () => {
-                      applyResult(await deleteProductPairingImageAction(imageId, productId));
-                    });
-                  }}
-                />
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--adm-muted)]">
+                    Pair photos · {row.images.length}
+                  </p>
+                  <AdminMediaTiles
+                    items={row.images.map((image) => ({
+                      id: image.id,
+                      url: image.imageUrl,
+                    }))}
+                    disabled={isPending}
+                    addLabel="Add photo"
+                    emptyHint="No photos: the site shows both products side by side."
+                    onAdd={(file) => {
+                      const body = new FormData();
+                      body.set("pairingId", row.id);
+                      body.set("productId", productId);
+                      body.set("file", file);
+                      startTransition(async () => {
+                        applyResult(await uploadProductPairingImageAction(body));
+                      });
+                    }}
+                    onMove={(imageId, direction) => {
+                      startTransition(async () => {
+                        applyResult(
+                          await reorderProductPairingImageAction(
+                            row.id,
+                            imageId,
+                            direction === "left" ? "up" : "down",
+                            productId,
+                          ),
+                        );
+                      });
+                    }}
+                    onRemove={(imageId) => {
+                      startTransition(async () => {
+                        applyResult(await deleteProductPairingImageAction(imageId, productId));
+                      });
+                    }}
+                  />
+                </div>
               </div>
             )}
           />

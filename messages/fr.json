@@ -117,7 +117,8 @@
       "kitTotal": "Total du set {total}",
       "partnerSectionLabel": "Pièce associée",
       "partnerEyebrow": "À porter avec",
-      "kitUnavailableNotice": "{title} est en rupture de stock"
+      "kitUnavailableNotice": "{title} est en rupture de stock",
+      "kitTotalLabel": "Total du set"
     }
   },
   "announcement": {

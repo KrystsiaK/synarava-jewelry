@@ -14,14 +14,14 @@ export function ProductPairingCarousel() {
     <section
       data-component="ProductPairingCarousel"
       aria-label={t("product.pairings.carouselLabel")}
-      className="mt-5"
+      className="mt-2.5"
     >
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-foreground/55">
+      <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-foreground/55">
         {t("product.pairings.carouselTitle")}
       </p>
       <ul
         data-pairing-grid="equal"
-        className="grid grid-cols-2 gap-3 md:grid-cols-3"
+        className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4"
       >
         {pairing.partners.map((partner) => {
           const selected = pairing.selectedPartner?.product.slug === partner.product.slug;
@@ -41,24 +41,24 @@ export function ProductPairingCarousel() {
                       : "border-foreground/16 hover:border-foreground/45"
                 }`}
               >
-                <span className="relative block h-[148px] w-full shrink-0 overflow-hidden bg-surface">
+                <span className="relative block aspect-square w-full shrink-0 overflow-hidden bg-surface xl:h-[6.25rem] xl:aspect-auto">
                   <Image
                     src={partner.product.image}
                     alt={partner.product.title}
                     fill
-                    sizes="(max-width: 768px) 45vw, 160px"
+                    sizes="(max-width: 768px) 45vw, 120px"
                     className="object-cover"
                   />
                 </span>
-                <span className="flex min-h-0 flex-1 flex-col px-2 pb-2 pt-2">
-                  <span className="line-clamp-2 text-[0.72rem] font-semibold leading-4 text-foreground">
+                <span className="flex min-h-0 flex-1 flex-col bg-background px-1.5 pb-1.5 pt-1">
+                  <span className="line-clamp-2 text-[0.68rem] font-semibold leading-3.5 text-foreground">
                     {partner.product.title}
                   </span>
-                  <span className="mt-auto pt-2 text-[0.68rem] text-foreground/62">
+                  <span className="mt-auto pt-1 text-[0.65rem] text-foreground/62">
                     {partner.product.price}
                   </span>
                   {soldOut ? (
-                    <span className="mt-1 text-[0.62rem] uppercase tracking-[0.12em] text-foreground/45">
+                    <span className="mt-0.5 text-[0.6rem] uppercase tracking-[0.12em] text-foreground/45">
                       {t("product.pairings.soldOut")}
                     </span>
                   ) : null}

@@ -117,7 +117,8 @@
       "kitTotal": "Suma kompletu {total}",
       "partnerSectionLabel": "Produkt partnerski",
       "partnerEyebrow": "Noszone z",
-      "kitUnavailableNotice": "{title} — brak w magazynie"
+      "kitUnavailableNotice": "{title} — brak w magazynie",
+      "kitTotalLabel": "Suma zestawu"
     }
   },
   "announcement": {

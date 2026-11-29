@@ -47,9 +47,56 @@ export function AdminMediaTiles({
 }: AdminMediaTilesProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const addInputId = useId();
+  const empty = items.length === 0;
+
+  const addControl = onAdd ? (
+    <label
+      htmlFor={addInputId}
+      className={cn(
+        TILE,
+        "grid place-items-center text-center text-xs font-semibold uppercase tracking-[0.1em] text-[var(--adm-mark-gold)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--adm-focus)]",
+        disabled
+          ? "pointer-events-none opacity-60"
+          : "cursor-pointer hover:border-[var(--adm-border-strong)]",
+      )}
+    >
+      <span className="flex flex-col items-center gap-1 px-2">
+        <Plus className="size-5" aria-hidden="true" strokeWidth={1.75} />
+        {disabled ? "Uploading…" : addLabel}
+      </span>
+      <input
+        id={addInputId}
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        className="sr-only"
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onAdd(file);
+          if (inputRef.current) inputRef.current.value = "";
+        }}
+      />
+    </label>
+  ) : null;
+
+  if (empty && onAdd) {
+    return (
+      <div
+        data-component="AdminMediaTiles"
+        data-empty="true"
+        className={cn("flex items-center gap-3", className)}
+      >
+        <div className="w-[7.5rem] shrink-0">{addControl}</div>
+        <p data-empty-hint="beside" className="min-w-0 text-xs leading-5 text-[var(--adm-muted)]">
+          {emptyHint}
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div data-component="AdminMediaTiles" className={cn("space-y-2", className)}>
+    <div data-component="AdminMediaTiles" className={cn(className)}>
       <ul className="grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {items.map((item, index) => (
           <li key={item.id} className="min-w-0">
@@ -103,41 +150,11 @@ export function AdminMediaTiles({
 
         {onAdd ? (
           <li className="min-w-0">
-            <label
-              htmlFor={addInputId}
-              className={cn(
-                TILE,
-                "grid place-items-center text-center text-xs font-semibold uppercase tracking-[0.1em] text-[var(--adm-muted)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--adm-focus)]",
-                disabled ? "pointer-events-none opacity-60" : "cursor-pointer hover:border-[var(--adm-border-strong)] hover:text-[var(--adm-ink)]",
-              )}
-            >
-              <span className="flex flex-col items-center gap-1 px-2">
-                <Plus className="size-5" aria-hidden="true" strokeWidth={1.75} />
-                {disabled ? "Uploading…" : addLabel}
-              </span>
-              <input
-                id={addInputId}
-                ref={inputRef}
-                type="file"
-                accept={accept}
-                className="sr-only"
-                disabled={disabled}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) onAdd(file);
-                  if (inputRef.current) inputRef.current.value = "";
-                }}
-              />
-            </label>
-            {/* Spacer matches control row under photo tiles */}
+            {addControl}
             <div className="mt-1 h-11" aria-hidden="true" />
           </li>
         ) : null}
       </ul>
-
-      {items.length === 0 ? (
-        <p className="text-xs text-[var(--adm-muted)]">{emptyHint}</p>
-      ) : null}
     </div>
   );
 }

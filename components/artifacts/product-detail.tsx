@@ -101,8 +101,19 @@ function ProductHero({
   const breadcrumbs = getProductBreadcrumbs(product, t);
 
   return (
-    <header data-component="ProductHero" className="bg-background pt-24 text-foreground md:pt-28">
-      <div className="site-shell grid gap-6 pb-10 pt-3 md:pt-5 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:pb-12 xl:gap-x-16">
+    <header
+      data-component="ProductHero"
+      className={`bg-background text-foreground ${
+        hasPairs ? "pt-20 md:pt-[5.5rem]" : "pt-24 md:pt-28"
+      }`}
+    >
+      <div
+        className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
+          hasPairs
+            ? "gap-4 pb-6 pt-2 md:pt-3 lg:pb-8"
+            : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
+        }`}
+      >
         <motion.div
           className="lg:order-2 lg:col-span-7 lg:col-start-6"
           initial={{ opacity: 0, scale: 0.985 }}
@@ -150,7 +161,7 @@ function ProductHero({
               }`}
             />
 
-            {!hasPairs && heroDescription ? (
+            {heroDescription ? (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -164,7 +175,9 @@ function ProductHero({
             ) : null}
 
             <motion.div
-              className="mt-3 flex flex-wrap items-center gap-4 md:mt-4"
+              className={`flex flex-wrap items-center gap-4 ${
+                hasPairs ? "mt-2 md:mt-2.5" : "mt-3 md:mt-4"
+              }`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.7, ease, delay: 0.68 }}
@@ -302,11 +315,6 @@ export function ProductPairingDetails({ product }: { product: ProductSummary }) 
       </div>
     </section>
   );
-}
-
-/** @deprecated Prefer ProductPairingDetails — kept for any external imports. */
-export function PartnerProductSection() {
-  return null;
 }
 
 export function ProductSpecifications({
@@ -834,17 +842,16 @@ function CraftSection({ product, fitVideoSrc }: { product: ProductSummary; fitVi
           ) : null}
         </figure>
 
-        <div className="grid gap-8 pt-10 md:grid-cols-12 md:items-center md:pt-14">
-          <div className="md:col-span-7">
-            <RichText
-              content={product.shortDescription}
-              className="max-w-2xl text-pretty text-base leading-8 text-foreground/65"
-            />
+        {product.shortDescription ? (
+          <div className="grid gap-8 pt-10 md:grid-cols-12 md:items-center md:pt-14">
+            <div className="md:col-span-7">
+              <RichText
+                content={product.shortDescription}
+                className="max-w-2xl text-pretty text-base leading-8 text-foreground/65"
+              />
+            </div>
           </div>
-          <div className="md:col-span-5 md:justify-self-end">
-            <ProductPurchasePanel product={product} compact />
-          </div>
-        </div>
+        ) : null}
       </div>
     </section>
   );

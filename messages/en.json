@@ -460,7 +460,8 @@
       "kitTotal": "Set total {total}",
       "partnerSectionLabel": "Wear-together partner",
       "partnerEyebrow": "Worn with",
-      "kitUnavailableNotice": "{title} is out of stock"
+      "kitUnavailableNotice": "{title} is out of stock",
+      "kitTotalLabel": "Set total"
     }
   },
   "profile": {

@@ -88,11 +88,15 @@ test.describe("product pairings", () => {
 
     await page.goto(`/en/products/${base.slug}`);
     const carousel = page.locator('[data-component="ProductPairingCarousel"]');
+    await expect(carousel).toHaveCount(1);
     await expect(carousel).toBeVisible();
     await carousel.getByRole("button").first().click();
     await expect(page).toHaveURL(new RegExp(`[?&]with=${addon.slug}`));
 
-    await page.locator('[data-component="ProductPurchasePanel"][data-pairing="kit"]').first()
+    const kitPanel = page.locator('[data-component="ProductPurchasePanel"][data-pairing="kit"]').first();
+    await expect(kitPanel.locator('[data-kit-ctas="stacked"]')).toBeVisible();
+
+    await kitPanel
       .getByRole("button", { name: /Add set|Добавить комплект|Adicionar conjunto|Set hinzufügen|Ajouter le set|Dodaj komplet/i })
       .click();
 
@@ -106,6 +110,90 @@ test.describe("product pairings", () => {
     expect((kitBody as { lines: unknown[] }).lines).toHaveLength(2);
 
     await page.goto(`/en/products/${addon.slug}`);
-    await expect(page.locator('[data-component="ProductPairingCarousel"]')).toBeVisible();
+    await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
+  });
+
+  test("4 charms + two-line title fit CTAs inside 1440×900 without scroll", async ({
+    page,
+    runId,
+  }) => {
+    const base = await createTestProduct(runId, {
+      name: `Caprice Necklace Two Line ${runId}`,
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      publishedAt: new Date(),
+      imageUrl: "https://placehold.co/800x1000/png",
+      priceCents: 4690,
+      shortDescription:
+        "A fine line of tiny pearls with one golden bead in the middle.",
+      details: {
+        process: {
+          eyebrow: "Craft",
+          title: "Made to last",
+          mediaImage: null,
+          stats: [{ value: "11 g", label: "Weight" }],
+        },
+      },
+    });
+
+    const charms = [];
+    for (let i = 0; i < 4; i += 1) {
+      const charm = await createTestProduct(runId, {
+        name: `E2E Charm ${i + 1} ${runId}`,
+        status: "ACTIVE",
+        visibility: "PUBLIC",
+        publishedAt: new Date(),
+        imageUrl: "https://placehold.co/600x600/png",
+        priceCents: 1590 + i * 100,
+        slugSuffix: `charm-${i}`,
+      });
+      charms.push(charm);
+      const variant = await createTestProductVariant(charm.id, {
+        sku: `${charm.sku}-V`,
+        status: "ACTIVE",
+        stockOnHand: 2,
+        priceCents: 1590 + i * 100,
+      });
+      await db.productVariant.update({
+        where: { id: variant.id },
+        data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-charm-${runId}-${i}` },
+      });
+      await db.productPairing.create({
+        data: {
+          baseProductId: base.id,
+          addonProductId: charm.id,
+          sortOrder: i,
+        },
+      });
+    }
+
+    const baseVariant = await createTestProductVariant(base.id, {
+      sku: `${base.sku}-V`,
+      status: "ACTIVE",
+      stockOnHand: 5,
+      priceCents: 4690,
+    });
+    await db.productVariant.update({
+      where: { id: baseVariant.id },
+      data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-base4-${runId}` },
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/en/products/${base.slug}`);
+    await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
+    await page.locator('[data-component="ProductPairingCarousel"] button').first().click();
+
+    const kitPanel = page.locator('[data-component="ProductPurchasePanel"][data-pairing="kit"]');
+    await expect(kitPanel).toBeVisible();
+    const ctaButtons = kitPanel.locator('[data-kit-ctas="stacked"] button, [data-kit-ctas="stacked"] a');
+    await expect(ctaButtons).toHaveCount(2);
+
+    const bottoms = await ctaButtons.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().bottom),
+    );
+    expect(bottoms).toHaveLength(2);
+    for (const bottom of bottoms) {
+      expect(bottom).toBeLessThan(900);
+    }
   });
 });

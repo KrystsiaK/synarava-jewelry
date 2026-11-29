@@ -259,7 +259,8 @@
       "kitTotal": "Итого комплект {total}",
       "partnerSectionLabel": "Парный товар",
       "partnerEyebrow": "Носится с",
-      "kitUnavailableNotice": "{title} — нет в наличии"
+      "kitUnavailableNotice": "{title} — нет в наличии",
+      "kitTotalLabel": "Итого комплект"
     }
   },
   "reviews": {

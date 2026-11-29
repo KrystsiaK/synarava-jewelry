@@ -11,17 +11,22 @@ vi.mock("next/image", () => ({
 import { AdminMediaTiles } from "@/components/admin/shared/admin-media-tiles";
 
 describe("AdminMediaTiles", () => {
-  it("keeps Add photo tile when empty and sizes controls to 44px", () => {
+  it("keeps Add photo tile when empty with hint beside the tile (no gap below)", () => {
     render(
       <AdminMediaTiles
         items={[]}
         onAdd={vi.fn()}
-        emptyHint="No pair photos yet."
+        emptyHint="No photos: the site shows both products side by side."
       />,
     );
 
-    expect(screen.getByText(/no pair photos yet/i)).toBeInTheDocument();
+    const root = document.querySelector('[data-component="AdminMediaTiles"]');
+    expect(root).toHaveAttribute("data-empty", "true");
+    const hint = document.querySelector('[data-empty-hint="beside"]');
+    expect(hint).toBeTruthy();
+    expect(hint).toHaveTextContent(/no photos: the site shows both products/i);
     expect(screen.getByText(/add photo/i)).toBeInTheDocument();
+    expect(root?.querySelector("ul")).toBeNull();
   });
 
   it("renders move/remove controls with aria-labels under each photo", () => {

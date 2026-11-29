@@ -460,7 +460,8 @@
       "kitTotal": "Total do conjunto {total}",
       "partnerSectionLabel": "Peça para usar em conjunto",
       "partnerEyebrow": "Usar com",
-      "kitUnavailableNotice": "{title} está esgotado"
+      "kitUnavailableNotice": "{title} está esgotado",
+      "kitTotalLabel": "Total do conjunto"
     }
   },
   "profile": {
