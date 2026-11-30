@@ -171,7 +171,7 @@ function ProductHero({
             />
 
             {heroDescription ? (
-              <div className="relative z-[2] isolate pb-2">
+              <div className="relative z-[2] isolate pb-3 max-md:pb-4">
                 <ExpandableText
                   summary={heroDescription}
                   description={product.description}
@@ -189,7 +189,7 @@ function ProductHero({
               className={`relative z-0 flex flex-wrap items-center ${
                 hasPairs
                   ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
-                  : "mt-5 gap-4 max-md:mt-6 md:mt-4"
+                  : "mt-5 gap-4 max-md:mt-10 md:mt-4"
               }`}
             >
               {reviews?.average != null && reviews.count > 0 ? (

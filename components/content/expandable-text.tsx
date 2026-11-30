@@ -75,7 +75,10 @@ export function ExpandableText({
 
     const clip = clipRef.current;
     const content = contentRef.current;
-    if (!clip || !content) return;
+    if (!clip || !content) {
+      setExpanded((current) => !current);
+      return;
+    }
 
     if (animatingRef.current) {
       clip.style.transition = "none";
