@@ -147,7 +147,6 @@ export function ExpandableText({
 
       {canExpand ? (
         <button
-          ref={toggleRef}
           type="button"
           data-expandable-text-toggle="true"
           onClick={handleToggle}
