@@ -221,7 +221,7 @@ test.describe("product pairings", () => {
       .poll(
         async () =>
           page.evaluate(() =>
-            document
+            document.documentElement
               .getAnimations({ subtree: true })
               .filter((animation) => animation.playState === "running").length,
           ),
@@ -233,7 +233,7 @@ test.describe("product pairings", () => {
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
     // Bottoms must stabilize (avoids mid-layout frames after charm select).
-    let previous: number[] | null = null;
+    const settle = { previous: null as number[] | null };
     await expect
       .poll(
         async () => {
@@ -241,20 +241,22 @@ test.describe("product pairings", () => {
           const next = await ctaButtons.evaluateAll((nodes) =>
             nodes.map((node) => Math.round(node.getBoundingClientRect().bottom)),
           );
+          const prior = settle.previous;
           const stable =
-            previous != null &&
-            previous.length === next.length &&
-            previous.every((value, index) => value === next[index]);
-          previous = next;
+            prior != null &&
+            prior.length === next.length &&
+            prior.every((value, index) => value === next[index]);
+          settle.previous = next;
           return stable;
         },
         { timeout: 5_000 },
       )
       .toBe(true);
 
-    const bottoms = previous ?? [];
-    expect(bottoms).toHaveLength(2);
-    for (const bottom of bottoms) {
+    const bottoms = settle.previous;
+    expect(bottoms).not.toBeNull();
+    expect(bottoms!).toHaveLength(2);
+    for (const bottom of bottoms!) {
       expect(bottom).toBeLessThan(900);
     }
   });
