@@ -171,12 +171,7 @@ function ProductHero({
             />
 
             {heroDescription ? (
-              <motion.div
-                className="relative z-[2] isolate pb-2"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, ease, delay: 0.55 }}
-              >
+              <div className="relative z-[2] isolate pb-2">
                 <ExpandableText
                   summary={heroDescription}
                   description={product.description}
@@ -186,7 +181,7 @@ function ProductHero({
                       : undefined
                   }
                 />
-              </motion.div>
+              </div>
             ) : null}
 
             <motion.div

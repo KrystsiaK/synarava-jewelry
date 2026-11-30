@@ -369,13 +369,6 @@ async function assertSettledHeightChange(
   await assertClipHeightAuto(page, rootSelector);
 }
 
-async function waitForDescriptionFrameVisible(page: Page) {
-  const frame = page
-    .locator('[data-component="ProductHero"] [data-component="ExpandableText"]')
-    .locator("xpath=ancestor::div[1]");
-  await expect(frame).toHaveCSS("opacity", "1", { timeout: 8_000 });
-}
-
 test.describe("ExpandableText", () => {
   test("animates clip height smoothly on expand and collapse", async ({
     page,
@@ -404,7 +397,6 @@ test.describe("ExpandableText", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await waitForHeroEntranceSettled(page);
-    await waitForDescriptionFrameVisible(page);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
