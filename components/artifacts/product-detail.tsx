@@ -184,16 +184,13 @@ function ProductHero({
               </div>
             ) : null}
 
-            <motion.div
+            <div
               data-product-hero-actions="true"
               className={`relative z-0 flex flex-wrap items-center ${
                 hasPairs
                   ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
                   : "mt-5 gap-4 max-md:mt-6 md:mt-4"
               }`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, ease, delay: 0.68 }}
             >
               {reviews?.average != null && reviews.count > 0 ? (
                 <a
@@ -207,7 +204,7 @@ function ProductHero({
               ) : null}
               <ShareButton title={product.title} compact={hasPairs} />
               <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
-            </motion.div>
+            </div>
           </div>
 
           <motion.div className={hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"}>
