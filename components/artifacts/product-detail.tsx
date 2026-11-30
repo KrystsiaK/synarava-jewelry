@@ -22,7 +22,7 @@ import {
 import { ProductPurchaseSelectionProvider } from "@/components/commerce/product-purchase-selection";
 import type { ProductPairingPartner } from "@/lib/commerce/product-pairing-partners";
 import { Suspense } from "react";
-import { ProductHeroDescription } from "@/components/artifacts/product-hero-description";
+import { ExpandableText } from "@/components/content/expandable-text";
 import { RichText } from "@/components/content/rich-text";
 import { trackCommerceEvent } from "@/lib/analytics/commerce";
 import { clarityTag } from "@/lib/telemetry/clarity";
@@ -176,7 +176,7 @@ function ProductHero({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, ease, delay: 0.55 }}
               >
-                <ProductHeroDescription
+                <ExpandableText
                   summary={heroDescription}
                   description={product.description}
                   className={
@@ -286,7 +286,7 @@ function ProductDetailColumn({
       </div>
 
       {summary || product.description ? (
-        <ProductHeroDescription
+        <ExpandableText
           summary={summary || plainTextFromRichText(product.description)}
           description={product.description || summary}
         />
