@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
 import { useReducedMotion } from "motion/react";
 
@@ -25,9 +25,14 @@ export function ExpandableText({
   const [expanded, setExpanded] = useState(false);
   const reduceMotion = useReducedMotion() ?? false;
   const descriptionId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
+
+  useEffect(() => {
+    rootRef.current?.setAttribute("data-expandable-text-ready", "true");
+  }, []);
 
   const summaryText = summary.trim();
   const completeText = description.trim() || summaryText;
@@ -107,6 +112,7 @@ export function ExpandableText({
 
   return (
     <div
+      ref={rootRef}
       data-component="ExpandableText"
       className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
     >
@@ -124,7 +130,7 @@ export function ExpandableText({
           type="button"
           data-expandable-text-toggle="true"
           onClick={handleToggle}
-          className="group mt-2 inline-flex min-h-11 items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
+          className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
           aria-controls={descriptionId}
           aria-expanded={expanded}
         >

@@ -48,4 +48,15 @@ describe("ExpandableText", () => {
     expect(container.querySelector('[data-component="ExpandableText"]')).toBeTruthy();
     expect(container.querySelector('[data-expandable-text-clip="true"]')).toBeTruthy();
   });
+
+  it("marks client readiness after mount for e2e hydration gates", async () => {
+    const summary = "Short teaser…";
+    const description = "Short teaser with a longer paragraph for everyday wear.";
+    const { container } = render(
+      <ExpandableText summary={summary} description={description} />,
+    );
+    const root = container.querySelector('[data-component="ExpandableText"]');
+    await screen.findByRole("button", { name: "Read full story" });
+    expect(root).toHaveAttribute("data-expandable-text-ready", "true");
+  });
 });

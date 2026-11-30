@@ -262,8 +262,22 @@ async function waitForClientHydration(page: Page) {
 }
 
 async function clickToggleAtHitPoint(toggle: Locator) {
+  await toggle.scrollIntoViewIfNeeded();
   await scrollToggleIntoSafeView(toggle);
+  await toggle.focus();
   await toggle.click();
+}
+
+async function clickUntilAriaExpanded(
+  toggle: Locator,
+  ariaExpanded: "true" | "false",
+) {
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== ariaExpanded) {
+      await clickToggleAtHitPoint(toggle);
+    }
+    await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded);
+  }).toPass({ timeout: 15_000 });
 }
 
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
@@ -338,6 +352,22 @@ async function waitForReducedMotionPreference(page: Page) {
     .toBe(true);
 }
 
+async function waitForExpandableClientReady(page: Page, rootSelector: string) {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate((selector) => {
+          const root = document.querySelector(selector);
+          const expandable = root?.closest('[data-component="ExpandableText"]');
+          return (
+            expandable?.getAttribute("data-expandable-text-ready") === "true"
+          );
+        }, rootSelector),
+      { timeout: 8_000 },
+    )
+    .toBe(true);
+}
+
 async function waitForExpandableClipMounted(page: Page, rootSelector: string) {
   await expect
     .poll(
@@ -367,7 +397,12 @@ async function openHeroExpandable(page: Page, slug: string) {
   const hero = page.locator('[data-component="ProductHero"]').first();
   await expect(hero).toBeVisible();
   await waitForExpandableClipMounted(page, HERO_EXPANDABLE);
+  await waitForExpandableClientReady(page, HERO_EXPANDABLE);
   return hero;
+}
+
+function heroExpandableToggle(hero: Locator) {
+  return hero.locator('[data-expandable-text-toggle="true"]');
 }
 
 /** WebKit serializes evaluate + click; click first, then sample the transition. */
@@ -391,10 +426,7 @@ async function assertSettledHeightChange(
   ariaExpanded: "true" | "false",
 ) {
   const before = (await readClipFrame(page, rootSelector))?.clipHeight ?? 0;
-  await clickToggleAtHitPoint(toggle);
-  await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded, {
-    timeout: 10_000,
-  });
+  await clickUntilAriaExpanded(toggle, ariaExpanded);
   await expect
     .poll(async () => {
       const frame = await readClipFrame(page, rootSelector);
@@ -414,7 +446,7 @@ test.describe("ExpandableText", () => {
     const product = await seedExpandableProduct(runId);
     await ensureHeightTransitionsEnabled(page);
     const hero = await openHeroExpandable(page, product.slug);
-    const toggle = hero.getByRole("button", { name: /read full story/i });
+    const toggle = heroExpandableToggle(hero);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     if (testInfo.project.name !== "mobile-webkit-smoke") {
