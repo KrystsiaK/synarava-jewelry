@@ -28,11 +28,6 @@ export function ExpandableText({
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
-  const [clientReady, setClientReady] = useState(false);
-
-  useLayoutEffect(() => {
-    setClientReady(true);
-  }, []);
 
   const summaryText = summary.trim();
   const completeText = description.trim() || summaryText;
@@ -113,7 +108,6 @@ export function ExpandableText({
   return (
     <div
       data-component="ExpandableText"
-      data-expandable-text-ready={clientReady ? "true" : undefined}
       className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
     >
       <div

@@ -171,7 +171,7 @@ function ProductHero({
             />
 
             {heroDescription ? (
-              <div className="relative z-[2] isolate pb-3 max-md:pb-4">
+              <div className="relative z-20 isolate pb-3 max-md:pb-4 pointer-events-auto">
                 <ExpandableText
                   summary={heroDescription}
                   description={product.description}

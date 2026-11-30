@@ -352,22 +352,6 @@ async function waitForReducedMotionPreference(page: Page) {
     .toBe(true);
 }
 
-async function waitForExpandableClientReady(page: Page, rootSelector: string) {
-  await expect
-    .poll(
-      async () =>
-        page.evaluate((selector) => {
-          const root = document.querySelector(selector);
-          const expandable = root?.closest('[data-component="ExpandableText"]');
-          return (
-            expandable?.getAttribute("data-expandable-text-ready") === "true"
-          );
-        }, rootSelector),
-      { timeout: 15_000 },
-    )
-    .toBe(true);
-}
-
 async function waitForExpandableClipMounted(page: Page, rootSelector: string) {
   await expect
     .poll(
@@ -397,7 +381,6 @@ async function openHeroExpandable(page: Page, slug: string) {
   const hero = page.locator('[data-component="ProductHero"]').first();
   await expect(hero).toBeVisible();
   await waitForExpandableClipMounted(page, HERO_EXPANDABLE);
-  await waitForExpandableClientReady(page, HERO_EXPANDABLE);
   return hero;
 }
 
@@ -449,9 +432,7 @@ test.describe("ExpandableText", () => {
     const toggle = heroExpandableToggle(hero);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    if (testInfo.project.name !== "mobile-webkit-smoke") {
-      await waitForHeroEntranceSettled(page);
-    }
+    await waitForHeroEntranceSettled(page);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
