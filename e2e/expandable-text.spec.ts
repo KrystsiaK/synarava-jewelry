@@ -83,7 +83,8 @@ test.describe("ExpandableText", () => {
   }) => {
     const product = await seedExpandableProduct(runId);
     const hero = await openHeroExpandable(page, product.slug);
-    const toggle = hero.getByRole("button", { name: "Read full story" });
+    const toggle = hero.locator('[data-expandable-text-toggle="true"]');
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     const sampling = sampleClipButtonLayout(page, 500);
     await toggle.click();
@@ -107,11 +108,15 @@ test.describe("ExpandableText", () => {
   test("keeps the decorative line from overlapping the chevron on hover (desktop)", async ({
     page,
     runId,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "chromium",
+      "Hover gap assertion is desktop Chromium only",
+    );
     await page.setViewportSize({ width: 1280, height: 900 });
     const product = await seedExpandableProduct(runId);
     const hero = await openHeroExpandable(page, product.slug);
-    const toggle = hero.getByRole("button", { name: "Read full story" });
+    const toggle = hero.locator('[data-expandable-text-toggle="true"]');
 
     const idleGap = await lineChevronGapPx(toggle);
     expect(idleGap).not.toBeNull();

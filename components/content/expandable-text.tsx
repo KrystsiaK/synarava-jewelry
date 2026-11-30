@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -36,12 +37,6 @@ export function ExpandableText({
 
   const measureContentHeight = () => contentRef.current?.scrollHeight ?? 0;
 
-  useLayoutEffect(() => {
-    if (reduceMotion) return;
-    const measured = measureContentHeight();
-    if (measured > 0) setHeight(measured);
-  }, [expanded, visibleText, reduceMotion]);
-
   if (!plainTextFromRichText(visibleText)) return null;
 
   const handleToggle = () => {
@@ -49,9 +44,13 @@ export function ExpandableText({
       setExpanded((current) => !current);
       return;
     }
-    const measured = measureContentHeight();
-    if (measured > 0) setHeight(measured);
-    setExpanded((current) => !current);
+    const startHeight = measureContentHeight();
+    if (startHeight > 0) setHeight(startHeight);
+    flushSync(() => {
+      setExpanded((current) => !current);
+    });
+    const targetHeight = measureContentHeight();
+    if (targetHeight > 0) setHeight(targetHeight);
   };
 
   const textBlock = (
