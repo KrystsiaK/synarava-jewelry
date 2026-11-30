@@ -89,14 +89,6 @@ async function readSamples(page: Page): Promise<FrameSample[]> {
   return page.evaluate(() => window.__expandableTextE2e?.samples ?? []);
 }
 
-function expectHeightAnimation(samples: FrameSample[], direction: "expand" | "collapse") {
-  try {
-    assertHeightAnimation(samples, direction);
-  } catch (error) {
-    expect.fail(error instanceof Error ? error.message : String(error));
-  }
-}
-
 async function assertClipHeightAuto(page: Page, rootSelector: string) {
   await expect
     .poll(
@@ -154,13 +146,13 @@ test.describe("ExpandableText", () => {
 
     await toggle.click();
     await waitForSamplerDone(page);
-    expectHeightAnimation(await readSamples(page), "expand");
+    assertHeightAnimation(await readSamples(page), "expand");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
     await toggle.click();
     await waitForSamplerDone(page);
-    expectHeightAnimation(await readSamples(page), "collapse");
+    assertHeightAnimation(await readSamples(page), "collapse");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
   });
