@@ -6,6 +6,15 @@ const SUMMARY =
   "Caprice necklace layers luminous crystal pearls with refined gold-tone details for a polished everyday silhouette…";
 const DESCRIPTION = `${SUMMARY.slice(0, -1)} while remaining light and balanced enough for long days and evening light.`;
 const ROOT = '[data-component="ProductHero"] [data-component="ExpandableText"]';
+
+type Frame = { ms: number; h: number; gap: number; inline: string };
+
+declare global {
+  interface Window {
+    __expandableHeightSamples?: Promise<Frame[]>;
+  }
+}
+
 async function openToggle(page: Page, runId: string) {
   const product = await createTestProduct(runId, {
     name: `E2E Expandable Text ${runId}`,
@@ -22,27 +31,59 @@ async function openToggle(page: Page, runId: string) {
   return toggle;
 }
 
-async function sampleAfterClick(page: Page, toggle: Locator) {
-  await toggle.click();
-  return page.evaluate(async (selector) => {
+async function installClickHeightSampler(page: Page) {
+  await page.evaluate((selector) => {
     const root = document.querySelector(selector);
-    const out: { h: number; gap: number; inline: string }[] = [];
-    const end = performance.now() + 520;
-    while (performance.now() < end) {
-      const clip = root?.querySelector('[data-expandable-text-clip="true"]') as HTMLElement | null;
-      const btn = root?.querySelector('[data-expandable-text-toggle="true"]') as HTMLElement | null;
-      if (clip && btn) {
-        const cr = clip.getBoundingClientRect();
-        const br = btn.getBoundingClientRect();
-        out.push({ h: cr.height, gap: br.top - cr.bottom, inline: clip.style.height });
-      }
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    return out;
+    const btn = root?.querySelector(
+      '[data-expandable-text-toggle="true"]',
+    ) as HTMLButtonElement | null;
+    if (!root || !btn || (root as HTMLElement).dataset.heightSampler === "true") return;
+    (root as HTMLElement).dataset.heightSampler = "true";
+    btn.addEventListener(
+      "click",
+      () => {
+        window.__expandableHeightSamples = new Promise((resolve) => {
+          const t0 = performance.now();
+          const out: Frame[] = [];
+          const tick = () => {
+            const clip = root.querySelector(
+              '[data-expandable-text-clip="true"]',
+            ) as HTMLElement | null;
+            const toggle = root.querySelector(
+              '[data-expandable-text-toggle="true"]',
+            ) as HTMLElement | null;
+            if (clip && toggle) {
+              const cr = clip.getBoundingClientRect();
+              const br = toggle.getBoundingClientRect();
+              out.push({
+                ms: performance.now() - t0,
+                h: cr.height,
+                gap: br.top - cr.bottom,
+                inline: clip.style.height,
+              });
+            }
+            if (performance.now() - t0 < 600) requestAnimationFrame(tick);
+            else resolve(out);
+          };
+          requestAnimationFrame(tick);
+        });
+      },
+      { capture: true },
+    );
   }, ROOT);
 }
 
-function assertMotion(frames: { h: number; gap: number; inline: string }[], up: boolean) {
+async function sampleWhileClicking(page: Page, toggle: Locator): Promise<Frame[]> {
+  await installClickHeightSampler(page);
+  await toggle.click();
+  return page.evaluate(async () => {
+    const bag = window.__expandableHeightSamples;
+    if (!bag) throw new Error("height sampler missing");
+    return bag;
+  });
+}
+
+function assertMotion(frames: Frame[], up: boolean) {
   const hs = [
     ...frames.map((f) => f.h),
     ...frames
@@ -51,8 +92,15 @@ function assertMotion(frames: { h: number; gap: number; inline: string }[], up: 
       .map((v) => Number.parseFloat(v))
       .filter((n) => Number.isFinite(n)),
   ];
+  const distinct = new Set(hs.map((h) => Math.round(h * 10) / 10)).size;
+  if (distinct < 5) {
+    console.log(
+      "expandable-text height frames [ms, h]:",
+      JSON.stringify(frames.map((f) => [Math.round(f.ms), f.h])),
+    );
+    throw new Error(`expected >= 5 distinct clip heights, got ${distinct}`);
+  }
   expect(frames.length).toBeGreaterThanOrEqual(8);
-  expect(new Set(hs.map((h) => Math.round(h * 10) / 10)).size).toBeGreaterThanOrEqual(5);
   expect(Math.abs(hs.at(-1)! - hs[0]!)).toBeGreaterThan(8);
   for (let i = 1; i < hs.length; i++) {
     if (up && hs[i]! < hs[i - 1]! - 1) throw new Error(`non-monotonic expand at ${i}`);
@@ -73,19 +121,21 @@ test.describe("ExpandableText", () => {
     for (const width of [1280, 390] as const) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const toggle = await openToggle(page, runId);
-      assertMotion(await sampleAfterClick(page, toggle), true);
+      assertMotion(await sampleWhileClicking(page, toggle), true);
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect
         .poll(
           () =>
             page.evaluate((sel) => {
-              const clip = document.querySelector(`${sel} [data-expandable-text-clip="true"]`) as HTMLElement | null;
+              const clip = document.querySelector(
+                `${sel} [data-expandable-text-clip="true"]`,
+              ) as HTMLElement | null;
               return clip?.style.height === "auto";
             }, ROOT),
           { timeout: 2_000 },
         )
         .toBe(true);
-      assertMotion(await sampleAfterClick(page, toggle), false);
+      assertMotion(await sampleWhileClicking(page, toggle), false);
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
   });
