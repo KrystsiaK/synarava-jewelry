@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
 import { useReducedMotion } from "motion/react";
 
@@ -27,6 +34,7 @@ export function ExpandableText({
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const animatingRef = useRef(false);
 
   const summaryText = summary.trim();
@@ -65,9 +73,7 @@ export function ExpandableText({
     applyTargetHeightAfterSwap();
   }, [expanded, visibleText, reduceMotion, applyTargetHeightAfterSwap]);
 
-  if (!plainTextFromRichText(visibleText)) return null;
-
-  const handleToggle = () => {
+  const handleToggle = useCallback(() => {
     if (reduceMotion) {
       setExpanded((current) => !current);
       return;
@@ -93,7 +99,16 @@ export function ExpandableText({
     void clip.offsetHeight;
 
     setExpanded((current) => !current);
-  };
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    const button = toggleRef.current;
+    if (!button) return;
+    button.addEventListener("click", handleToggle);
+    return () => button.removeEventListener("click", handleToggle);
+  }, [handleToggle]);
+
+  if (!plainTextFromRichText(visibleText)) return null;
 
   const textBlock = (
     <div
@@ -121,12 +136,17 @@ export function ExpandableText({
 
       {canExpand ? (
         <button
+          ref={toggleRef}
           type="button"
           data-expandable-text-toggle="true"
-          onClick={handleToggle}
           className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
           aria-controls={descriptionId}
           aria-expanded={expanded}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            handleToggle();
+          }}
         >
           <span>{expanded ? t("product.showLess") : t("product.readFullStory")}</span>
           <span className="inline-flex w-10 items-center" aria-hidden="true">

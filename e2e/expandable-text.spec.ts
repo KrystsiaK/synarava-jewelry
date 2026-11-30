@@ -264,7 +264,6 @@ async function waitForClientHydration(page: Page) {
 async function clickToggleAtHitPoint(toggle: Locator) {
   await toggle.scrollIntoViewIfNeeded();
   await scrollToggleIntoSafeView(toggle);
-  await toggle.focus();
   await toggle.click();
 }
 
@@ -376,6 +375,7 @@ async function waitForExpandableClipMounted(page: Page, rootSelector: string) {
 async function openHeroExpandable(page: Page, slug: string) {
   await ensureHeightTransitionsEnabled(page);
   await page.goto(`/en/products/${slug}`, { waitUntil: "load" });
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await waitForClientHydration(page);
   await waitForReducedMotionPreference(page);
   const hero = page.locator('[data-component="ProductHero"]').first();
