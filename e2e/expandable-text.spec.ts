@@ -296,11 +296,28 @@ async function seedExpandableProduct(runId: string) {
   });
 }
 
+async function ensureHeightTransitionsEnabled(page: Page) {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+}
+
 async function openHeroExpandable(page: Page, slug: string) {
   await page.goto(`/en/products/${slug}`, { waitUntil: "domcontentloaded" });
+  await ensureHeightTransitionsEnabled(page);
   const hero = page.locator(HERO_EXPANDABLE).first();
   await expect(hero).toBeVisible();
   return hero;
+}
+
+/** WebKit serializes evaluate + click; click first, then sample the transition. */
+async function clickThenSampleClipHeights(
+  page: Page,
+  toggle: Locator,
+  rootSelector: string,
+): Promise<FrameSample[]> {
+  const baseline = await readClipFrame(page, rootSelector);
+  await toggle.click();
+  const during = await sampleClipHeights(page, rootSelector);
+  return [...(baseline ? [baseline] : []), ...during];
 }
 
 test.describe("ExpandableText", () => {
@@ -309,7 +326,23 @@ test.describe("ExpandableText", () => {
     runId,
   }, testInfo) => {
     const product = await seedExpandableProduct(runId);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      const originalMatchMedia = window.matchMedia.bind(window);
+      window.matchMedia = (query: string) => {
+        const result = originalMatchMedia(query);
+        if (!query.includes("prefers-reduced-motion")) return result;
+        return new Proxy(result, {
+          get(target, prop, receiver) {
+            if (prop === "matches") return false;
+            const value = Reflect.get(target, prop, receiver);
+            return typeof value === "function"
+              ? value.bind(target)
+              : value;
+          },
+        });
+      };
+    });
+    await ensureHeightTransitionsEnabled(page);
     const hero = await openHeroExpandable(page, product.slug);
     const toggle = hero.locator('[data-expandable-text-toggle="true"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -320,20 +353,21 @@ test.describe("ExpandableText", () => {
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
     expect(geometry.toggleReceivesPointer).toBe(true);
 
-    const expandSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
-    const clickPromise = toggle.click();
-    const [expandSamples] = await Promise.all([expandSamplesPromise, clickPromise]);
+    const expandSamples = await clickThenSampleClipHeights(
+      page,
+      toggle,
+      HERO_EXPANDABLE,
+    );
     assertHeightAnimation(expandSamples, "expand");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
     await waitUntilToggleReceivesPointer(toggle);
-    const collapseSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
-    const collapseClick = toggle.click();
-    const [collapseSamples] = await Promise.all([
-      collapseSamplesPromise,
-      collapseClick,
-    ]);
+    const collapseSamples = await clickThenSampleClipHeights(
+      page,
+      toggle,
+      HERO_EXPANDABLE,
+    );
     assertHeightAnimation(collapseSamples, "collapse");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
