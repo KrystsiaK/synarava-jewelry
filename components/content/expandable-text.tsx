@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
+import { useReducedMotion } from "motion/react";
 
 import { RichText } from "@/components/content/rich-text";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
@@ -16,19 +10,6 @@ import { useTranslations } from "@/lib/i18n/context";
 
 const HEIGHT_MS = 380;
 const HEIGHT_TRANSITION = `height ${HEIGHT_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-
-function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(
-    (onStoreChange) => {
-      if (typeof window === "undefined") return () => {};
-      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-      media.addEventListener("change", onStoreChange);
-      return () => media.removeEventListener("change", onStoreChange);
-    },
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
-}
 
 export function ExpandableText({
   summary,
@@ -42,12 +23,11 @@ export function ExpandableText({
 }) {
   const { t } = useTranslations();
   const [expanded, setExpanded] = useState(false);
-  const reduceMotion = usePrefersReducedMotion();
+  const reduceMotion = useReducedMotion() ?? false;
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
-  const lastToggleAtRef = useRef(0);
 
   const summaryText = summary.trim();
   const completeText = description.trim() || summaryText;
@@ -85,24 +65,17 @@ export function ExpandableText({
     applyTargetHeightAfterSwap();
   }, [expanded, visibleText, reduceMotion, applyTargetHeightAfterSwap]);
 
-  const handleToggle = useCallback(() => {
-    const now = performance.now();
-    if (now - lastToggleAtRef.current < 120) return;
-    lastToggleAtRef.current = now;
+  if (!plainTextFromRichText(visibleText)) return null;
 
-    const next = !expanded;
-
+  const handleToggle = () => {
     if (reduceMotion) {
-      setExpanded(next);
+      setExpanded((current) => !current);
       return;
     }
 
     const clip = clipRef.current;
     const content = contentRef.current;
-    if (!clip || !content) {
-      setExpanded(next);
-      return;
-    }
+    if (!clip || !content) return;
 
     if (animatingRef.current) {
       clip.style.transition = "none";
@@ -116,10 +89,8 @@ export function ExpandableText({
     clip.style.height = `${content.scrollHeight}px`;
     void clip.offsetHeight;
 
-    setExpanded(next);
-  }, [expanded, reduceMotion]);
-
-  if (!plainTextFromRichText(visibleText)) return null;
+    setExpanded((current) => !current);
+  };
 
   const textBlock = (
     <div
@@ -150,7 +121,7 @@ export function ExpandableText({
           type="button"
           data-expandable-text-toggle="true"
           onClick={handleToggle}
-          className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
+          className="group mt-2 inline-flex min-h-11 items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
           aria-controls={descriptionId}
           aria-expanded={expanded}
         >

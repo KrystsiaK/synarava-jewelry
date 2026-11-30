@@ -48,5 +48,4 @@ describe("ExpandableText", () => {
     expect(container.querySelector('[data-component="ExpandableText"]')).toBeTruthy();
     expect(container.querySelector('[data-expandable-text-clip="true"]')).toBeTruthy();
   });
-
 });

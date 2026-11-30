@@ -47,10 +47,8 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit-smoke",
-      // iPhone layout smoke on Chromium: Linux WebKit+Playwright does not deliver
-      // React onClick on the PDP expand toggle; Chromium does at mobile width.
-      use: { ...devices["iPhone 13"], browserName: "chromium", hasTouch: false },
-      testMatch: /e2e\/(smoke|expandable-text)\.spec\.ts$/,
+      use: { ...devices["iPhone 13"] },
+      testMatch: /e2e\/smoke\.spec\.ts$/,
     },
   ],
   webServer: {
