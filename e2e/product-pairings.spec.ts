@@ -143,8 +143,10 @@ test.describe("product pairings", () => {
       },
     });
 
+    // Display name stays a real two-line stress case (max-w-[16ch] hero).
+    // Do not append runId — that wraps into 4–5 lines and no longer matches the fold bug.
     const base = await createTestProduct(runId, {
-      name: `Caprice Necklace Two Line ${runId}`,
+      name: "Caprice Necklace Signature Strand",
       status: "ACTIVE",
       visibility: "PUBLIC",
       publishedAt: new Date(),
@@ -163,9 +165,10 @@ test.describe("product pairings", () => {
     });
 
     const charms = [];
+    const charmNames = ["Joy Charm", "Dolce Vita Charm", "Luna Charm", "Iris Charm"];
     for (let i = 0; i < 4; i += 1) {
       const charm = await createTestProduct(runId, {
-        name: `E2E Charm ${i + 1} ${runId}`,
+        name: charmNames[i]!,
         status: "ACTIVE",
         visibility: "PUBLIC",
         publishedAt: new Date(),

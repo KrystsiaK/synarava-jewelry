@@ -129,9 +129,11 @@ function StockStatusRow({
 function PriceBlock({
   product,
   selectedVariant,
+  compact = false,
 }: {
   product: ProductSummary;
   selectedVariant: ProductSummary["variantDetails"][number] | null;
+  compact?: boolean;
 }) {
   const price = selectedVariant ? selectedVariant.price : product.price;
   const compareAtPrice = selectedVariant ? selectedVariant.compareAtPrice : product.compareAtPrice;
@@ -142,7 +144,13 @@ function PriceBlock({
 
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
-      <p className="font-serif text-2xl text-foreground md:text-3xl">{price}</p>
+      <p
+        className={`font-serif text-foreground ${
+          compact ? "text-xl md:text-2xl" : "text-2xl md:text-3xl"
+        }`}
+      >
+        {price}
+      </p>
       {compareAtPrice && compareAtPrice !== price ? (
         <p className="text-sm text-foreground/48 line-through">{compareAtPrice}</p>
       ) : null}
@@ -301,7 +309,11 @@ function KitPurchase({
     >
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <PriceBlock product={product} selectedVariant={primary.selectedVariant ?? null} />
+          <PriceBlock
+            product={product}
+            selectedVariant={primary.selectedVariant ?? null}
+            compact
+          />
           <StockStatusRow signal={primarySignal} restockNotice={primaryRestock} />
         </div>
         <ProductPairingCarousel />
@@ -347,7 +359,7 @@ function KitPurchase({
 
         <div
           data-kit-ctas="stacked"
-          className="grid grid-cols-1 gap-1.5 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full"
+          className="grid grid-cols-1 gap-1 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full [&_button]:!h-12 [&_button]:!min-h-12"
         >
           <AddToCartButton
             lines={[
