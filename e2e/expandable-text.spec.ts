@@ -213,17 +213,23 @@ async function attachPointerGeometry(
 
 async function scrollToggleIntoSafeView(toggle: Locator) {
   await toggle.evaluate((el) => {
-    el.scrollIntoView({ block: "center", inline: "nearest" });
+    const rootStyle = getComputedStyle(document.documentElement);
     const navH =
+      Number.parseFloat(rootStyle.getPropertyValue("--artifact-nav-height")) ||
+      72;
+    const marqueeH =
       Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--artifact-nav-height",
-        ),
-      ) || 72;
-    const rect = el.getBoundingClientRect();
-    const minTop = navH + 12;
-    if (rect.top < minTop) {
-      window.scrollBy({ top: rect.top - minTop });
+        rootStyle.getPropertyValue("--announcement-marquee-height"),
+      ) || 0;
+    const safePad = 20;
+    const minCenterY = navH + marqueeH + safePad;
+
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+
+    const rectAfter = el.getBoundingClientRect();
+    const centerY = rectAfter.top + rectAfter.height / 2;
+  if (centerY < minCenterY) {
+      window.scrollBy({ top: centerY - minCenterY });
     }
   });
 }
@@ -262,7 +268,6 @@ async function waitForClientHydration(page: Page) {
 }
 
 async function clickToggleAtHitPoint(toggle: Locator) {
-  await toggle.scrollIntoViewIfNeeded();
   await scrollToggleIntoSafeView(toggle);
   await toggle.click();
 }
