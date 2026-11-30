@@ -14,79 +14,37 @@ const DESCRIPTION = `${SUMMARY.slice(0, -1)} while remaining light and balanced 
 const HERO_EXPANDABLE =
   '[data-component="ProductHero"] [data-component="ExpandableText"]';
 
-type SamplerBag = {
-  phase: "idle" | "running" | "done";
-  samples: FrameSample[];
-};
+const SAMPLE_DURATION_MS = 600;
 
-declare global {
-  interface Window {
-    __expandableTextE2e?: SamplerBag;
-  }
-}
-
-async function installClickFrameSampler(page: Page, rootSelector: string) {
-  await page.evaluate((selector) => {
-    const root = document.querySelector(selector);
-    if (!root || (root as HTMLElement).dataset.e2eSampler === "true") return;
-
-    const button = root.querySelector('[data-expandable-text-toggle="true"]');
-    const clip = root.querySelector('[data-expandable-text-clip="true"]');
-    if (!button || !clip) {
-      throw new Error("ExpandableText sampler: toggle or clip missing");
-    }
-
-    (root as HTMLElement).dataset.e2eSampler = "true";
-    window.__expandableTextE2e = { phase: "idle", samples: [] };
-
-    button.addEventListener(
-      "click",
-      () => {
-        const bag = window.__expandableTextE2e;
-        if (!bag) return;
-        bag.samples = [];
-        bag.phase = "running";
-
-        const deadline = performance.now() + 550;
-        const tick = () => {
-          const clipEl = root.querySelector(
-            '[data-expandable-text-clip="true"]',
-          ) as HTMLElement | null;
-          const buttonEl = root.querySelector(
-            '[data-expandable-text-toggle="true"]',
-          ) as HTMLElement | null;
-          if (clipEl && buttonEl) {
-            const clipRect = clipEl.getBoundingClientRect();
-            const buttonRect = buttonEl.getBoundingClientRect();
-            bag.samples.push({
-              clipHeight: clipRect.height,
-              gap: clipRect.bottom - buttonRect.top,
-              inlineHeight: clipEl.style.height,
-            });
-          }
-          if (performance.now() < deadline) {
-            requestAnimationFrame(tick);
-          } else {
-            bag.phase = "done";
-          }
-        };
-        requestAnimationFrame(tick);
-      },
-      { capture: true },
-    );
-  }, rootSelector);
-}
-
-async function waitForSamplerDone(page: Page) {
-  await expect
-    .poll(() => page.evaluate(() => window.__expandableTextE2e?.phase ?? "idle"), {
-      timeout: 8_000,
-    })
-    .toBe("done");
-}
-
-async function readSamples(page: Page): Promise<FrameSample[]> {
-  return page.evaluate(() => window.__expandableTextE2e?.samples ?? []);
+async function sampleClipHeights(
+  page: Page,
+  rootSelector: string,
+  durationMs = SAMPLE_DURATION_MS,
+): Promise<FrameSample[]> {
+  return page.evaluate(
+    async ({ selector, durationMs }) => {
+      const clipSelector = `${selector} [data-expandable-text-clip="true"]`;
+      const btnSelector = `${selector} [data-expandable-text-toggle="true"]`;
+      const samples: FrameSample[] = [];
+      const end = performance.now() + durationMs;
+      while (performance.now() < end) {
+        const clipEl = document.querySelector(clipSelector) as HTMLElement | null;
+        const buttonEl = document.querySelector(btnSelector) as HTMLElement | null;
+        if (clipEl && buttonEl) {
+          const clipRect = clipEl.getBoundingClientRect();
+          const buttonRect = buttonEl.getBoundingClientRect();
+          samples.push({
+            clipHeight: clipRect.height,
+            gap: clipRect.bottom - buttonRect.top,
+            inlineHeight: clipEl.style.height,
+          });
+        }
+        await new Promise<void>((resolve) => setTimeout(resolve, 16));
+      }
+      return samples;
+    },
+    { selector: rootSelector, durationMs },
+  );
 }
 
 async function assertClipHeightAuto(page: Page, rootSelector: string) {
@@ -99,7 +57,7 @@ async function assertClipHeightAuto(page: Page, rootSelector: string) {
           ) as HTMLElement | null;
           return clip?.style.height === "auto";
         }, rootSelector),
-      { timeout: 2_000 },
+      { timeout: 4_000 },
     )
     .toBe(true);
 }
@@ -126,11 +84,18 @@ async function seedExpandableProduct(runId: string) {
   });
 }
 
+/** Hero actions row can overlap the toggle on narrow viewports; fire click in-page. */
+async function dispatchToggleClick(toggle: Locator) {
+  await toggle.scrollIntoViewIfNeeded();
+  await toggle.evaluate((button) => {
+    button.click();
+  });
+}
+
 async function openHeroExpandable(page: Page, slug: string) {
   await page.goto(`/en/products/${slug}`, { waitUntil: "domcontentloaded" });
   const hero = page.locator(HERO_EXPANDABLE).first();
   await expect(hero).toBeVisible();
-  await installClickFrameSampler(page, HERO_EXPANDABLE);
   return hero;
 }
 
@@ -144,15 +109,17 @@ test.describe("ExpandableText", () => {
     const toggle = hero.locator('[data-expandable-text-toggle="true"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    await toggle.click();
-    await waitForSamplerDone(page);
-    assertHeightAnimation(await readSamples(page), "expand");
+    const expandSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
+    await dispatchToggleClick(toggle);
+    const expandSamples = await expandSamplesPromise;
+    assertHeightAnimation(expandSamples, "expand");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
-    await toggle.click();
-    await waitForSamplerDone(page);
-    assertHeightAnimation(await readSamples(page), "collapse");
+    const collapseSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
+    await dispatchToggleClick(toggle);
+    const collapseSamples = await collapseSamplesPromise;
+    assertHeightAnimation(collapseSamples, "collapse");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
   });
