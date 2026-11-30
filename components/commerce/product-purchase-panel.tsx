@@ -297,9 +297,9 @@ function KitPurchase({
     <div
       data-component="ProductPurchasePanel"
       data-pairing="kit"
-      className={compact ? "space-y-3" : "border-y border-foreground/14 py-3 md:py-3.5"}
+      className={compact ? "space-y-3" : "border-y border-foreground/14 py-2 md:py-2.5"}
     >
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <PriceBlock product={product} selectedVariant={primary.selectedVariant ?? null} />
           <StockStatusRow signal={primarySignal} restockNotice={primaryRestock} />
@@ -307,7 +307,7 @@ function KitPurchase({
         <ProductPairingCarousel />
       </div>
 
-      <div className="space-y-2 border-t border-foreground/14 pt-3">
+      <div className="space-y-1.5 border-t border-foreground/14 pt-2">
         <KitSummaryLine product={product} state={primary} />
         <KitSummaryLine product={partnerProduct} state={secondary} emphasize />
 
@@ -338,7 +338,7 @@ function KitPurchase({
           </ul>
         ) : null}
 
-        <p className="flex items-baseline justify-between gap-4 font-serif text-xl text-foreground md:text-2xl">
+        <p className="flex items-baseline justify-between gap-4 font-serif text-lg text-foreground md:text-xl">
           <span>{t("product.pairings.kitTotalLabel")}</span>
           <span className="tabular-nums">
             {formatCurrency(kitTotal, product.currency, locale)}
@@ -347,7 +347,7 @@ function KitPurchase({
 
         <div
           data-kit-ctas="stacked"
-          className="grid grid-cols-1 gap-2 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full"
+          className="grid grid-cols-1 gap-1.5 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full"
         >
           <AddToCartButton
             lines={[

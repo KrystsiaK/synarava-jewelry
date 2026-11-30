@@ -117,7 +117,7 @@ function ProductHero({
       <div
         className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
-            ? "gap-3 pb-5 pt-1 md:pt-1.5 lg:pb-6"
+            ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
             : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
         }`}
       >
@@ -135,7 +135,7 @@ function ProductHero({
             <motion.nav
               aria-label="Breadcrumb"
               className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
-                hasPairs ? "mb-1.5 md:mb-2" : "mb-3 md:mb-4"
+                hasPairs ? "mb-1 md:mb-1.5" : "mb-3 md:mb-4"
               }`}
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
@@ -165,7 +165,7 @@ function ProductHero({
               accentClassName="italic text-couture-red"
               className={`text-balance leading-[0.93] tracking-[-0.035em] ${
                 hasPairs
-                  ? "max-w-[16ch] text-[clamp(1.85rem,3.4vw,3rem)]"
+                  ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
                   : "max-w-[12ch] text-[clamp(2.65rem,5.5vw,5.5rem)]"
               }`}
             />
@@ -181,7 +181,7 @@ function ProductHero({
                   description={product.description}
                   className={
                     hasPairs
-                      ? "mt-1.5 max-w-[60ch] md:mt-2"
+                      ? "mt-1 max-w-[60ch] md:mt-1.5"
                       : undefined
                   }
                 />
@@ -191,7 +191,7 @@ function ProductHero({
             <motion.div
               className={`flex flex-wrap items-center ${
                 hasPairs
-                  ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
+                  ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
                   : "mt-3 gap-4 md:mt-4"
               }`}
               initial={{ opacity: 0 }}
@@ -213,7 +213,7 @@ function ProductHero({
             </motion.div>
           </div>
 
-          <motion.div className={hasPairs ? "mt-2.5 md:mt-3" : "mt-7 md:mt-9"}>
+          <motion.div className={hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"}>
             <ProductPurchasePanel product={product} />
           </motion.div>
 

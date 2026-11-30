@@ -633,7 +633,7 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
  * double-count that offset and push kit CTAs below the fold.
  */
 #main-content:has(> .announcement-marquee) [data-component="ProductHero"][data-pairing="true"] {
-  padding-top: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 /*

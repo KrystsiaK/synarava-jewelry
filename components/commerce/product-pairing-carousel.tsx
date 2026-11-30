@@ -14,9 +14,9 @@ export function ProductPairingCarousel() {
     <section
       data-component="ProductPairingCarousel"
       aria-label={t("product.pairings.carouselLabel")}
-      className="mt-2.5"
+      className="mt-1.5"
     >
-      <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-foreground/55">
+      <p className="mb-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-foreground/55">
         {t("product.pairings.carouselTitle")}
       </p>
       <ul
@@ -41,7 +41,8 @@ export function ProductPairingCarousel() {
                       : "border-foreground/16 hover:border-foreground/45"
                 }`}
               >
-                <span className="relative block aspect-square w-full shrink-0 overflow-hidden bg-surface xl:h-[6.25rem] xl:aspect-auto">
+                {/* xl height: keep photos readable; modest trim vs 6.25rem for fold only */}
+                <span className="relative block aspect-square w-full shrink-0 overflow-hidden bg-surface xl:h-[5.75rem] xl:aspect-auto">
                   <Image
                     src={partner.product.image}
                     alt={partner.product.title}
@@ -50,11 +51,11 @@ export function ProductPairingCarousel() {
                     className="object-cover"
                   />
                 </span>
-                <span className="flex min-h-0 flex-1 flex-col bg-background px-1.5 pb-1.5 pt-1">
+                <span className="flex min-h-0 flex-1 flex-col bg-background px-1.5 pb-1 pt-0.5">
                   <span className="line-clamp-2 text-[0.68rem] font-semibold leading-3.5 text-foreground">
                     {partner.product.title}
                   </span>
-                  <span className="mt-auto pt-1 text-[0.65rem] text-foreground/62">
+                  <span className="mt-auto pt-0.5 text-[0.65rem] text-foreground/62">
                     {partner.product.price}
                   </span>
                   {soldOut ? (
