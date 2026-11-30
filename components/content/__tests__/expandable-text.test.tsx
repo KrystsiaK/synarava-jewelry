@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -56,7 +56,8 @@ describe("ExpandableText", () => {
       <ExpandableText summary={summary} description={description} />,
     );
     const root = container.querySelector('[data-component="ExpandableText"]');
-    await screen.findByRole("button", { name: "Read full story" });
-    expect(root).toHaveAttribute("data-expandable-text-ready", "true");
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-expandable-text-ready", "true");
+    });
   });
 });

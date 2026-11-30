@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
 import { useReducedMotion } from "motion/react";
 
@@ -25,13 +25,13 @@ export function ExpandableText({
   const [expanded, setExpanded] = useState(false);
   const reduceMotion = useReducedMotion() ?? false;
   const descriptionId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
+  const [clientReady, setClientReady] = useState(false);
 
-  useEffect(() => {
-    rootRef.current?.setAttribute("data-expandable-text-ready", "true");
+  useLayoutEffect(() => {
+    setClientReady(true);
   }, []);
 
   const summaryText = summary.trim();
@@ -112,8 +112,8 @@ export function ExpandableText({
 
   return (
     <div
-      ref={rootRef}
       data-component="ExpandableText"
+      data-expandable-text-ready={clientReady ? "true" : undefined}
       className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
     >
       <div

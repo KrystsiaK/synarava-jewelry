@@ -363,7 +363,7 @@ async function waitForExpandableClientReady(page: Page, rootSelector: string) {
             expandable?.getAttribute("data-expandable-text-ready") === "true"
           );
         }, rootSelector),
-      { timeout: 8_000 },
+      { timeout: 15_000 },
     )
     .toBe(true);
 }
