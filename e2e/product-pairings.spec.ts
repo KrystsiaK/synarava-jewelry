@@ -216,13 +216,43 @@ test.describe("product pairings", () => {
     await expect(ctaButtons).toHaveCount(2);
 
     // Hero entrance animations (delay ~0.68s + duration ~0.7s). Measure at rest.
-    await page.waitForTimeout(1600);
+    // Prefer animation/geometry settle over fixed sleep (DEAD-007 inventory).
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() =>
+            document
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.playState === "running").length,
+          ),
+        { timeout: 5_000 },
+      )
+      .toBe(0);
+
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
-    const bottoms = await ctaButtons.evaluateAll((nodes) =>
-      nodes.map((node) => node.getBoundingClientRect().bottom),
-    );
+    // Bottoms must stabilize (avoids mid-layout frames after charm select).
+    let previous: number[] | null = null;
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const next = await ctaButtons.evaluateAll((nodes) =>
+            nodes.map((node) => Math.round(node.getBoundingClientRect().bottom)),
+          );
+          const stable =
+            previous != null &&
+            previous.length === next.length &&
+            previous.every((value, index) => value === next[index]);
+          previous = next;
+          return stable;
+        },
+        { timeout: 5_000 },
+      )
+      .toBe(true);
+
+    const bottoms = previous ?? [];
     expect(bottoms).toHaveLength(2);
     for (const bottom of bottoms) {
       expect(bottom).toBeLessThan(900);
