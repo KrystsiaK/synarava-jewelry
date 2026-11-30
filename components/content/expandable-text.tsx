@@ -47,6 +47,7 @@ export function ExpandableText({
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
+  const lastToggleAtRef = useRef(0);
 
   const summaryText = summary.trim();
   const completeText = description.trim() || summaryText;
@@ -85,6 +86,10 @@ export function ExpandableText({
   }, [expanded, visibleText, reduceMotion, applyTargetHeightAfterSwap]);
 
   const handleToggle = useCallback(() => {
+    const now = performance.now();
+    if (now - lastToggleAtRef.current < 120) return;
+    lastToggleAtRef.current = now;
+
     if (reduceMotion) {
       setExpanded((current) => !current);
       return;

@@ -267,16 +267,17 @@ async function clickToggleAtHitPoint(toggle: Locator) {
   await toggle.click();
 }
 
-async function clickUntilAriaExpanded(
+/** One Playwright click per attempt — WebKit can double-fire handlers if we click in a tight loop. */
+async function clickOnceAndWaitAria(
   toggle: Locator,
   ariaExpanded: "true" | "false",
 ) {
-  await expect(async () => {
-    if ((await toggle.getAttribute("aria-expanded")) !== ariaExpanded) {
-      await clickToggleAtHitPoint(toggle);
-    }
-    await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded);
-  }).toPass({ timeout: 15_000 });
+  if ((await toggle.getAttribute("aria-expanded")) !== ariaExpanded) {
+    await clickToggleAtHitPoint(toggle);
+  }
+  await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded, {
+    timeout: 15_000,
+  });
 }
 
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
@@ -409,7 +410,7 @@ async function assertSettledHeightChange(
   ariaExpanded: "true" | "false",
 ) {
   const before = (await readClipFrame(page, rootSelector))?.clipHeight ?? 0;
-  await clickUntilAriaExpanded(toggle, ariaExpanded);
+  await clickOnceAndWaitAria(toggle, ariaExpanded);
   await expect
     .poll(async () => {
       const frame = await readClipFrame(page, rootSelector);
