@@ -13,15 +13,17 @@ describe("ExpandableText", () => {
 
     render(<ExpandableText summary={summary} description={description} />);
 
-    const toggle = screen.getByRole("button", { name: "Read full story" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const toggle = screen.getByText("Read full story");
+    expect(toggle.closest("label")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText(summary)).toBeInTheDocument();
-    expect(screen.queryByText(description)).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-expandable-text-full="true"]')?.className,
+    ).toContain("hidden");
 
     await user.click(toggle);
 
     expect(screen.getByText(description)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
+    expect(screen.getByText("Show less").closest("label")).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -35,7 +37,7 @@ describe("ExpandableText", () => {
     );
 
     expect(screen.getByText(description)).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { hidden: true })).not.toBeInTheDocument();
   });
 
   it("exposes a stable clip wrapper for layout tests", () => {

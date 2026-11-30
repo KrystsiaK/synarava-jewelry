@@ -267,17 +267,39 @@ async function clickToggleAtHitPoint(toggle: Locator) {
   await toggle.click();
 }
 
-/** One Playwright click per attempt — WebKit can double-fire handlers if we click in a tight loop. */
-async function clickOnceAndWaitAria(
+async function isExpandableOpen(
+  page: Page,
+  rootSelector: string,
   toggle: Locator,
-  ariaExpanded: "true" | "false",
+): Promise<boolean> {
+  if ((await toggle.getAttribute("aria-expanded")) === "true") return true;
+  return page.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    const input = root?.querySelector(
+      'input[type="checkbox"]',
+    ) as HTMLInputElement | null;
+    return Boolean(input?.checked);
+  }, rootSelector);
+}
+
+async function clickOnceAndWaitExpanded(
+  page: Page,
+  toggle: Locator,
+  rootSelector: string,
+  expanded: boolean,
 ) {
-  if ((await toggle.getAttribute("aria-expanded")) !== ariaExpanded) {
+  const already = expanded
+    ? await isExpandableOpen(page, rootSelector, toggle)
+    : !(await isExpandableOpen(page, rootSelector, toggle));
+  if (!already) {
     await clickToggleAtHitPoint(toggle);
   }
-  await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded, {
-    timeout: 15_000,
-  });
+  await expect
+    .poll(async () => {
+      const open = await isExpandableOpen(page, rootSelector, toggle);
+      return expanded ? open : !open;
+    })
+    .toBe(true);
 }
 
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
@@ -407,10 +429,14 @@ async function assertSettledHeightChange(
   toggle: Locator,
   rootSelector: string,
   direction: "expand" | "collapse",
-  ariaExpanded: "true" | "false",
 ) {
   const before = (await readClipFrame(page, rootSelector))?.clipHeight ?? 0;
-  await clickOnceAndWaitAria(toggle, ariaExpanded);
+  await clickOnceAndWaitExpanded(
+    page,
+    toggle,
+    rootSelector,
+    direction === "expand",
+  );
   await expect
     .poll(async () => {
       const frame = await readClipFrame(page, rootSelector);
@@ -442,21 +468,9 @@ test.describe("ExpandableText", () => {
     const isMobileSmoke = testInfo.project.name === "mobile-webkit-smoke";
 
     if (isMobileSmoke) {
-      await assertSettledHeightChange(
-        page,
-        toggle,
-        HERO_EXPANDABLE,
-        "expand",
-        "true",
-      );
+      await assertSettledHeightChange(page, toggle, HERO_EXPANDABLE, "expand");
       await waitUntilToggleReceivesPointer(toggle);
-      await assertSettledHeightChange(
-        page,
-        toggle,
-        HERO_EXPANDABLE,
-        "collapse",
-        "false",
-      );
+      await assertSettledHeightChange(page, toggle, HERO_EXPANDABLE, "collapse");
     } else {
       const expandSamples = await clickThenSampleClipHeights(
         page,

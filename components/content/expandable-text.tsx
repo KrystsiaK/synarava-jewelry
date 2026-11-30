@@ -43,8 +43,9 @@ export function ExpandableText({
   const { t } = useTranslations();
   const [expanded, setExpanded] = useState(false);
   const reduceMotion = usePrefersReducedMotion();
-  const descriptionId = useId();
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentId = useId();
+  const toggleId = useId();
+  const checkboxRef = useRef<HTMLInputElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
   const lastToggleAtRef = useRef(0);
@@ -53,7 +54,6 @@ export function ExpandableText({
   const completeText = description.trim() || summaryText;
   const canExpand =
     plainTextFromRichText(completeText) !== plainTextFromRichText(summaryText);
-  const visibleText = expanded ? completeText : summaryText;
 
   const releaseClipHeight = useCallback(() => {
     const clip = clipRef.current;
@@ -74,59 +74,121 @@ export function ExpandableText({
 
   const applyTargetHeightAfterSwap = useCallback(() => {
     const clip = clipRef.current;
-    const content = contentRef.current;
-    if (!clip || !content || !animatingRef.current) return;
+    if (!clip || !animatingRef.current) return;
     void clip.offsetHeight;
-    clip.style.height = `${content.scrollHeight}px`;
+    clip.style.height = `${clip.scrollHeight}px`;
   }, []);
 
   useLayoutEffect(() => {
     if (reduceMotion || !animatingRef.current) return;
     applyTargetHeightAfterSwap();
-  }, [expanded, visibleText, reduceMotion, applyTargetHeightAfterSwap]);
+  }, [expanded, reduceMotion, applyTargetHeightAfterSwap]);
 
-  const handleToggle = useCallback(() => {
-    const now = performance.now();
-    if (now - lastToggleAtRef.current < 120) return;
-    lastToggleAtRef.current = now;
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      const now = performance.now();
+      if (now - lastToggleAtRef.current < 120) return;
+      lastToggleAtRef.current = now;
 
-    if (reduceMotion) {
-      setExpanded((current) => !current);
-      return;
-    }
+      if (reduceMotion) {
+        setExpanded(open);
+        return;
+      }
 
-    const clip = clipRef.current;
-    const content = contentRef.current;
-    if (!clip || !content) {
-      setExpanded((current) => !current);
-      return;
-    }
+      const clip = clipRef.current;
+      if (!clip) {
+        setExpanded(open);
+        return;
+      }
 
-    if (animatingRef.current) {
-      clip.style.transition = "none";
-      clip.style.height = `${clip.getBoundingClientRect().height}px`;
+      if (animatingRef.current) {
+        clip.style.transition = "none";
+        clip.style.height = `${clip.getBoundingClientRect().height}px`;
+        void clip.offsetHeight;
+      }
+
+      animatingRef.current = true;
+      clip.style.overflow = "hidden";
+      clip.style.transition = HEIGHT_TRANSITION;
+      clip.style.height = `${clip.scrollHeight}px`;
       void clip.offsetHeight;
-    }
 
-    animatingRef.current = true;
-    clip.style.overflow = "hidden";
-    clip.style.transition = HEIGHT_TRANSITION;
-    clip.style.height = `${content.scrollHeight}px`;
-    void clip.offsetHeight;
+      setExpanded(open);
+    },
+    [reduceMotion],
+  );
 
-    setExpanded((current) => !current);
-  }, [reduceMotion]);
+  const teaserPlain = plainTextFromRichText(summaryText);
+  const fullPlain = plainTextFromRichText(completeText);
+  if (!teaserPlain && !fullPlain) return null;
 
-  if (!plainTextFromRichText(visibleText)) return null;
+  const bodyTypography =
+    "text-pretty text-sm leading-[1.65] text-foreground/76 md:text-base md:leading-[1.75]";
 
-  const textBlock = (
+  const clipBlock = (
     <div
-      ref={contentRef}
-      id={descriptionId}
-      className="text-pretty text-sm leading-[1.65] text-foreground/76 md:text-base md:leading-[1.75]"
+      ref={clipRef}
+      id={contentId}
+      data-expandable-text-clip="true"
+      onTransitionEnd={reduceMotion ? undefined : handleTransitionEnd}
+      style={reduceMotion ? undefined : { overflow: "hidden" }}
     >
-      <RichText content={visibleText} />
+      {canExpand ? (
+        <>
+          <input
+            ref={checkboxRef}
+            type="checkbox"
+            id={toggleId}
+            className="peer sr-only"
+            defaultChecked={false}
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(event) => {
+              handleOpenChange(event.currentTarget.checked);
+            }}
+          />
+          <div
+            className={`${bodyTypography} peer-checked:hidden${expanded ? " hidden" : ""}`}
+            data-expandable-text-teaser="true"
+          >
+            <RichText content={summaryText} />
+          </div>
+          <div
+            className={`${bodyTypography} hidden peer-checked:block${
+              expanded ? " block" : ""
+            }`}
+            data-expandable-text-full="true"
+          >
+            <RichText content={completeText} />
+          </div>
+        </>
+      ) : (
+        <div className={bodyTypography}>
+          <RichText content={completeText} />
+        </div>
+      )}
     </div>
+  );
+
+  const toggleChrome = (
+    <>
+      <span>{expanded ? t("product.showLess") : t("product.readFullStory")}</span>
+      <span className="inline-flex w-10 items-center" aria-hidden="true">
+        <span
+          data-expandable-text-line="true"
+          className={`h-px origin-right bg-current transition-transform duration-300 motion-reduce:transition-none ${
+            expanded ? "w-5 scale-x-75" : "w-5 group-hover:scale-x-125"
+          }`}
+        />
+        <ChevronDown
+          data-expandable-text-chevron="true"
+          className={`-ml-px size-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${
+            expanded ? "rotate-180" : ""
+          }`}
+          strokeWidth={1.5}
+        />
+      </span>
+    </>
   );
 
   return (
@@ -134,42 +196,22 @@ export function ExpandableText({
       data-component="ExpandableText"
       className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
     >
-      <div
-        ref={clipRef}
-        data-expandable-text-clip="true"
-        onTransitionEnd={reduceMotion ? undefined : handleTransitionEnd}
-        style={reduceMotion ? undefined : { overflow: "hidden" }}
-      >
-        {textBlock}
-      </div>
-
       {canExpand ? (
-        <button
-          type="button"
-          data-expandable-text-toggle="true"
-          onClick={handleToggle}
-          className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
-          aria-controls={descriptionId}
-          aria-expanded={expanded}
-        >
-          <span>{expanded ? t("product.showLess") : t("product.readFullStory")}</span>
-          <span className="inline-flex w-10 items-center" aria-hidden="true">
-            <span
-              data-expandable-text-line="true"
-              className={`h-px origin-right bg-current transition-transform duration-300 motion-reduce:transition-none ${
-                expanded ? "w-5 scale-x-75" : "w-5 group-hover:scale-x-125"
-              }`}
-            />
-            <ChevronDown
-              data-expandable-text-chevron="true"
-              className={`-ml-px size-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${
-                expanded ? "rotate-180" : ""
-              }`}
-              strokeWidth={1.5}
-            />
-          </span>
-        </button>
-      ) : null}
+        <>
+          {clipBlock}
+          <label
+            htmlFor={toggleId}
+            data-expandable-text-toggle="true"
+            className="group mt-2 inline-flex min-h-11 touch-manipulation cursor-pointer items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 has-[:focus-visible]:underline motion-reduce:transition-none"
+            aria-controls={contentId}
+            aria-expanded={expanded}
+          >
+            {toggleChrome}
+          </label>
+        </>
+      ) : (
+        clipBlock
+      )}
     </div>
   );
 }
