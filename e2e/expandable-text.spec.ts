@@ -240,6 +240,22 @@ async function waitForHeroEntranceSettled(page: Page) {
     .toBe(true);
 }
 
+function toggleClickPosition(width: number, height: number) {
+  return {
+    x: width / 2,
+    y: Math.min(height - 4, Math.max(4, height / 2)),
+  };
+}
+
+async function clickToggleAtHitPoint(toggle: Locator) {
+  await scrollToggleIntoSafeView(toggle);
+  const size = await toggle.evaluate((button) => {
+    const { width, height } = button.getBoundingClientRect();
+    return { width, height };
+  });
+  await toggle.click({ position: toggleClickPosition(size.width, size.height) });
+}
+
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
   await expect
     .poll(async () => {
@@ -315,7 +331,7 @@ async function clickThenSampleClipHeights(
   rootSelector: string,
 ): Promise<FrameSample[]> {
   const baseline = await readClipFrame(page, rootSelector);
-  await toggle.click();
+  await clickToggleAtHitPoint(toggle);
   const during = await sampleClipHeights(page, rootSelector);
   return [...(baseline ? [baseline] : []), ...during];
 }

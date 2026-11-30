@@ -194,7 +194,7 @@ function ProductHero({
               className={`relative z-0 flex flex-wrap items-center ${
                 hasPairs
                   ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
-                  : "mt-4 gap-4 md:mt-4"
+                  : "mt-5 gap-4 max-md:mt-6 md:mt-4"
               }`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
