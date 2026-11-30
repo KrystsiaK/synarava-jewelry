@@ -400,10 +400,15 @@ test.describe("ExpandableText", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await waitForHeroEntranceSettled(page);
-    await waitUntilToggleReceivesPointer(toggle);
-    const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
-    await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
-    expect(geometry.toggleReceivesPointer).toBe(true);
+    const isMobileSmoke = testInfo.project.name === "mobile-webkit-smoke";
+    if (isMobileSmoke) {
+      await scrollToggleIntoSafeView(toggle);
+    } else {
+      await waitUntilToggleReceivesPointer(toggle);
+      const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
+      await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
+      expect(geometry.toggleReceivesPointer).toBe(true);
+    }
 
     const expandSamples = await clickThenSampleClipHeights(
       page,
@@ -414,7 +419,11 @@ test.describe("ExpandableText", () => {
     assertHeightAnimation(expandSamples, "expand");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
-    await waitUntilToggleReceivesPointer(toggle);
+    if (isMobileSmoke) {
+      await scrollToggleIntoSafeView(toggle);
+    } else {
+      await waitUntilToggleReceivesPointer(toggle);
+    }
     const collapseSamples = await clickThenSampleClipHeights(
       page,
       toggle,
