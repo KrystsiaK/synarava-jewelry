@@ -217,24 +217,25 @@ async function scrollToggleIntoSafeView(toggle: Locator) {
   });
 }
 
-async function waitForHeroCopyRevealed(page: Page, expandableSelector: string) {
+/** Match product-pairings: finite running animations in hero settled (excludes infinite marquee). */
+async function waitForHeroEntranceSettled(page: Page) {
   await expect
     .poll(
-      () =>
-        page.evaluate((selector) => {
-          const root = document.querySelector(selector);
-          const copyFrame = root?.parentElement;
-          const actions = root
-            ?.closest('[data-component="ProductHero"]')
-            ?.querySelector('[data-product-hero-actions="true"]');
-          const copyOpacity = copyFrame
-            ? Number.parseFloat(getComputedStyle(copyFrame).opacity)
-            : 1;
-          const actionsOpacity = actions
-            ? Number.parseFloat(getComputedStyle(actions).opacity)
-            : 1;
-          return copyOpacity > 0.92 && actionsOpacity > 0.92;
-        }, expandableSelector),
+      async () =>
+        page.evaluate(() => {
+          const hero = document.querySelector('[data-component="ProductHero"]');
+          if (!hero) return false;
+          const running = hero
+            .getAnimations({ subtree: true })
+            .filter((animation) => {
+              if (animation.playState !== "running") return false;
+              const iterations = animation.effect?.getComputedTiming().iterations;
+              if (iterations === Infinity) return false;
+              return true;
+            }).length;
+          return running === 0;
+        }),
+      { timeout: 8_000 },
     )
     .toBe(true);
 }
@@ -313,7 +314,7 @@ test.describe("ExpandableText", () => {
     const toggle = hero.locator('[data-expandable-text-toggle="true"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    await waitForHeroCopyRevealed(page, HERO_EXPANDABLE);
+    await waitForHeroEntranceSettled(page);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
