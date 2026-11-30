@@ -1,7 +1,31 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 
+import {
+  createPrivacyConsent,
+  PRIVACY_CONSENT_COOKIE,
+  serializePrivacyConsent,
+} from "@/lib/privacy/consent";
+
 import { createTestProduct } from "./support/factories";
 import { expect, test } from "./support/fixtures";
+
+const E2E_ORIGIN = "http://127.0.0.1:3000";
+
+async function seedPrivacyConsentCookie(page: Page) {
+  await page.context().addCookies([
+    {
+      name: PRIVACY_CONSENT_COOKIE,
+      value: serializePrivacyConsent(
+        createPrivacyConsent({
+          preferences: true,
+          analytics: false,
+          marketing: false,
+        }),
+      ),
+      url: E2E_ORIGIN,
+    },
+  ]);
+}
 
 const SUMMARY =
   "Caprice necklace layers luminous crystal pearls with refined gold-tone details for a polished everyday silhouette…";
@@ -222,14 +246,13 @@ async function scrollToggleIntoSafeView(toggle: Locator) {
         rootStyle.getPropertyValue("--announcement-marquee-height"),
       ) || 0;
     const safePad = 20;
-    const minCenterY = navH + marqueeH + safePad;
+    const minTop = navH + marqueeH + safePad;
 
     el.scrollIntoView({ block: "nearest", inline: "nearest" });
 
     const rectAfter = el.getBoundingClientRect();
-    const centerY = rectAfter.top + rectAfter.height / 2;
-  if (centerY < minCenterY) {
-      window.scrollBy({ top: centerY - minCenterY });
+    if (rectAfter.top < minTop) {
+      window.scrollBy({ top: rectAfter.top - minTop });
     }
   });
 }
@@ -367,6 +390,7 @@ async function waitForExpandableClipMounted(page: Page, rootSelector: string) {
 
 async function openHeroExpandable(page: Page, slug: string) {
   await ensureHeightTransitionsEnabled(page);
+  await seedPrivacyConsentCookie(page);
   await page.goto(`/en/products/${slug}`, { waitUntil: "load" });
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await waitForClientHydration(page);
