@@ -217,13 +217,26 @@ test.describe("product pairings", () => {
 
     // Hero entrance animations (delay ~0.68s + duration ~0.7s). Measure at rest.
     // Prefer animation/geometry settle over fixed sleep (DEAD-007 inventory).
+    // Announcement marquee uses infinite CSS animation — exclude it / Infinity iterations.
     await expect
       .poll(
         async () =>
           page.evaluate(() =>
             document.documentElement
               .getAnimations({ subtree: true })
-              .filter((animation) => animation.playState === "running").length,
+              .filter((animation) => {
+                if (animation.playState !== "running") return false;
+                const iterations = animation.effect?.getComputedTiming().iterations;
+                if (iterations === Infinity) return false;
+                const target =
+                  animation.effect && "target" in animation.effect
+                    ? (animation.effect as KeyframeEffect).target
+                    : null;
+                if (target instanceof Element && target.closest(".announcement-marquee")) {
+                  return false;
+                }
+                return true;
+              }).length,
           ),
         { timeout: 5_000 },
       )
