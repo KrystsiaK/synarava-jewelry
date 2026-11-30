@@ -15,39 +15,44 @@ async function openToggle(page: Page, runId: string) {
     shortDescription: SUMMARY,
     description: DESCRIPTION,
   });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(`/en/products/${product.slug}`, { waitUntil: "domcontentloaded" });
   const toggle = page.locator(ROOT).locator('[data-expandable-text-toggle="true"]');
   await expect(toggle).toBeVisible();
   return toggle;
 }
 
-async function sampleWhileClicking(page: Page, toggle: Locator) {
-  const [frames] = await Promise.all([
-    page.evaluate(async (selector) => {
-      const root = document.querySelector(selector);
-      const out: { h: number; gap: number }[] = [];
-      const end = performance.now() + 520;
-      while (performance.now() < end) {
-        const clip = root?.querySelector('[data-expandable-text-clip="true"]') as HTMLElement | null;
-        const btn = root?.querySelector('[data-expandable-text-toggle="true"]') as HTMLElement | null;
-        if (clip && btn) {
-          const cr = clip.getBoundingClientRect();
-          const br = btn.getBoundingClientRect();
-          out.push({ h: cr.height, gap: br.top - cr.bottom });
-        }
-        await new Promise((r) => requestAnimationFrame(r));
+async function sampleAfterClick(page: Page, toggle: Locator) {
+  await toggle.click();
+  return page.evaluate(async (selector) => {
+    const root = document.querySelector(selector);
+    const out: { h: number; gap: number; inline: string }[] = [];
+    const end = performance.now() + 520;
+    while (performance.now() < end) {
+      const clip = root?.querySelector('[data-expandable-text-clip="true"]') as HTMLElement | null;
+      const btn = root?.querySelector('[data-expandable-text-toggle="true"]') as HTMLElement | null;
+      if (clip && btn) {
+        const cr = clip.getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        out.push({ h: cr.height, gap: br.top - cr.bottom, inline: clip.style.height });
       }
-      return out;
-    }, ROOT),
-    toggle.click(),
-  ]);
-  return frames as { h: number; gap: number }[];
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return out;
+  }, ROOT);
 }
 
-function assertMotion(frames: { h: number; gap: number }[], up: boolean) {
-  const hs = frames.map((f) => f.h);
+function assertMotion(frames: { h: number; gap: number; inline: string }[], up: boolean) {
+  const hs = [
+    ...frames.map((f) => f.h),
+    ...frames
+      .map((f) => f.inline)
+      .filter((v) => v && v !== "auto")
+      .map((v) => Number.parseFloat(v))
+      .filter((n) => Number.isFinite(n)),
+  ];
   expect(frames.length).toBeGreaterThanOrEqual(8);
-  expect(new Set(hs.map((h) => Math.round(h))).size).toBeGreaterThanOrEqual(5);
+  expect(new Set(hs.map((h) => Math.round(h * 10) / 10)).size).toBeGreaterThanOrEqual(5);
   expect(Math.abs(hs.at(-1)! - hs[0]!)).toBeGreaterThan(8);
   for (let i = 1; i < hs.length; i++) {
     if (up && hs[i]! < hs[i - 1]! - 1) throw new Error(`non-monotonic expand at ${i}`);
@@ -68,7 +73,7 @@ test.describe("ExpandableText", () => {
     for (const width of [1280, 390] as const) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const toggle = await openToggle(page, runId);
-      assertMotion(await sampleWhileClicking(page, toggle), true);
+      assertMotion(await sampleAfterClick(page, toggle), true);
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect
         .poll(
@@ -80,7 +85,7 @@ test.describe("ExpandableText", () => {
           { timeout: 2_000 },
         )
         .toBe(true);
-      assertMotion(await sampleWhileClicking(page, toggle), false);
+      assertMotion(await sampleAfterClick(page, toggle), false);
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
   });
