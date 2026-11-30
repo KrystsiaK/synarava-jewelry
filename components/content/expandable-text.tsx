@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -46,6 +47,7 @@ export function ExpandableText({
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const animatingRef = useRef(false);
   const lastToggleAtRef = useRef(0);
 
@@ -119,6 +121,16 @@ export function ExpandableText({
     setExpanded(next);
   }, [expanded, reduceMotion]);
 
+  useEffect(() => {
+    const button = toggleRef.current;
+    if (!button) return;
+    const onTouchEnd = () => {
+      handleToggle();
+    };
+    button.addEventListener("touchend", onTouchEnd);
+    return () => button.removeEventListener("touchend", onTouchEnd);
+  }, [handleToggle]);
+
   if (!plainTextFromRichText(visibleText)) return null;
 
   const textBlock = (
@@ -147,13 +159,9 @@ export function ExpandableText({
 
       {canExpand ? (
         <button
+          ref={toggleRef}
           type="button"
           data-expandable-text-toggle="true"
-          onPointerUp={(event) => {
-            if (event.pointerType !== "touch") return;
-            event.preventDefault();
-            handleToggle();
-          }}
           onClick={handleToggle}
           className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
           aria-controls={descriptionId}
