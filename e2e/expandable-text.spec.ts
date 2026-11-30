@@ -145,7 +145,10 @@ async function measureHeroPointerGeometry(
 
     const toggleRect = toggle.getBoundingClientRect();
     const x = toggleRect.left + toggleRect.width / 2;
-    const y = toggleRect.top + toggleRect.height / 2;
+    const y = Math.min(
+      toggleRect.bottom - 4,
+      Math.max(toggleRect.top + 4, toggleRect.top + toggleRect.height / 2),
+    );
     const hit = document.elementFromPoint(x, y);
     const actionsRect = actions?.getBoundingClientRect() ?? null;
     let rectsOverlap = false;
@@ -193,19 +196,51 @@ async function attachPointerGeometry(
   });
 }
 
+async function scrollToggleIntoSafeView(toggle: Locator) {
+  await toggle.evaluate((el) => {
+    el.scrollIntoView({ block: "center", inline: "nearest" });
+    const navH =
+      Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--artifact-nav-height",
+        ),
+      ) || 72;
+    const rect = el.getBoundingClientRect();
+    const minTop = navH + 12;
+    if (rect.top < minTop) {
+      window.scrollBy({ top: rect.top - minTop });
+    }
+  });
+}
+
+async function waitForHeroEntranceAnimations(page: Page, expandableSelector: string) {
+  await page.evaluate(async (selector) => {
+    const root = document.querySelector(selector);
+    const hero = root?.closest('[data-component="ProductHero"]');
+    if (!hero) return;
+    const anims = hero.getAnimations({ subtree: true });
+    await Promise.all(
+      anims.map((anim) => anim.finished.catch(() => undefined)),
+    );
+  }, expandableSelector);
+}
+
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
-  await toggle.scrollIntoViewIfNeeded();
   await expect
-    .poll(
-      async () =>
-        toggle.evaluate((button) => {
-          const rect = button.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          const hit = document.elementFromPoint(x, y);
-          return hit === button || (hit != null && button.contains(hit));
-        }),
-    )
+    .poll(async () => {
+      await scrollToggleIntoSafeView(toggle);
+      return toggle.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = Math.min(
+          rect.bottom - 4,
+          Math.max(rect.top + 4, rect.top + rect.height / 2),
+        );
+        if (y < 0 || y > window.innerHeight) return false;
+        const hit = document.elementFromPoint(x, y);
+        return hit === button || (hit != null && button.contains(hit));
+      });
+    })
     .toBe(true);
 }
 
@@ -263,6 +298,7 @@ test.describe("ExpandableText", () => {
     const toggle = hero.locator('[data-expandable-text-toggle="true"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
+    await waitForHeroEntranceAnimations(page, HERO_EXPANDABLE);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
