@@ -113,11 +113,12 @@
       "carouselTitle": "Zusammen tragen",
       "soldOut": "Ausverkauft",
       "addKit": "Set hinzufügen",
-      "addCurrentOnly": "Nur dieses Stück",
+      "addCurrentOnly": "Nur {title}",
       "kitTotal": "Set insgesamt {total}",
       "partnerSectionLabel": "Partnerstück",
       "partnerEyebrow": "Getragen mit",
-      "kitUnavailableNotice": "{title} ist nicht vorrätig"
+      "kitUnavailableNotice": "{title} ist nicht vorrätig",
+      "kitTotalLabel": "Set-Summe"
     }
   },
   "announcement": {

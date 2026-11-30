@@ -16,11 +16,13 @@ import {
   uploadProductPairingImageAction,
   type AdminProductPairingRow,
 } from "@/app/admin/actions/product-pairings";
-import { AdminImmediateFileButton } from "@/components/admin/shared/admin-immediate-file-button";
+import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminAlert,
   AdminButton,
   AdminConfirmModal,
+  AdminHelp,
+  AdminMediaTiles,
   AdminOrderedList,
   AdminOrderedListItemActions,
   AdminTextControl,
@@ -33,9 +35,21 @@ type ProductPairingsManagerProps = {
   active?: boolean;
 };
 
+const PAIRS_HELP =
+  "Synarava-only necklace ↔ charm links. Not pushed to Shopify. A partner is hidden on the storefront unless it is ACTIVE + PUBLIC and has a Shopify variant merchandise id — draft, private, unlisted, or variant-less partners stay off the PDP carousel even while linked here. Pair photos can be multiple; reorder and delete them one by one.";
+
+function partnerStatusLine(partner: AdminProductPairingRow["partner"]): string {
+  const visible =
+    partner.status === "ACTIVE" && partner.visibility === "PUBLIC" && partner.hasShopifyVariant;
+  const status = partner.status.charAt(0) + partner.status.slice(1).toLowerCase();
+  const visibility = partner.visibility.charAt(0) + partner.visibility.slice(1).toLowerCase();
+  if (visible) return `${status} · ${visibility} · visible on site`;
+  return `${status} · ${visibility}`;
+}
+
 export function ProductPairingsManager({
   productId,
-  productSlug,
+  productSlug: _productSlug,
   active = true,
 }: ProductPairingsManagerProps) {
   const [pairings, setPairings] = useState<AdminProductPairingRow[]>([]);
@@ -44,9 +58,9 @@ export function ProductPairingsManager({
     Array<{ id: string; slug: string; name: string; sku: string }>
   >([]);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AdminProductPairingRow | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { pushToast } = useAdminToast();
 
   const isAddonView =
     pairings.length > 0 && pairings.every((row) => row.role === "base");
@@ -80,11 +94,10 @@ export function ProductPairingsManager({
   ) {
     if (result.error) {
       setError(result.error);
-      setSuccess(null);
       return;
     }
     setError(null);
-    setSuccess(result.success ?? null);
+    if (result.success) pushToast({ message: result.success, tone: "success" });
     if (result.pairings) setPairings(result.pairings);
   }
 
@@ -93,26 +106,20 @@ export function ProductPairingsManager({
       data-component="ProductPairingsManager"
       className="adm-inset-x space-y-5 py-4"
     >
-      <p className="max-w-[68ch] text-sm leading-6 text-[var(--adm-muted)]">
-        Synarava-only necklace ↔ charm links. Not pushed to Shopify. A partner is
-        hidden on the storefront unless it is ACTIVE + PUBLIC and has a Shopify
-        variant merchandise id — draft, private, unlisted, or variant-less
-        partners stay off the PDP carousel even while linked here. Pair photos
-        can be multiple; reorder and delete them one by one.
-      </p>
-
       <AdminAlert message={error} tone="error" />
-      <AdminAlert message={success} tone="success" />
 
       {isAddonView ? (
         <section className="space-y-3" aria-label="Worn on">
-          <h3 className="text-sm font-semibold text-[var(--adm-ink)]">Надевается на</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[var(--adm-ink)]">Worn on</h3>
+            <AdminHelp label="Pairs guidance">{PAIRS_HELP}</AdminHelp>
+          </div>
           <ul className="space-y-2">
             {pairings.map((row) => (
               <li key={row.id} className="flex items-center gap-3 text-sm">
                 <Link2 className="size-4 shrink-0 text-[var(--adm-muted)]" aria-hidden />
                 <Link
-                  href={`/admin/products/${row.partner.slug}`}
+                  href={`/admin/products/${row.partner.id}`}
                   className="font-medium text-[var(--adm-ink)] underline-offset-2 hover:underline"
                 >
                   {row.partner.name}
@@ -124,10 +131,15 @@ export function ProductPairingsManager({
         </section>
       ) : (
         <>
-          <section className="space-y-3" aria-label="Add pairing partner">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[var(--adm-ink)]">Pairs</h3>
+            <AdminHelp label="Pairs guidance">{PAIRS_HELP}</AdminHelp>
+          </div>
+
+          <section className="space-y-3" aria-label="Add charm">
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--adm-muted)]">
-                Add addon product
+                Add charm
               </span>
               <AdminTextControl
                 name="pairing-search"
@@ -137,7 +149,7 @@ export function ProductPairingsManager({
                   // Inside the product Save form — Enter must not submit Save.
                   if (event.key === "Enter") event.preventDefault();
                 }}
-                placeholder="Search by name, slug, or SKU"
+                placeholder="Search by name or SKU"
                 clearable
                 onClear={() => setQuery("")}
               />
@@ -180,11 +192,12 @@ export function ProductPairingsManager({
           </section>
 
           <AdminOrderedList
-            label="Linked addons"
+            label="Linked charms"
             items={pairings}
             getKey={(row) => row.id}
             minItems={0}
             showItemControls={false}
+            variant="card"
             onChange={(next) => {
               const previousIds = pairings.map((row) => row.id);
               const nextIds = next.map((row) => row.id);
@@ -205,17 +218,28 @@ export function ProductPairingsManager({
               });
             }}
             renderItem={(row, controls) => (
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-bg-soft)]">
+                    {row.partner.imageUrl ? (
+                      <Image
+                        src={row.partner.imageUrl}
+                        alt=""
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : null}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={`/admin/products/${row.partner.slug}`}
-                      className="font-medium text-[var(--adm-ink)] underline-offset-2 hover:underline"
+                      href={`/admin/products/${row.partner.id}`}
+                      className="adm-pair-partner-link"
                     >
                       {row.partner.name}
                     </Link>
-                    <p className="text-xs text-[var(--adm-muted)]">
-                      {row.partner.status}/{row.partner.visibility} · /{row.partner.slug}
+                    <p className="mt-0.5 text-xs text-[var(--adm-muted)]">
+                      {partnerStatusLine(row.partner)}
                     </p>
                     {row.partner.status !== "ACTIVE"
                     || row.partner.visibility !== "PUBLIC"
@@ -229,20 +253,6 @@ export function ProductPairingsManager({
                       </p>
                     ) : null}
                   </div>
-                  <AdminImmediateFileButton
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    disabled={isPending}
-                    label="Add photo"
-                    onFile={(file) => {
-                      const body = new FormData();
-                      body.set("pairingId", row.id);
-                      body.set("productId", productId);
-                      body.set("file", file);
-                      startTransition(async () => {
-                        applyResult(await uploadProductPairingImageAction(body));
-                      });
-                    }}
-                  />
                   <AdminOrderedListItemActions
                     controls={{
                       ...controls,
@@ -252,91 +262,51 @@ export function ProductPairingsManager({
                   />
                 </div>
 
-                {row.images.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2" aria-label="Pair photos">
-                    {row.images.map((image, index) => (
-                      <li
-                        key={image.id}
-                        className="flex items-center gap-1 rounded border border-[var(--adm-border)] bg-[var(--adm-surface)] p-1"
-                      >
-                        <span className="relative size-14 shrink-0 overflow-hidden rounded">
-                          <Image
-                            src={image.imageUrl}
-                            alt=""
-                            fill
-                            className="object-cover"
-                            sizes="56px"
-                          />
-                        </span>
-                        <div className="flex flex-col gap-0.5">
-                          <AdminButton
-                            type="button"
-                            variant="ghost"
-                            disabled={isPending || index === 0}
-                            onClick={() => {
-                              startTransition(async () => {
-                                applyResult(
-                                  await reorderProductPairingImageAction(
-                                    row.id,
-                                    image.id,
-                                    "up",
-                                    productId,
-                                  ),
-                                );
-                              });
-                            }}
-                          >
-                            ↑
-                          </AdminButton>
-                          <AdminButton
-                            type="button"
-                            variant="ghost"
-                            disabled={isPending || index === row.images.length - 1}
-                            onClick={() => {
-                              startTransition(async () => {
-                                applyResult(
-                                  await reorderProductPairingImageAction(
-                                    row.id,
-                                    image.id,
-                                    "down",
-                                    productId,
-                                  ),
-                                );
-                              });
-                            }}
-                          >
-                            ↓
-                          </AdminButton>
-                          <AdminButton
-                            type="button"
-                            variant="ghost"
-                            disabled={isPending}
-                            onClick={() => {
-                              startTransition(async () => {
-                                applyResult(
-                                  await deleteProductPairingImageAction(image.id, productId),
-                                );
-                              });
-                            }}
-                          >
-                            Delete
-                          </AdminButton>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-[var(--adm-muted)]">No pair photos yet.</p>
-                )}
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--adm-muted)]">
+                    Pair photos · {row.images.length}
+                  </p>
+                  <AdminMediaTiles
+                    items={row.images.map((image) => ({
+                      id: image.id,
+                      url: image.imageUrl,
+                    }))}
+                    disabled={isPending}
+                    addLabel="Add photo"
+                    emptyHint="No photos: the site shows both products side by side."
+                    onAdd={(file) => {
+                      const body = new FormData();
+                      body.set("pairingId", row.id);
+                      body.set("productId", productId);
+                      body.set("file", file);
+                      startTransition(async () => {
+                        applyResult(await uploadProductPairingImageAction(body));
+                      });
+                    }}
+                    onMove={(imageId, direction) => {
+                      startTransition(async () => {
+                        applyResult(
+                          await reorderProductPairingImageAction(
+                            row.id,
+                            imageId,
+                            direction === "left" ? "up" : "down",
+                            productId,
+                          ),
+                        );
+                      });
+                    }}
+                    onRemove={(imageId) => {
+                      startTransition(async () => {
+                        applyResult(await deleteProductPairingImageAction(imageId, productId));
+                      });
+                    }}
+                  />
+                </div>
               </div>
             )}
           />
         </>
       )}
-
-      <p className="text-xs text-[var(--adm-muted)]">
-        Editing product <code>{productSlug}</code>. Changes save immediately.
-      </p>
 
       <AdminConfirmModal
         open={pendingDelete != null}

@@ -15,7 +15,6 @@ import Link from "next/link";
 
 import { ProductPurchasePanel } from "@/components/commerce/product-purchase-panel";
 import { ProductPairingAwareGallery } from "@/components/commerce/product-pairing-gallery";
-import { ProductPairingCarousel } from "@/components/commerce/product-pairing-carousel";
 import {
   ProductPairingSelectionProvider,
   useOptionalProductPairingSelection,
@@ -52,7 +51,7 @@ import type { ProductReviewActionState } from "@/app/actions/product-reviews";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ─── Share ──────────────────────────────────────────────────────── */
-function ShareButton({ title }: { title: string }) {
+function ShareButton({ title, compact = false }: { title: string; compact?: boolean }) {
   const { t } = useTranslations();
   const [copied, setCopied] = useState(false);
 
@@ -75,9 +74,15 @@ function ShareButton({ title }: { title: string }) {
     <button
       type="button"
       onClick={handleShare}
-      className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
+      className={`inline-flex items-center text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline ${
+        compact ? "gap-1.5 text-xs" : "gap-2 text-sm"
+      }`}
     >
-      <Share2 className="size-5 text-couture-red" weight="regular" aria-hidden="true" />
+      <Share2
+        className={`text-couture-red ${compact ? "size-4" : "size-5"}`}
+        weight="regular"
+        aria-hidden="true"
+      />
       {copied ? t("product.linkCopied") : t("product.share")}
     </button>
   );
@@ -94,14 +99,28 @@ function ProductHero({
   isSignedIn: boolean;
 }) {
   const { t, locale, plural } = useTranslations();
+  const pairing = useOptionalProductPairingSelection();
+  const hasPairs = (pairing?.partners.length ?? 0) > 0;
   const heroDescription =
     product.shortDescription.trim() ||
     truncateText(plainTextFromRichText(product.description), 220);
   const breadcrumbs = getProductBreadcrumbs(product, t);
 
   return (
-    <header data-component="ProductHero" className="bg-background pt-24 text-foreground md:pt-28">
-      <div className="site-shell grid gap-8 pb-14 pt-3 md:pt-5 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:pb-20 xl:gap-x-16">
+    <header
+      data-component="ProductHero"
+      data-pairing={hasPairs ? "true" : undefined}
+      className={`bg-background text-foreground ${
+        hasPairs ? "pt-[4.75rem] md:pt-[4.75rem]" : "pt-24 md:pt-28"
+      }`}
+    >
+      <div
+        className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
+          hasPairs
+            ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
+            : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
+        }`}
+      >
         <motion.div
           className="lg:order-2 lg:col-span-7 lg:col-start-6"
           initial={{ opacity: 0, scale: 0.985 }}
@@ -109,14 +128,15 @@ function ProductHero({
           transition={{ duration: 0.75, ease }}
         >
           <ProductPairingAwareGallery product={product} />
-          <ProductPairingCarousel />
         </motion.div>
 
-        <motion.div className="lg:order-1 lg:col-span-5 lg:row-start-1 lg:pt-2">
+        <motion.div className={`lg:order-1 lg:col-span-5 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}>
           <div>
             <motion.nav
               aria-label="Breadcrumb"
-              className="mb-4 flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:mb-6 md:text-[0.68rem]"
+              className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
+                hasPairs ? "mb-1 md:mb-1.5" : "mb-3 md:mb-4"
+              }`}
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, ease }}
@@ -143,7 +163,11 @@ function ProductHero({
               reveal
               text={product.title}
               accentClassName="italic text-couture-red"
-              className="max-w-[12ch] text-balance text-[clamp(2.65rem,5.5vw,5.5rem)] leading-[0.93] tracking-[-0.035em]"
+              className={`text-balance leading-[0.93] tracking-[-0.035em] ${
+                hasPairs
+                  ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
+                  : "max-w-[12ch] text-[clamp(2.65rem,5.5vw,5.5rem)]"
+              }`}
             />
 
             {heroDescription ? (
@@ -155,12 +179,21 @@ function ProductHero({
                 <ProductHeroDescription
                   summary={heroDescription}
                   description={product.description}
+                  className={
+                    hasPairs
+                      ? "mt-1 max-w-[60ch] md:mt-1.5"
+                      : undefined
+                  }
                 />
               </motion.div>
             ) : null}
 
             <motion.div
-              className="mt-4 flex flex-wrap items-center gap-4"
+              className={`flex flex-wrap items-center ${
+                hasPairs
+                  ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
+                  : "mt-3 gap-4 md:mt-4"
+              }`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.7, ease, delay: 0.68 }}
@@ -175,48 +208,61 @@ function ProductHero({
                   <span>· {plural("reviews.count", reviews.count)}</span>
                 </a>
               ) : null}
-              <ShareButton title={product.title} />
+              <ShareButton title={product.title} compact={hasPairs} />
               <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
             </motion.div>
           </div>
 
-          <motion.div className="mt-7 md:mt-9">
+          <motion.div className={hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"}>
             <ProductPurchasePanel product={product} />
           </motion.div>
 
+          {!hasPairs ? (
+            <motion.div
+              className="mt-8"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease, delay: 0.55 }}
+            >
+              <ProductSpecifications product={product} />
+            </motion.div>
+          ) : null}
+        </motion.div>
+
+        {hasPairs ? (
           <motion.div
-            className="mt-8"
+            className="lg:col-span-12 lg:order-3"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease, delay: 0.55 }}
+            transition={{ duration: 0.7, ease, delay: 0.4 }}
           >
-            <ProductSpecifications product={product} />
-            <PartnerProductSection />
+            <ProductPairingDetails product={product} />
           </motion.div>
-        </motion.div>
+        ) : null}
       </div>
     </header>
   );
 }
 
-export function PartnerProductSection() {
-  const pairing = useOptionalProductPairingSelection();
-  const { locale, t } = useTranslations();
-  const partner = pairing?.selectedPartner;
-  if (!partner) return null;
-  const partnerProduct = partner.product;
+function ProductDetailColumn({
+  product,
+  headingIdPrefix = "",
+}: {
+  product: ProductSummary;
+  headingIdPrefix?: string;
+}) {
+  const { locale } = useTranslations();
+  const summary =
+    product.shortDescription.trim() ||
+    truncateText(plainTextFromRichText(product.description), 220);
 
   return (
-    <section
-      data-component="PartnerProductSection"
-      className="mt-10 space-y-6 border-t border-foreground/14 pt-8"
-      aria-label={t("product.pairings.partnerSectionLabel")}
-    >
+    <article data-component="ProductDetailColumn" className="min-w-0 space-y-5">
       <div className="flex items-start gap-4">
-        {partnerProduct.image ? (
+        {product.image ? (
           <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
             <Image
-              src={partnerProduct.image}
+              src={product.image}
               alt=""
               fill
               sizes="80px"
@@ -225,31 +271,64 @@ export function PartnerProductSection() {
           </span>
         ) : null}
         <div className="min-w-0">
-          <p className="label-mono text-couture-red">{t("product.pairings.partnerEyebrow")}</p>
           <DisplayHeading
-            as="h2"
-            className="mt-2 text-[clamp(1.75rem,3.5vw,2.75rem)] leading-none text-foreground"
+            as="h3"
+            className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
           >
             <Link
-              href={localePath(locale, `/products/${partnerProduct.slug}`)}
+              href={localePath(locale, `/products/${product.slug}`)}
               className="underline-offset-4 hover:text-couture-red hover:underline"
             >
-              {formatDisplayTitle(partnerProduct.title)}
+              {formatDisplayTitle(product.title)}
             </Link>
           </DisplayHeading>
         </div>
       </div>
 
-      {partnerProduct.description ? (
-        <div className="prose prose-sm max-w-[68ch] text-foreground/75">
-          <RichText content={partnerProduct.description} />
-        </div>
+      {summary || product.description ? (
+        <ProductHeroDescription
+          summary={summary || plainTextFromRichText(product.description)}
+          description={product.description || summary}
+        />
       ) : null}
 
       <ProductSpecifications
-        product={partnerProduct}
-        headingIdPrefix={`partner-${partnerProduct.slug}-`}
+        product={product}
+        headingIdPrefix={headingIdPrefix}
+        showHeading={false}
       />
+    </article>
+  );
+}
+
+/** Full-width “Details that matter” — product + selected pair side by side. */
+export function ProductPairingDetails({ product }: { product: ProductSummary }) {
+  const pairing = useOptionalProductPairingSelection();
+  const { t } = useTranslations();
+  const partner = pairing?.selectedPartner?.product ?? null;
+
+  return (
+    <section
+      data-component="ProductPairingDetails"
+      className="border-t border-foreground/14 pt-8"
+      aria-label={t("product.specifications.title")}
+    >
+      <DisplayHeading
+        as="h2"
+        text={t("product.specifications.title")}
+        className="text-[clamp(1.6rem,3vw,2.25rem)] leading-none text-foreground"
+      />
+      <div
+        className={`mt-8 grid gap-10 ${partner ? "lg:grid-cols-2 lg:gap-12" : ""}`}
+      >
+        <ProductDetailColumn product={product} />
+        {partner ? (
+          <ProductDetailColumn
+            product={partner}
+            headingIdPrefix={`partner-${partner.slug}-`}
+          />
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -257,10 +336,13 @@ export function PartnerProductSection() {
 export function ProductSpecifications({
   product,
   headingIdPrefix = "",
+  showHeading = true,
 }: {
   product: ProductSummary;
   /** Avoid duplicate spec-* ids when a partner block sits beside the product. */
   headingIdPrefix?: string;
+  /** When false, render characteristic groups only (shared Details heading lives above). */
+  showHeading?: boolean;
 }) {
   const { t, locale } = useTranslations();
   const presentation = getProductPresentation(t);
@@ -325,19 +407,28 @@ export function ProductSpecifications({
   if (specificationGroups.length === 0 && !product.categoryName) return null;
 
   return (
-    <section data-component="ProductSpecifications" className="border-t border-foreground/14 pt-6">
-      <p className="label-mono text-couture-red">{t("product.specifications.eyebrow")}</p>
-      <DisplayHeading
-        as="h2"
-        text={t("product.specifications.title")}
-        className="mt-3 text-[clamp(1.6rem,3vw,2.25rem)] leading-none text-foreground"
-      />
+    <section
+      data-component="ProductSpecifications"
+      className={showHeading ? "border-t border-foreground/14 pt-6" : undefined}
+    >
+      {showHeading ? (
+        <>
+          <p className="label-mono text-couture-red">{t("product.specifications.eyebrow")}</p>
+          <DisplayHeading
+            as="h2"
+            text={t("product.specifications.title")}
+            className="mt-3 text-[clamp(1.6rem,3vw,2.25rem)] leading-none text-foreground"
+          />
+        </>
+      ) : null}
       {product.categoryName ? (
-        <p className="mt-3 text-sm text-foreground/70">{product.categoryName}</p>
+        <p className={showHeading ? "mt-3 text-sm text-foreground/70" : "text-sm text-foreground/70"}>
+          {product.categoryName}
+        </p>
       ) : null}
 
       {specificationGroups.length > 0 ? (
-        <div className="mt-6 grid content-start gap-7">
+        <div className={`${showHeading || product.categoryName ? "mt-6" : ""} grid content-start gap-7`}>
           {specificationGroups.map(([group, rows]) => {
             const headingId = `${headingIdPrefix}spec-${group.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
             return (
@@ -767,17 +858,16 @@ function CraftSection({ product, fitVideoSrc }: { product: ProductSummary; fitVi
           ) : null}
         </figure>
 
-        <div className="grid gap-8 pt-10 md:grid-cols-12 md:items-center md:pt-14">
-          <div className="md:col-span-7">
-            <RichText
-              content={product.shortDescription}
-              className="max-w-2xl text-pretty text-base leading-8 text-foreground/65"
-            />
+        {product.shortDescription ? (
+          <div className="grid gap-8 pt-10 md:grid-cols-12 md:items-center md:pt-14">
+            <div className="md:col-span-7">
+              <RichText
+                content={product.shortDescription}
+                className="max-w-2xl text-pretty text-base leading-8 text-foreground/65"
+              />
+            </div>
           </div>
-          <div className="md:col-span-5 md:justify-self-end">
-            <ProductPurchasePanel product={product} compact />
-          </div>
-        </div>
+        ) : null}
       </div>
     </section>
   );

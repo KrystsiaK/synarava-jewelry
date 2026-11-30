@@ -26,6 +26,27 @@ function Harness({ initial = ["a", "b", "c"] }: { initial?: string[] }) {
 }
 
 describe("AdminOrderedList", () => {
+  it("applies card variant chrome via data-variant and CSS class (no arbitrary [&_ BEM)", () => {
+    const { container } = render(
+      <AdminOrderedList
+        label="Linked charms"
+        items={["a", "b"]}
+        onChange={() => {}}
+        getKey={(item) => item}
+        minItems={0}
+        showItemControls={false}
+        variant="card"
+        renderItem={(item) => <span>{item}</span>}
+      />,
+    );
+
+    const root = container.querySelector('[data-component="AdminOrderedList"]');
+    expect(root).toHaveAttribute("data-variant", "card");
+    expect(root).toHaveClass("adm-ordered-list--card");
+    expect(root?.className).not.toMatch(/\[&_/);
+    expect(container.querySelectorAll(".adm-ordered-list__row")).toHaveLength(2);
+  });
+
   it("reorders with up/down and keeps a minimum of one row", async () => {
     const user = userEvent.setup();
     render(<Harness />);
