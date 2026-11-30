@@ -47,7 +47,9 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit-smoke",
-      use: { ...devices["iPhone 13"] },
+      // iPhone viewport + WebKit, but mouse-style clicks: touch emulation on
+      // WebKit does not reliably reach React onClick on the PDP expand control.
+      use: { ...devices["iPhone 13"], hasTouch: false },
       testMatch: /e2e\/(smoke|expandable-text)\.spec\.ts$/,
     },
   ],
