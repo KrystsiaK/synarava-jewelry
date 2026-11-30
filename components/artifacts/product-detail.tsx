@@ -131,7 +131,7 @@ function ProductHero({
         </motion.div>
 
         <motion.div className={`lg:order-1 lg:col-span-5 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}>
-          <div>
+          <div className="flex flex-col">
             <motion.nav
               aria-label="Breadcrumb"
               className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
@@ -184,12 +184,20 @@ function ProductHero({
               </div>
             ) : null}
 
+            <motion.div
+              className={`max-md:order-2 md:order-3 ${
+                hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"
+              }`}
+            >
+              <ProductPurchasePanel product={product} />
+            </motion.div>
+
             <div
               data-product-hero-actions="true"
-              className={`relative z-0 flex flex-wrap items-center ${
+              className={`relative z-0 flex flex-wrap items-center max-md:order-3 md:order-2 ${
                 hasPairs
-                  ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
-                  : "mt-5 gap-4 max-md:mt-10 md:mt-4"
+                  ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5 max-md:mt-4"
+                  : "mt-5 gap-4 max-md:mt-5 md:mt-4"
               }`}
             >
               {reviews?.average != null && reviews.count > 0 ? (
@@ -206,10 +214,6 @@ function ProductHero({
               <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
             </div>
           </div>
-
-          <motion.div className={hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"}>
-            <ProductPurchasePanel product={product} />
-          </motion.div>
 
           {!hasPairs ? (
             <motion.div

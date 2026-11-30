@@ -2,14 +2,13 @@
 
 import {
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
-import { useReducedMotion } from "motion/react";
 
 import { RichText } from "@/components/content/rich-text";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
@@ -17,6 +16,19 @@ import { useTranslations } from "@/lib/i18n/context";
 
 const HEIGHT_MS = 380;
 const HEIGHT_TRANSITION = `height ${HEIGHT_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === "undefined") return () => {};
+      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+      media.addEventListener("change", onStoreChange);
+      return () => media.removeEventListener("change", onStoreChange);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+}
 
 export function ExpandableText({
   summary,
@@ -30,11 +42,10 @@ export function ExpandableText({
 }) {
   const { t } = useTranslations();
   const [expanded, setExpanded] = useState(false);
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = usePrefersReducedMotion();
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const animatingRef = useRef(false);
 
   const summaryText = summary.trim();
@@ -101,13 +112,6 @@ export function ExpandableText({
     setExpanded((current) => !current);
   }, [reduceMotion]);
 
-  useEffect(() => {
-    const button = toggleRef.current;
-    if (!button) return;
-    button.addEventListener("click", handleToggle);
-    return () => button.removeEventListener("click", handleToggle);
-  }, [handleToggle]);
-
   if (!plainTextFromRichText(visibleText)) return null;
 
   const textBlock = (
@@ -136,17 +140,12 @@ export function ExpandableText({
 
       {canExpand ? (
         <button
-          ref={toggleRef}
           type="button"
           data-expandable-text-toggle="true"
+          onClick={handleToggle}
           className="group mt-2 inline-flex min-h-11 touch-manipulation items-center gap-3 py-2 text-left font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-couture-red underline-offset-4 outline-none transition-colors hover:text-couture-red/80 focus-visible:underline motion-reduce:transition-none"
           aria-controls={descriptionId}
           aria-expanded={expanded}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            handleToggle();
-          }}
         >
           <span>{expanded ? t("product.showLess") : t("product.readFullStory")}</span>
           <span className="inline-flex w-10 items-center" aria-hidden="true">
