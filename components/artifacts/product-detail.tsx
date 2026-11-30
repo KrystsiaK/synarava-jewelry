@@ -172,6 +172,7 @@ function ProductHero({
 
             {heroDescription ? (
               <motion.div
+                className="relative z-[1]"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, ease, delay: 0.55 }}
@@ -189,7 +190,8 @@ function ProductHero({
             ) : null}
 
             <motion.div
-              className={`flex flex-wrap items-center ${
+              data-product-hero-actions="true"
+              className={`relative z-0 flex flex-wrap items-center ${
                 hasPairs
                   ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
                   : "mt-3 gap-4 md:mt-4"
