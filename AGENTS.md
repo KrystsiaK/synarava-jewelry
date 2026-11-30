@@ -83,6 +83,17 @@ For bots (and humans) closing a `bug`-labeled issue:
 5. **Never touch production or real staging data** (no hit to `shop.synarava.com`, no prod/staging DB writes, no prod Shopify mutations, no reading secrets — see **Protected environment files**).
 6. Follow sync rules in [`docs/history/sync-unification.md`](docs/history/sync-unification.md) / [ADR-0008](docs/adr/0008-sync-two-state-owner-model.md): **no automatic writes to Synarava data** — fetch / compare / show only unless a human Apply path is explicitly in scope.
 
+## Executor bot limits
+
+- Change only files the task needs. If it requires another file, or a layout/behaviour change outside the task: stop and ask.
+- Never weaken checks to get CI green: do not change Playwright projects or CI conditions, do not use force/dispatchEvent/skip, do not lower thresholds, do not swap the browser engine. Adding a new test to CI is allowed only if the task asks for it.
+- Do not add workarounds to production code only to make a test pass.
+- At most 2 failed attempts per failing check. Then stop and report: the log, what you tried, your hypothesis, what is not verified.
+- Do not call a cause established unless you reproduced it.
+- After reporting "done", add no commits unless asked.
+
+These rules do not cancel existing prohibitions elsewhere in AGENTS.md. Open PRs into `staging` with `(do not merge)` in the title; never merge yourself. Do not commit `graphify-out/`. Do not touch production, real databases, secrets, or the real Shopify store.
+
 ## Never suppress security checks
 
 Do **not** ignore, suppress, or weaken security gates: `pnpm`/`npm` audit, secret scan, security lint, or CI Quality Gates security steps. Forbidden without a **written owner decision that includes an end date**: `audit.ignore` / `ignoreGhsas` / `ignoreCves`, `--ignore` on audit, lowered `--audit-level`, `continue-on-error` / `|| true` on audit or security steps, overrides to known-vulnerable versions just to silence the check. **Bots must not add or extend** the allowlist in [`.github/__tests__/no-security-check-suppression.guard.test.ts`](.github/__tests__/no-security-check-suppression.guard.test.ts). If a security check is red: **STOP**, describe the finding and options to the owner. Risk accept / temporary exception = **owner only**.
