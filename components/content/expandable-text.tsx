@@ -1,16 +1,15 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown as ChevronDown } from "@phosphor-icons/react/ssr";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 
 import { RichText } from "@/components/content/rich-text";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
 import { useTranslations } from "@/lib/i18n/context";
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const HEIGHT_MS = 0.38;
+const HEIGHT_MS = 380;
+const HEIGHT_TRANSITION = `height ${HEIGHT_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 
 export function ExpandableText({
   summary,
@@ -27,7 +26,8 @@ export function ExpandableText({
   const reduceMotion = useReducedMotion() ?? false;
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | "auto">("auto");
+  const clipRef = useRef<HTMLDivElement>(null);
+  const animatingRef = useRef(false);
 
   const summaryText = summary.trim();
   const completeText = description.trim() || summaryText;
@@ -35,7 +35,35 @@ export function ExpandableText({
     plainTextFromRichText(completeText) !== plainTextFromRichText(summaryText);
   const visibleText = expanded ? completeText : summaryText;
 
-  const measureContentHeight = () => contentRef.current?.scrollHeight ?? 0;
+  const releaseClipHeight = useCallback(() => {
+    const clip = clipRef.current;
+    if (!clip) return;
+    animatingRef.current = false;
+    clip.style.height = "auto";
+    clip.style.transition = "";
+  }, []);
+
+  const handleTransitionEnd = useCallback(
+    (event: React.TransitionEvent<HTMLDivElement>) => {
+      if (event.target !== clipRef.current) return;
+      if (event.propertyName !== "height") return;
+      releaseClipHeight();
+    },
+    [releaseClipHeight],
+  );
+
+  const applyTargetHeightAfterSwap = useCallback(() => {
+    const clip = clipRef.current;
+    const content = contentRef.current;
+    if (!clip || !content || !animatingRef.current) return;
+    void clip.offsetHeight;
+    clip.style.height = `${content.scrollHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (reduceMotion || !animatingRef.current) return;
+    applyTargetHeightAfterSwap();
+  }, [expanded, visibleText, reduceMotion, applyTargetHeightAfterSwap]);
 
   if (!plainTextFromRichText(visibleText)) return null;
 
@@ -44,13 +72,24 @@ export function ExpandableText({
       setExpanded((current) => !current);
       return;
     }
-    const startHeight = measureContentHeight();
-    if (startHeight > 0) setHeight(startHeight);
-    flushSync(() => {
-      setExpanded((current) => !current);
-    });
-    const targetHeight = measureContentHeight();
-    if (targetHeight > 0) setHeight(targetHeight);
+
+    const clip = clipRef.current;
+    const content = contentRef.current;
+    if (!clip || !content) return;
+
+    if (animatingRef.current) {
+      clip.style.transition = "none";
+      clip.style.height = `${clip.getBoundingClientRect().height}px`;
+      void clip.offsetHeight;
+    }
+
+    animatingRef.current = true;
+    clip.style.overflow = "hidden";
+    clip.style.transition = HEIGHT_TRANSITION;
+    clip.style.height = `${content.scrollHeight}px`;
+    void clip.offsetHeight;
+
+    setExpanded((current) => !current);
   };
 
   const textBlock = (
@@ -68,20 +107,14 @@ export function ExpandableText({
       data-component="ExpandableText"
       className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
     >
-      {reduceMotion ? (
-        <div data-expandable-text-clip="true">{textBlock}</div>
-      ) : (
-        <motion.div
-          data-expandable-text-clip="true"
-          initial={false}
-          animate={{ height }}
-          transition={{ duration: HEIGHT_MS, ease }}
-          style={{ overflow: "hidden" }}
-          onAnimationComplete={() => setHeight("auto")}
-        >
-          {textBlock}
-        </motion.div>
-      )}
+      <div
+        ref={clipRef}
+        data-expandable-text-clip="true"
+        onTransitionEnd={reduceMotion ? undefined : handleTransitionEnd}
+        style={reduceMotion ? undefined : { overflow: "hidden" }}
+      >
+        {textBlock}
+      </div>
 
       {canExpand ? (
         <button
