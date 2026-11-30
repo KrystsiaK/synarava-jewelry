@@ -48,7 +48,7 @@ export default defineConfig({
     {
       name: "mobile-webkit-smoke",
       use: { ...devices["iPhone 13"] },
-      testMatch: /e2e\/smoke\.spec\.ts$/,
+      testMatch: /e2e\/(smoke|expandable-text)\.spec\.ts$/,
     },
   ],
   webServer: {
