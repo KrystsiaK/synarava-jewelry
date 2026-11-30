@@ -78,35 +78,39 @@ function assertHeightAnimation(
   }
 }
 
+async function readClipFrame(page: Page, rootSelector: string): Promise<FrameSample | null> {
+  return page.evaluate((selector) => {
+    const clipEl = document.querySelector(
+      `${selector} [data-expandable-text-clip="true"]`,
+    ) as HTMLElement | null;
+    const buttonEl = document.querySelector(
+      `${selector} [data-expandable-text-toggle="true"]`,
+    ) as HTMLElement | null;
+    if (!clipEl || !buttonEl) return null;
+    const clipRect = clipEl.getBoundingClientRect();
+    const buttonRect = buttonEl.getBoundingClientRect();
+    return {
+      clipHeight: clipRect.height,
+      gap: clipRect.bottom - buttonRect.top,
+      inlineHeight: clipEl.style.height,
+    };
+  }, rootSelector);
+}
+
+/** Poll from the test runner so Playwright can interleave `toggle.click()` with sampling. */
 async function sampleClipHeights(
   page: Page,
   rootSelector: string,
   durationMs = SAMPLE_DURATION_MS,
 ): Promise<FrameSample[]> {
-  return page.evaluate(
-    async ({ selector, durationMs }) => {
-      const clipSelector = `${selector} [data-expandable-text-clip="true"]`;
-      const btnSelector = `${selector} [data-expandable-text-toggle="true"]`;
-      const samples: FrameSample[] = [];
-      const end = performance.now() + durationMs;
-      while (performance.now() < end) {
-        const clipEl = document.querySelector(clipSelector) as HTMLElement | null;
-        const buttonEl = document.querySelector(btnSelector) as HTMLElement | null;
-        if (clipEl && buttonEl) {
-          const clipRect = clipEl.getBoundingClientRect();
-          const buttonRect = buttonEl.getBoundingClientRect();
-          samples.push({
-            clipHeight: clipRect.height,
-            gap: clipRect.bottom - buttonRect.top,
-            inlineHeight: clipEl.style.height,
-          });
-        }
-        await new Promise<void>((resolve) => setTimeout(resolve, 16));
-      }
-      return samples;
-    },
-    { selector: rootSelector, durationMs },
-  );
+  const samples: FrameSample[] = [];
+  const end = Date.now() + durationMs;
+  while (Date.now() < end) {
+    const frame = await readClipFrame(page, rootSelector);
+    if (frame) samples.push(frame);
+    await new Promise<void>((resolve) => setTimeout(resolve, 16));
+  }
+  return samples;
 }
 
 async function measureHeroPointerGeometry(
@@ -213,16 +217,26 @@ async function scrollToggleIntoSafeView(toggle: Locator) {
   });
 }
 
-async function waitForHeroEntranceAnimations(page: Page, expandableSelector: string) {
-  await page.evaluate(async (selector) => {
-    const root = document.querySelector(selector);
-    const hero = root?.closest('[data-component="ProductHero"]');
-    if (!hero) return;
-    const anims = hero.getAnimations({ subtree: true });
-    await Promise.all(
-      anims.map((anim) => anim.finished.catch(() => undefined)),
-    );
-  }, expandableSelector);
+async function waitForHeroCopyRevealed(page: Page, expandableSelector: string) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate((selector) => {
+          const root = document.querySelector(selector);
+          const copyFrame = root?.parentElement;
+          const actions = root
+            ?.closest('[data-component="ProductHero"]')
+            ?.querySelector('[data-product-hero-actions="true"]');
+          const copyOpacity = copyFrame
+            ? Number.parseFloat(getComputedStyle(copyFrame).opacity)
+            : 1;
+          const actionsOpacity = actions
+            ? Number.parseFloat(getComputedStyle(actions).opacity)
+            : 1;
+          return copyOpacity > 0.92 && actionsOpacity > 0.92;
+        }, expandableSelector),
+    )
+    .toBe(true);
 }
 
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
@@ -294,27 +308,31 @@ test.describe("ExpandableText", () => {
     runId,
   }, testInfo) => {
     const product = await seedExpandableProduct(runId);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const hero = await openHeroExpandable(page, product.slug);
     const toggle = hero.locator('[data-expandable-text-toggle="true"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    await waitForHeroEntranceAnimations(page, HERO_EXPANDABLE);
+    await waitForHeroCopyRevealed(page, HERO_EXPANDABLE);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
     expect(geometry.toggleReceivesPointer).toBe(true);
 
     const expandSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
-    await toggle.click();
-    const expandSamples = await expandSamplesPromise;
+    const clickPromise = toggle.click();
+    const [expandSamples] = await Promise.all([expandSamplesPromise, clickPromise]);
     assertHeightAnimation(expandSamples, "expand");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
     await waitUntilToggleReceivesPointer(toggle);
     const collapseSamplesPromise = sampleClipHeights(page, HERO_EXPANDABLE);
-    await toggle.click();
-    const collapseSamples = await collapseSamplesPromise;
+    const collapseClick = toggle.click();
+    const [collapseSamples] = await Promise.all([
+      collapseSamplesPromise,
+      collapseClick,
+    ]);
     assertHeightAnimation(collapseSamples, "collapse");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await assertClipHeightAuto(page, HERO_EXPANDABLE);
