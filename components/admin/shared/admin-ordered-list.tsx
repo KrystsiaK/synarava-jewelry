@@ -42,6 +42,13 @@ export type AdminOrderedListProps<T> = {
   addLabel?: string;
   /** Side up/down/remove strip. Set false when `renderItem` owns those actions (e.g. collapse trailing). */
   showItemControls?: boolean;
+  /**
+   * `card` — bordered padded rows with 12px gap; header is visually hidden
+   * (label stays for a11y). Use when `showItemControls={false}` and the row
+   * owns its own actions (e.g. product Pairs). Plain CSS — do not style via
+   * Tailwind `[&_.adm-ordered-list__*]` (underscore → space in the selector).
+   */
+  variant?: "default" | "card";
   className?: string;
 };
 
@@ -105,6 +112,7 @@ export function AdminOrderedList<T>({
   createItem,
   addLabel = "Add item",
   showItemControls = true,
+  variant = "default",
   className,
 }: AdminOrderedListProps<T>) {
   const canAdd = Boolean(createItem) && (maxItems == null || items.length < maxItems);
@@ -129,7 +137,12 @@ export function AdminOrderedList<T>({
   return (
     <div
       data-component="AdminOrderedList"
-      className={cn("adm-ordered-list", className)}
+      data-variant={variant}
+      className={cn(
+        "adm-ordered-list",
+        variant === "card" && "adm-ordered-list--card",
+        className,
+      )}
     >
       <div className="adm-ordered-list__header">
         <span className="adm-label-row">

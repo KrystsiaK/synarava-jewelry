@@ -197,7 +197,7 @@ export function ProductPairingsManager({
             getKey={(row) => row.id}
             minItems={0}
             showItemControls={false}
-            className="!space-y-3 [&_.adm-ordered-list__header]:sr-only [&_.adm-ordered-list__rows]:space-y-3 [&_.adm-ordered-list__row]:rounded-[var(--adm-radius)] [&_.adm-ordered-list__row]:border [&_.adm-ordered-list__row]:border-[var(--adm-border)] [&_.adm-ordered-list__row]:bg-[var(--adm-panel)] [&_.adm-ordered-list__row]:p-4"
+            variant="card"
             onChange={(next) => {
               const previousIds = pairings.map((row) => row.id);
               const nextIds = next.map((row) => row.id);
@@ -234,7 +234,7 @@ export function ProductPairingsManager({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/admin/products/${row.partner.id}`}
-                      className="font-medium text-[var(--adm-ink)] underline underline-offset-2 hover:text-[var(--adm-accent)]"
+                      className="adm-pair-partner-link"
                     >
                       {row.partner.name}
                     </Link>

@@ -117,6 +117,32 @@ test.describe("product pairings", () => {
     page,
     runId,
   }) => {
+    // Real failure mode: announcement bar ON (CI used to pass with bar off).
+    await db.siteSetting.upsert({
+      where: { key: "announcement-bar-v1" },
+      update: {
+        value: {
+          enabled: true,
+          threshold: { amount: "45.00", currencyCode: "EUR" },
+          shopifySnapshot: null,
+          shopifyObservationError: null,
+          shopifyObservationSource: null,
+          shopifyObservationWarning: null,
+        },
+      },
+      create: {
+        key: "announcement-bar-v1",
+        value: {
+          enabled: true,
+          threshold: { amount: "45.00", currencyCode: "EUR" },
+          shopifySnapshot: null,
+          shopifyObservationError: null,
+          shopifyObservationSource: null,
+          shopifyObservationWarning: null,
+        },
+      },
+    });
+
     const base = await createTestProduct(runId, {
       name: `Caprice Necklace Two Line ${runId}`,
       status: "ACTIVE",
@@ -180,6 +206,7 @@ test.describe("product pairings", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/en/products/${base.slug}`);
+    await expect(page.locator('[data-component="AnnouncementMarquee"]')).toBeVisible();
     await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
     await page.locator('[data-component="ProductPairingCarousel"] button').first().click();
 
@@ -187,6 +214,11 @@ test.describe("product pairings", () => {
     await expect(kitPanel).toBeVisible();
     const ctaButtons = kitPanel.locator('[data-kit-ctas="stacked"] button, [data-kit-ctas="stacked"] a');
     await expect(ctaButtons).toHaveCount(2);
+
+    // Hero entrance animations (delay ~0.68s + duration ~0.7s). Measure at rest.
+    await page.waitForTimeout(1600);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
     const bottoms = await ctaButtons.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().bottom),

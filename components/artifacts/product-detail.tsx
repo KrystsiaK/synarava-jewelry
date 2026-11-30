@@ -51,7 +51,7 @@ import type { ProductReviewActionState } from "@/app/actions/product-reviews";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ─── Share ──────────────────────────────────────────────────────── */
-function ShareButton({ title }: { title: string }) {
+function ShareButton({ title, compact = false }: { title: string; compact?: boolean }) {
   const { t } = useTranslations();
   const [copied, setCopied] = useState(false);
 
@@ -74,9 +74,15 @@ function ShareButton({ title }: { title: string }) {
     <button
       type="button"
       onClick={handleShare}
-      className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
+      className={`inline-flex items-center text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline ${
+        compact ? "gap-1.5 text-xs" : "gap-2 text-sm"
+      }`}
     >
-      <Share2 className="size-5 text-couture-red" weight="regular" aria-hidden="true" />
+      <Share2
+        className={`text-couture-red ${compact ? "size-4" : "size-5"}`}
+        weight="regular"
+        aria-hidden="true"
+      />
       {copied ? t("product.linkCopied") : t("product.share")}
     </button>
   );
@@ -103,14 +109,15 @@ function ProductHero({
   return (
     <header
       data-component="ProductHero"
+      data-pairing={hasPairs ? "true" : undefined}
       className={`bg-background text-foreground ${
-        hasPairs ? "pt-20 md:pt-[5.5rem]" : "pt-24 md:pt-28"
+        hasPairs ? "pt-[4.75rem] md:pt-[4.75rem]" : "pt-24 md:pt-28"
       }`}
     >
       <div
         className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
-            ? "gap-4 pb-6 pt-2 md:pt-3 lg:pb-8"
+            ? "gap-3 pb-5 pt-1 md:pt-1.5 lg:pb-6"
             : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
         }`}
       >
@@ -123,11 +130,13 @@ function ProductHero({
           <ProductPairingAwareGallery product={product} />
         </motion.div>
 
-        <motion.div className="lg:order-1 lg:col-span-5 lg:row-start-1 lg:pt-2">
+        <motion.div className={`lg:order-1 lg:col-span-5 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}>
           <div>
             <motion.nav
               aria-label="Breadcrumb"
-              className="mb-3 flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:mb-4 md:text-[0.68rem]"
+              className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
+                hasPairs ? "mb-1.5 md:mb-2" : "mb-3 md:mb-4"
+              }`}
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, ease }}
@@ -156,7 +165,7 @@ function ProductHero({
               accentClassName="italic text-couture-red"
               className={`text-balance leading-[0.93] tracking-[-0.035em] ${
                 hasPairs
-                  ? "max-w-[14ch] text-[clamp(2.1rem,4.2vw,3.75rem)]"
+                  ? "max-w-[16ch] text-[clamp(1.85rem,3.4vw,3rem)]"
                   : "max-w-[12ch] text-[clamp(2.65rem,5.5vw,5.5rem)]"
               }`}
             />
@@ -170,13 +179,20 @@ function ProductHero({
                 <ProductHeroDescription
                   summary={heroDescription}
                   description={product.description}
+                  className={
+                    hasPairs
+                      ? "mt-1.5 max-w-[60ch] md:mt-2"
+                      : undefined
+                  }
                 />
               </motion.div>
             ) : null}
 
             <motion.div
-              className={`flex flex-wrap items-center gap-4 ${
-                hasPairs ? "mt-2 md:mt-2.5" : "mt-3 md:mt-4"
+              className={`flex flex-wrap items-center ${
+                hasPairs
+                  ? "mt-1 gap-x-3 gap-y-1 text-xs md:mt-1.5"
+                  : "mt-3 gap-4 md:mt-4"
               }`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -192,12 +208,12 @@ function ProductHero({
                   <span>· {plural("reviews.count", reviews.count)}</span>
                 </a>
               ) : null}
-              <ShareButton title={product.title} />
+              <ShareButton title={product.title} compact={hasPairs} />
               <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
             </motion.div>
           </div>
 
-          <motion.div className={hasPairs ? "mt-4 md:mt-5" : "mt-7 md:mt-9"}>
+          <motion.div className={hasPairs ? "mt-2.5 md:mt-3" : "mt-7 md:mt-9"}>
             <ProductPurchasePanel product={product} />
           </motion.div>
 

@@ -628,6 +628,15 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
 }
 
 /*
+ * Pairing PDP only: announcement already clears the overlay nav
+ * (margin-top: --artifact-nav-height). Extra ProductHero pt would
+ * double-count that offset and push kit CTAs below the fold.
+ */
+#main-content:has(> .announcement-marquee) [data-component="ProductHero"][data-pairing="true"] {
+  padding-top: 0.75rem;
+}
+
+/*
  * Header glass: frosted fallback by default (Safari/Firefox).
  * Blink upgrades to SVG refraction via html[data-backdrop-filter-url="true"]
  * set in the theme head script — @supports(url()) is optimistic on WebKit.
@@ -6715,6 +6724,48 @@ html[data-theme="light"] .adm-locale-tab:hover:not([data-active="true"]) {
 
 .adm-ordered-list__row--solo .adm-ordered-list__body {
   min-width: 0;
+}
+
+/* Card variant — bordered rows even when solo (no side strip). Plain CSS only. */
+.adm-ordered-list--card {
+  position: relative;
+}
+
+.adm-ordered-list--card .adm-ordered-list__header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.adm-ordered-list--card .adm-ordered-list__rows {
+  gap: 0.75rem; /* 12px between pair cards */
+}
+
+.adm-ordered-list--card .adm-ordered-list__row,
+.adm-ordered-list--card .adm-ordered-list__row--solo {
+  display: block;
+  padding: 1rem;
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+  background: var(--adm-panel);
+}
+
+/* Partner name — link look (global `a { text-decoration: none }` + no Tailwind `.underline` in admin CSS). */
+.adm-ordered-list--card .adm-pair-partner-link {
+  color: var(--adm-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.adm-ordered-list--card .adm-pair-partner-link:hover {
+  color: var(--adm-accent);
 }
 
 .adm-ordered-list__collapse.adm-collapse-root .adm-collapse {
