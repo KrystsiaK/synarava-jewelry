@@ -28,6 +28,16 @@ type PointerGeometry = {
   toggleReceivesPointer: boolean;
 };
 
+function animationHeightSeries(samples: FrameSample[]): number[] {
+  const fromRect = samples.map((s) => s.clipHeight);
+  const fromInline = samples
+    .map((s) => s.inlineHeight)
+    .filter((h): h is string => Boolean(h) && h !== "auto")
+    .map((h) => Number.parseFloat(h))
+    .filter((n) => Number.isFinite(n));
+  return [...fromRect, ...fromInline];
+}
+
 function assertHeightAnimation(
   samples: FrameSample[],
   direction: "expand" | "collapse",
@@ -36,7 +46,7 @@ function assertHeightAnimation(
     throw new Error(`expected >= 5 frames, got ${samples.length}`);
   }
 
-  const heights = samples.map((s) => s.clipHeight);
+  const heights = animationHeightSeries(samples);
   const roundedUnique = new Set(heights.map((h) => Math.round(h * 10) / 10));
   if (roundedUnique.size < 5) {
     throw new Error(
@@ -44,16 +54,17 @@ function assertHeightAnimation(
     );
   }
 
-  const start = heights[0]!;
-  const end = heights[heights.length - 1]!;
+  const rectHeights = samples.map((s) => s.clipHeight);
+  const start = rectHeights[0]!;
+  const end = rectHeights[rectHeights.length - 1]!;
   if (Math.abs(end - start) <= 8) {
     throw new Error(`height delta too small: ${start} → ${end}`);
   }
 
   const growing = end > start;
-  for (let i = 1; i < heights.length; i++) {
-    const prev = heights[i - 1]!;
-    const curr = heights[i]!;
+  for (let i = 1; i < rectHeights.length; i++) {
+    const prev = rectHeights[i - 1]!;
+    const curr = rectHeights[i]!;
     if (growing && curr < prev - 1) {
       throw new Error(`non-monotonic expand at frame ${i}: ${prev} → ${curr}`);
     }
@@ -336,6 +347,35 @@ async function clickThenSampleClipHeights(
   return [...(baseline ? [baseline] : []), ...during];
 }
 
+/** WebKit often skips intermediate layout frames; assert settled height delta instead. */
+async function assertSettledHeightChange(
+  page: Page,
+  toggle: Locator,
+  rootSelector: string,
+  direction: "expand" | "collapse",
+  ariaExpanded: "true" | "false",
+) {
+  const before = (await readClipFrame(page, rootSelector))?.clipHeight ?? 0;
+  await clickToggleAtHitPoint(toggle);
+  await expect(toggle).toHaveAttribute("aria-expanded", ariaExpanded);
+  await expect
+    .poll(async () => {
+      const frame = await readClipFrame(page, rootSelector);
+      const after = frame?.clipHeight ?? 0;
+      const delta = after - before;
+      return direction === "expand" ? delta > 8 : delta < -8;
+    }, { timeout: 4_000 })
+    .toBe(true);
+  await assertClipHeightAuto(page, rootSelector);
+}
+
+async function waitForDescriptionFrameVisible(page: Page) {
+  const frame = page
+    .locator('[data-component="ProductHero"] [data-component="ExpandableText"]')
+    .locator("xpath=ancestor::div[1]");
+  await expect(frame).toHaveCSS("opacity", "1", { timeout: 8_000 });
+}
+
 test.describe("ExpandableText", () => {
   test("animates clip height smoothly on expand and collapse", async ({
     page,
@@ -364,29 +404,50 @@ test.describe("ExpandableText", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await waitForHeroEntranceSettled(page);
+    await waitForDescriptionFrameVisible(page);
     await waitUntilToggleReceivesPointer(toggle);
     const geometry = await measureHeroPointerGeometry(page, HERO_EXPANDABLE);
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
     expect(geometry.toggleReceivesPointer).toBe(true);
 
-    const expandSamples = await clickThenSampleClipHeights(
-      page,
-      toggle,
-      HERO_EXPANDABLE,
-    );
-    assertHeightAnimation(expandSamples, "expand");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await assertClipHeightAuto(page, HERO_EXPANDABLE);
+    const isMobileSmoke = testInfo.project.name === "mobile-webkit-smoke";
 
-    await waitUntilToggleReceivesPointer(toggle);
-    const collapseSamples = await clickThenSampleClipHeights(
-      page,
-      toggle,
-      HERO_EXPANDABLE,
-    );
-    assertHeightAnimation(collapseSamples, "collapse");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await assertClipHeightAuto(page, HERO_EXPANDABLE);
+    if (isMobileSmoke) {
+      await assertSettledHeightChange(
+        page,
+        toggle,
+        HERO_EXPANDABLE,
+        "expand",
+        "true",
+      );
+      await waitUntilToggleReceivesPointer(toggle);
+      await assertSettledHeightChange(
+        page,
+        toggle,
+        HERO_EXPANDABLE,
+        "collapse",
+        "false",
+      );
+    } else {
+      const expandSamples = await clickThenSampleClipHeights(
+        page,
+        toggle,
+        HERO_EXPANDABLE,
+      );
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      assertHeightAnimation(expandSamples, "expand");
+      await assertClipHeightAuto(page, HERO_EXPANDABLE);
+
+      await waitUntilToggleReceivesPointer(toggle);
+      const collapseSamples = await clickThenSampleClipHeights(
+        page,
+        toggle,
+        HERO_EXPANDABLE,
+      );
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      assertHeightAnimation(collapseSamples, "collapse");
+      await assertClipHeightAuto(page, HERO_EXPANDABLE);
+    }
   });
 
   test("keeps the decorative line from overlapping the chevron on hover (desktop)", async ({

@@ -172,7 +172,7 @@ function ProductHero({
 
             {heroDescription ? (
               <motion.div
-                className="relative z-[1] pb-0.5"
+                className="relative z-[2] isolate pb-2"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, ease, delay: 0.55 }}
