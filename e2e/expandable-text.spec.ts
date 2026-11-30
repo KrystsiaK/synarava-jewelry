@@ -267,31 +267,6 @@ async function clickToggleAtHitPoint(toggle: Locator) {
   await toggle.click();
 }
 
-async function clickOnceAndPollClipHeight(
-  page: Page,
-  toggle: Locator,
-  rootSelector: string,
-  direction: "expand" | "collapse",
-) {
-  const before = (await readClipFrame(page, rootSelector))?.clipHeight ?? 0;
-  const currentAria = await toggle.getAttribute("aria-expanded");
-  const shouldClick =
-    direction === "expand"
-      ? currentAria !== "true"
-      : currentAria !== "false";
-  if (shouldClick) {
-    await clickToggleAtHitPoint(toggle);
-  }
-  await expect
-    .poll(async () => {
-      const frame = await readClipFrame(page, rootSelector);
-      const after = frame?.clipHeight ?? 0;
-      const delta = after - before;
-      return direction === "expand" ? delta > 8 : delta < -8;
-    }, { timeout: 15_000 })
-    .toBe(true);
-}
-
 async function waitUntilToggleReceivesPointer(toggle: Locator) {
   await expect
     .poll(async () => {
@@ -413,17 +388,6 @@ async function clickThenSampleClipHeights(
   return [...(baseline ? [baseline] : []), ...during];
 }
 
-/** WebKit often skips intermediate layout frames; assert settled height delta instead. */
-async function assertSettledHeightChange(
-  page: Page,
-  toggle: Locator,
-  rootSelector: string,
-  direction: "expand" | "collapse",
-) {
-  await clickOnceAndPollClipHeight(page, toggle, rootSelector, direction);
-  await assertClipHeightAuto(page, rootSelector);
-}
-
 test.describe("ExpandableText", () => {
   test("animates clip height smoothly on expand and collapse", async ({
     page,
@@ -441,32 +405,24 @@ test.describe("ExpandableText", () => {
     await attachPointerGeometry(testInfo, "after-entrance-settled", geometry);
     expect(geometry.toggleReceivesPointer).toBe(true);
 
-    const isMobileSmoke = testInfo.project.name === "mobile-webkit-smoke";
+    const expandSamples = await clickThenSampleClipHeights(
+      page,
+      toggle,
+      HERO_EXPANDABLE,
+    );
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    assertHeightAnimation(expandSamples, "expand");
+    await assertClipHeightAuto(page, HERO_EXPANDABLE);
 
-    if (isMobileSmoke) {
-      await assertSettledHeightChange(page, toggle, HERO_EXPANDABLE, "expand");
-      await waitUntilToggleReceivesPointer(toggle);
-      await assertSettledHeightChange(page, toggle, HERO_EXPANDABLE, "collapse");
-    } else {
-      const expandSamples = await clickThenSampleClipHeights(
-        page,
-        toggle,
-        HERO_EXPANDABLE,
-      );
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      assertHeightAnimation(expandSamples, "expand");
-      await assertClipHeightAuto(page, HERO_EXPANDABLE);
-
-      await waitUntilToggleReceivesPointer(toggle);
-      const collapseSamples = await clickThenSampleClipHeights(
-        page,
-        toggle,
-        HERO_EXPANDABLE,
-      );
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      assertHeightAnimation(collapseSamples, "collapse");
-      await assertClipHeightAuto(page, HERO_EXPANDABLE);
-    }
+    await waitUntilToggleReceivesPointer(toggle);
+    const collapseSamples = await clickThenSampleClipHeights(
+      page,
+      toggle,
+      HERO_EXPANDABLE,
+    );
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    assertHeightAnimation(collapseSamples, "collapse");
+    await assertClipHeightAuto(page, HERO_EXPANDABLE);
   });
 
   test("keeps the decorative line from overlapping the chevron on hover (desktop)", async ({

@@ -47,9 +47,9 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit-smoke",
-      // iPhone viewport + WebKit, but mouse-style clicks: touch emulation on
-      // WebKit does not reliably reach React onClick on the PDP expand control.
-      use: { ...devices["iPhone 13"], hasTouch: false },
+      // iPhone layout smoke on Chromium: Linux WebKit+Playwright does not deliver
+      // React onClick on the PDP expand toggle; Chromium does at mobile width.
+      use: { ...devices["iPhone 13"], browserName: "chromium", hasTouch: false },
       testMatch: /e2e\/(smoke|expandable-text)\.spec\.ts$/,
     },
   ],

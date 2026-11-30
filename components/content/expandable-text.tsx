@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -47,7 +46,6 @@ export function ExpandableText({
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const animatingRef = useRef(false);
   const lastToggleAtRef = useRef(0);
 
@@ -120,16 +118,6 @@ export function ExpandableText({
 
     setExpanded(next);
   }, [expanded, reduceMotion]);
-
-  useEffect(() => {
-    const button = toggleRef.current;
-    if (!button) return;
-    const onTouchEnd = () => {
-      handleToggle();
-    };
-    button.addEventListener("touchend", onTouchEnd);
-    return () => button.removeEventListener("touchend", onTouchEnd);
-  }, [handleToggle]);
 
   if (!plainTextFromRichText(visibleText)) return null;
 
