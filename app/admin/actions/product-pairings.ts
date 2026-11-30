@@ -47,6 +47,7 @@ export type AdminProductPairingRow = {
     name: string;
     status: string;
     visibility: string;
+    imageUrl: string | null;
     hasShopifyVariant: boolean;
   };
   role: "base" | "addon";
@@ -82,6 +83,7 @@ async function loadAdminPairings(productId: string): Promise<AdminProductPairing
         name: partner.name,
         status: partner.status,
         visibility: partner.visibility,
+        imageUrl: partner.imageUrl ?? null,
         hasShopifyVariant: partner.variants.some((variant) => Boolean(variant.shopifyVariantId)),
       },
       role: isBase ? ("addon" as const) : ("base" as const),

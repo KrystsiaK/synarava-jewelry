@@ -13,9 +13,12 @@ const ease = [0.22, 1, 0.36, 1] as const;
 export function ProductHeroDescription({
   summary,
   description,
+  className,
 }: {
   summary: string;
   description: string;
+  /** Optional spacing override (e.g. tighter gap on pairing PDP). */
+  className?: string;
 }) {
   const { t } = useTranslations();
   const [expanded, setExpanded] = useState(false);
@@ -32,7 +35,7 @@ export function ProductHeroDescription({
   return (
     <motion.div
       layout={reduceMotion ? false : true}
-      className="mt-4 max-w-[60ch] md:mt-6"
+      className={className ?? "mt-4 max-w-[60ch] md:mt-6"}
       transition={{ layout: { duration: 0.38, ease } }}
     >
       <AnimatePresence initial={false} mode="popLayout">

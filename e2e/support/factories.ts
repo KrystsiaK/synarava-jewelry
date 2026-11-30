@@ -31,6 +31,7 @@ export type CreateTestProductInput = Partial<
     | "status"
     | "visibility"
     | "imageUrl"
+    | "shortDescription"
     | "details"
     | "publishedAt"
   >
@@ -48,6 +49,7 @@ export async function createTestProduct(runId: string, input: CreateTestProductI
       status: input.status ?? "DRAFT",
       visibility: input.visibility ?? "PRIVATE",
       imageUrl: input.imageUrl ?? null,
+      shortDescription: input.shortDescription ?? null,
       details: input.details,
       publishedAt: input.publishedAt ?? null,
     },
