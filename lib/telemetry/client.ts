@@ -4,7 +4,7 @@ import {
   type CommerceEcommerce,
   type CommerceItem,
 } from "@/lib/analytics/commerce";
-import { hasAnalyticsConsent } from "@/lib/privacy/consent";
+import { hasAnalyticsConsent, hasMarketingConsent } from "@/lib/privacy/consent";
 import { clarityEvent, clarityUpgrade } from "@/lib/telemetry/clarity";
 
 type DataLayerEntry = Record<string, unknown>;
@@ -36,6 +36,14 @@ const BLOCKED_COMMERCE_KEYS = new Set([
 ]);
 
 const GA4_ECOMMERCE_EVENTS = new Set(["view_item", "add_to_cart", "begin_checkout"]);
+// Standard events: https://developers.facebook.com/docs/meta-pixel/reference
+// Purchase comes from Shopify checkout, never from the storefront.
+const META_EVENTS: Record<string, string> = {
+  view_item: "ViewContent",
+  add_to_cart: "AddToCart",
+  begin_checkout: "InitiateCheckout",
+};
+
 const GA4_ITEM_KEYS = new Set<keyof CommerceItem>([
   "item_id",
   "item_name",
@@ -57,6 +65,23 @@ function pushDataLayer(entry: DataLayerEntry) {
 
   target.dataLayer ??= [];
   target.dataLayer.push(entry);
+}
+
+function trackMeta(name: string, ecommerce: CommerceEcommerce) {
+  const send = () => {
+    const fbq = window.fbq;
+    if (!fbq || !hasMarketingConsent()) return false;
+    fbq("track", name, {
+      content_type: "product",
+      content_ids: ecommerce.items.map((item) => item.item_id),
+      currency: ecommerce.currency,
+      value: ecommerce.value,
+    });
+    return true;
+  };
+  // ponytail: one retry because view_item can fire before the pixel script runs;
+  // queue events if slow networks ever show gaps.
+  if (!send()) window.setTimeout(send, 2000);
 }
 
 function safePath(value: string | null | undefined) {
@@ -146,6 +171,7 @@ function forwardCommerceEvent(event: Event) {
   if (GA4_ECOMMERCE_EVENTS.has(event.detail.event)) {
     const ecommerce = sanitizeEcommerce(event.detail.properties.ecommerce);
     if (!ecommerce) return;
+    trackMeta(META_EVENTS[event.detail.event], ecommerce);
     pushDataLayer({ ecommerce: null });
     pushDataLayer({
       event: event.detail.event,
