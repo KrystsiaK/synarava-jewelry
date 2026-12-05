@@ -3,8 +3,10 @@
  * Install repo-managed hooks into the git hooks directory without changing git config.
  * Invoked from package.json `prepare` after pnpm install.
  *
- * Uses `git rev-parse --git-path hooks` so worktrees work (.git is a file there).
- * @see https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---git-pathltpathgt
+ * Writes to the repository's own hooks dir (`--git-common-dir`, so worktrees work),
+ * never to a `core.hooksPath` owned by another tool: Cursor symlinks every hook there
+ * to one dispatcher, and copying onto the symlink overwrote it.
+ * @see https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---git-common-dir
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
@@ -24,13 +26,13 @@ function resolveHooksDir(cwd) {
     return null;
   }
 
-  const raw = execFileSync("git", ["rev-parse", "--git-path", "hooks"], {
+  const raw = execFileSync("git", ["rev-parse", "--git-common-dir"], {
     cwd,
     encoding: "utf8",
   }).trim();
 
   if (!raw) return null;
-  return isAbsolute(raw) ? raw : join(cwd, raw);
+  return join(isAbsolute(raw) ? raw : join(cwd, raw), "hooks");
 }
 
 const hooksDst = resolveHooksDir(root);
