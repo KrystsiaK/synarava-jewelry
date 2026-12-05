@@ -26,7 +26,9 @@ Set these public, non-secret deployment values:
 Optional destinations:
 
 - `NEXT_PUBLIC_GTM_ID` — loaded only after analytics consent.
-- `NEXT_PUBLIC_META_PIXEL_ID` — loaded only after marketing consent.
+- `NEXT_PUBLIC_META_PIXEL_ID` — loaded only after marketing consent. The storefront
+  sends PageView, ViewContent, AddToCart and InitiateCheckout; Purchase must come from
+  Shopify (Facebook & Instagram app, same pixel ID).
 
 On Railway, optional destinations are disabled automatically in every
 environment whose `RAILWAY_ENVIRONMENT_NAME` is not `production`, even when

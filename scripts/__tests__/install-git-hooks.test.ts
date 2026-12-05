@@ -42,6 +42,16 @@ describe("install-git-hooks.mjs", () => {
     expect(existsSync(join(absoluteHooks, "pre-push"))).toBe(true);
   });
 
+  it("leaves a foreign core.hooksPath untouched", () => {
+    const dir = makeTempRepo();
+    mkdirSync(join(dir, "foreign"));
+    writeFileSync(join(dir, "foreign/pre-push"), "theirs");
+    execFileSync("git", ["config", "core.hooksPath", join(dir, "foreign")], { cwd: dir });
+    execFileSync(process.execPath, ["scripts/install-git-hooks.mjs"], { cwd: dir, stdio: "ignore" });
+    expect(readFileSync(join(dir, "foreign/pre-push"), "utf8")).toBe("theirs");
+    expect(existsSync(join(dir, ".git/hooks/pre-push"))).toBe(true);
+  });
+
   it("installs pre-push when .git is a worktree gitfile", () => {
     const main = makeTempRepo();
     execFileSync("git", ["commit", "--allow-empty", "-m", "init"], {

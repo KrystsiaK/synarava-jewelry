@@ -98,6 +98,37 @@ describe("client telemetry", () => {
     expect((window as TestWindow).dataLayer).toHaveLength(1);
   });
 
+  it("sends Meta standard events only with marketing consent", () => {
+    const fbq = vi.fn();
+    window.fbq = fbq;
+    initializeClientTelemetry();
+    const addToCart = () => window.dispatchEvent(new CustomEvent(COMMERCE_EVENT_NAME, {
+      detail: {
+        event: "add_to_cart",
+        schemaVersion: 1,
+        properties: { ecommerce: { currency: "EUR", value: 120, items: [{ item_id: "RING-1" }] } },
+      },
+    }));
+
+    allowAnalytics();
+    addToCart();
+    expect(fbq).not.toHaveBeenCalled();
+
+    document.cookie = `${PRIVACY_CONSENT_COOKIE}=${serializePrivacyConsent(createPrivacyConsent({
+      preferences: false,
+      analytics: false,
+      marketing: true,
+    }))}; Path=/`;
+    addToCart();
+    expect(fbq).toHaveBeenCalledExactlyOnceWith("track", "AddToCart", {
+      content_type: "product",
+      content_ids: ["RING-1"],
+      currency: "EUR",
+      value: 120,
+    });
+    delete window.fbq;
+  });
+
   it("does not queue telemetry before analytics consent", () => {
     initializeClientTelemetry();
     publishClientTelemetry("navigation_start", { path: "/shop" });
