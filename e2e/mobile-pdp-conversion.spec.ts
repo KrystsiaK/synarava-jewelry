@@ -140,10 +140,9 @@ async function assertStorefrontStylesLoaded(page: import("@playwright/test").Pag
       return { ok: false as const, detail: "document.styleSheets.length === 0" };
     }
     const fontFamily = getComputedStyle(document.body).fontFamily.toLowerCase();
-    const looksUnstyled =
-      fontFamily.includes("times new roman") ||
-      (fontFamily === "serif" || (fontFamily.includes("serif") && !fontFamily.includes("sans")));
-    if (looksUnstyled) {
+    const hasStorefrontSans =
+      fontFamily.includes("hanken") || (fontFamily.includes("sans") && !fontFamily.includes("times"));
+    if (!hasStorefrontSans) {
       return { ok: false as const, detail: `body font-family: ${fontFamily}` };
     }
     return { ok: true as const, detail: fontFamily };
