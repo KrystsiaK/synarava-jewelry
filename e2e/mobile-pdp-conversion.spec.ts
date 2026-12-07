@@ -21,6 +21,9 @@ const FOLD_VIEWPORT = { width: 390, height: 844, label: "390x844" } as const;
 const MIN_MAIN_PHOTO_HEIGHT_PX = 300;
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
+/** Storefront gallery reads `commerceMedia` from extras.media (see catalog.ts); paths must be allowlisted/local. */
+const E2E_GALLERY_IMAGE_PRIMARY = "/og-default.jpg";
+const E2E_GALLERY_IMAGE_SECOND = "/og-default.jpg?v=e2e-gallery-b";
 
 async function seedPrivacyConsent(page: import("@playwright/test").Page) {
   await page.context().addCookies([
@@ -43,7 +46,7 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
     status: "ACTIVE",
     visibility: "PUBLIC",
     publishedAt: new Date(),
-    imageUrl: "https://placehold.co/800x1000/png",
+    imageUrl: E2E_GALLERY_IMAGE_PRIMARY,
     priceCents: 6200,
     shortDescription: "A fine golden braid for everyday wear.",
   });
@@ -53,9 +56,9 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
       alt: "Front",
       preview: {
         image: {
-          url: "https://placehold.co/800x1000/png?text=front",
-          width: 800,
-          height: 1000,
+          url: E2E_GALLERY_IMAGE_PRIMARY,
+          width: 1200,
+          height: 630,
         },
       },
     },
@@ -64,9 +67,9 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
       alt: "Detail",
       preview: {
         image: {
-          url: "https://placehold.co/800x1000/png?text=detail",
-          width: 800,
-          height: 1000,
+          url: E2E_GALLERY_IMAGE_SECOND,
+          width: 1200,
+          height: 630,
         },
       },
     },
@@ -197,17 +200,7 @@ async function assertMobileGalleryLayout(page: import("@playwright/test").Page) 
   const thumbStrip = page.locator('[data-component="ProductMediaGallery"] > div > div.order-2');
   await expect(thumbStrip).toBeVisible();
   const thumbButtons = thumbStrip.locator("button");
-  const galleryImageCount = await page.evaluate(() => {
-    const buttons = document.querySelectorAll(
-      '[data-component="ProductMediaGallery"] > div > div.order-2 button',
-    );
-    return buttons.length;
-  });
-  const visibleThumbCount = await thumbButtons.count();
-  expect(visibleThumbCount).toBe(galleryImageCount);
-  if (galleryImageCount >= 2) {
-    expect(visibleThumbCount).toBeGreaterThanOrEqual(2);
-  }
+  await expect(thumbButtons).toHaveCount(2);
 }
 
 async function assertHeroCtaInFold(page: import("@playwright/test").Page) {
