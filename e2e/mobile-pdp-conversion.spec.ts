@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 
+import type { Prisma } from "@prisma/client";
 import { expect } from "@playwright/test";
 
 import {
@@ -80,7 +81,7 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
     where: { id: product.id },
     data: {
       slug,
-      extras: priorExtras,
+      extras: priorExtras as Prisma.InputJsonValue,
     },
   });
 
