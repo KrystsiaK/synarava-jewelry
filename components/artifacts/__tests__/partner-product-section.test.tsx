@@ -98,18 +98,29 @@ describe("ProductPairingDetails", () => {
 
     expect(screen.getByRole("region", { name: /details that matter/i })).toBeInTheDocument();
     expect(screen.queryByText(/product information/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Necklace/i })).toHaveAttribute(
-      "href",
-      expect.stringContaining("/products/necklace"),
-    );
+
+    const columns = document.querySelectorAll('[data-component="ProductDetailColumn"]');
+    expect(columns).toHaveLength(2);
+    const [primaryColumn, partnerColumn] = columns;
+
+    // MAIN product: title text only — no image, link, or ExpandableText.
+    expect(primaryColumn!.querySelector('img')).toBeNull();
+    expect(primaryColumn!.querySelector("a")).toBeNull();
+    expect(primaryColumn!.querySelector('[data-component="ExpandableText"]')).toBeNull();
+    expect(primaryColumn!.querySelector("h3")).toHaveTextContent(/Necklace/i);
+    expect(screen.queryByText("Necklace short")).not.toBeInTheDocument();
+    expect(screen.queryByText("Necklace story")).not.toBeInTheDocument();
+
+    // Partner column unchanged: image, link, ExpandableText, specs.
     expect(screen.getByRole("link", { name: /Charm Partner/i })).toHaveAttribute(
       "href",
       expect.stringContaining("/products/charm"),
     );
+    expect(partnerColumn!.querySelector('[data-component="ExpandableText"]')).toBeTruthy();
     expect(screen.getByText("Charm long description")).toBeInTheDocument();
     expect(screen.getByText("Pearl")).toBeInTheDocument();
     expect(screen.getByText("Gold")).toBeInTheDocument();
     expect(document.querySelector('img[src="/charm.jpg"]')).toBeTruthy();
-    expect(document.querySelector('img[src="/necklace.jpg"]')).toBeTruthy();
+    expect(document.querySelector('img[src="/necklace.jpg"]')).toBeNull();
   });
 });
