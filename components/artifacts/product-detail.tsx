@@ -118,7 +118,7 @@ function ProductHero({
         className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
             ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
-            : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
+            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
         }`}
       >
         <motion.div
@@ -131,8 +131,21 @@ function ProductHero({
         </motion.div>
 
         <motion.div
-          className={`flex flex-col lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
+          className={`flex max-lg:order-2 flex-col lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
         >
+          <motion.div
+            className={
+              hasPairs
+                ? "order-1 max-lg:mt-0 lg:order-2 lg:mt-1.5 md:mt-2"
+                : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9"
+            }
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease, delay: 0.2 }}
+          >
+            <ProductPurchasePanel product={product} mobileBelowGallery />
+          </motion.div>
+
           <div className="order-2 lg:order-1">
             <motion.nav
               aria-label="Breadcrumb"
@@ -168,7 +181,7 @@ function ProductHero({
               className={`text-balance leading-[0.93] tracking-[-0.035em] ${
                 hasPairs
                   ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
-                  : "max-w-[12ch] text-[clamp(2.65rem,5.5vw,5.5rem)]"
+                  : "max-w-[12ch] text-[clamp(1.85rem,7vw,2.35rem)] max-lg:leading-[0.95] lg:text-[clamp(2.65rem,5.5vw,5.5rem)]"
               }`}
             />
 
@@ -214,19 +227,6 @@ function ProductHero({
               <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
             </motion.div>
           </div>
-
-          <motion.div
-            className={
-              hasPairs
-                ? "order-1 max-lg:mt-0 lg:order-2 lg:mt-1.5 md:mt-2"
-                : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9"
-            }
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease, delay: 0.2 }}
-          >
-            <ProductPurchasePanel product={product} mobileBelowGallery />
-          </motion.div>
 
           {!hasPairs ? (
             <motion.div

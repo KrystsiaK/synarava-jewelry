@@ -16,7 +16,10 @@ import {
 } from "./support/factories";
 import { test } from "./support/fixtures";
 
-const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const VIEWPORTS = [
+  { width: 390, height: 844, label: "390x844" },
+  { width: 375, height: 667, label: "375x667" },
+] as const;
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
 
@@ -60,34 +63,115 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
   return slug;
 }
 
-test.describe("mobile PDP conversion", () => {
-  test("mobile PDP: CTA in fold, compact cookie banner, screenshot", async ({ page, runId }) => {
-    const slug = await createMobilePdpFixture(runId, "golden-braid-chain-bracelet");
-    await page.setViewportSize(MOBILE_VIEWPORT);
+type FoldMeasurement = {
+  label: string;
+  top: number;
+  bottom: number;
+  height: number;
+};
 
+async function measureBlocksAboveCta(
+  page: import("@playwright/test").Page,
+): Promise<{ viewportHeight: number; scrollY: number; blocks: FoldMeasurement[]; cta: FoldMeasurement | null }> {
+  return page.evaluate(() => {
+    const blockSelectors: Array<[string, string]> = [
+      ["fixed topbar", "[data-component='StoreTopbar']"],
+      ["announcement", "[data-component='AnnouncementBar']"],
+      ["ProductHero", "[data-component='ProductHero']"],
+      ["gallery section", "[data-component='ProductMediaGallery']"],
+      ["gallery main image", "[data-component='ProductMediaGallery'] > div > button.order-1"],
+      ["gallery thumb strip", "[data-component='ProductMediaGallery'] > div > div.order-2"],
+      ["purchase panel", "[data-component='ProductHero'] [data-component='ProductPurchasePanel']"],
+      ["panel price row", "[data-component='ProductHero'] [data-component='ProductPurchasePanel'] .mb-4, [data-component='ProductHero'] [data-component='ProductPurchasePanel'] .mb-3"],
+      ["hero breadcrumbs", "[data-component='ProductHero'] nav[aria-label='Breadcrumb']"],
+      ["hero title", "[data-component='ProductHero'] [data-component='DisplayHeading']"],
+    ];
+
+    const blocks: FoldMeasurement[] = blockSelectors.flatMap(([label, selector]) => {
+      const el = document.querySelector(selector);
+      if (!el) return [];
+      const rect = el.getBoundingClientRect();
+      return [{
+        label,
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+        height: Math.round(rect.height),
+      }];
+    });
+
+    const ctaEl = document.querySelector(
+      '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button',
+    );
+    const ctaRect = ctaEl?.getBoundingClientRect();
+    const cta = ctaRect
+      ? {
+          label: "add-to-cart",
+          top: Math.round(ctaRect.top),
+          bottom: Math.round(ctaRect.bottom),
+          height: Math.round(ctaRect.height),
+        }
+      : null;
+
+    return {
+      viewportHeight: window.innerHeight,
+      scrollY: window.scrollY,
+      blocks,
+      cta,
+    };
+  });
+}
+
+function logFoldDiagnostics(viewportLabel: string, data: Awaited<ReturnType<typeof measureBlocksAboveCta>>) {
+  // eslint-disable-next-line no-console
+  console.log(`[mobile-pdp fold ${viewportLabel}] ${JSON.stringify(data, null, 2)}`);
+}
+
+async function assertHeroCtaInFold(
+  page: import("@playwright/test").Page,
+  viewport: (typeof VIEWPORTS)[number],
+) {
+  await page.setViewportSize(viewport);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+
+  await mkdir(SCREENSHOT_DIR, { recursive: true });
+  const screenshotPath =
+    viewport.label === "390x844"
+      ? `${SCREENSHOT_DIR}/mobile-pdp-pr-build.png`
+      : `${SCREENSHOT_DIR}/mobile-pdp-pr-build-${viewport.label}.png`;
+  await page.screenshot({ path: screenshotPath, fullPage: false });
+
+  const diagnostics = await measureBlocksAboveCta(page);
+  logFoldDiagnostics(viewport.label, diagnostics);
+
+  const cta = page.locator(
+    '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button',
+  );
+  await expect(cta).toBeVisible();
+  const ctaBox = await cta.boundingBox();
+  expect(ctaBox).not.toBeNull();
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(viewport.height + 1);
+}
+
+test.describe("mobile PDP conversion", () => {
+  test("mobile PDP: CTA in fold at 390 and 375, compact cookie banner", async ({ page, runId }) => {
+    const slug = await createMobilePdpFixture(runId, "golden-braid-chain-bracelet");
     await seedPrivacyConsent(page);
     await page.goto(`/pt/products/${slug}`);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.waitForLoadState("networkidle");
 
-    const cta = page
-      .locator('[data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button')
-      .first();
-    await expect(cta).toBeVisible();
-    const ctaBox = await cta.boundingBox();
-    expect(ctaBox).not.toBeNull();
-    expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height + 1);
-
-    await mkdir(SCREENSHOT_DIR, { recursive: true });
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-pdp-pr-build.png`, fullPage: true });
+    for (const viewport of VIEWPORTS) {
+      await assertHeroCtaInFold(page, viewport);
+    }
 
     const bannerSlug = await createMobilePdpFixture(runId, "golden-braid-banner-height");
     await page.context().clearCookies();
+    await page.setViewportSize(VIEWPORTS[0]);
     await page.goto(`/pt/products/${bannerSlug}`);
     const banner = page.locator('[data-slot="privacy-consent-banner"]');
     await expect(banner).toBeVisible();
     const bannerBox = await banner.boundingBox();
     expect(bannerBox).not.toBeNull();
-    expect(bannerBox!.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height * 0.35 + 1);
+    expect(bannerBox!.height).toBeLessThanOrEqual(VIEWPORTS[0].height * 0.35 + 1);
   });
 });
