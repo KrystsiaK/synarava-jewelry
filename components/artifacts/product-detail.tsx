@@ -111,7 +111,7 @@ function ProductHero({
       data-component="ProductHero"
       data-pairing={hasPairs ? "true" : undefined}
       className={`bg-background text-foreground ${
-        hasPairs ? "max-lg:pt-[3.5rem] pt-[4.75rem]" : "max-lg:pt-[3.5rem] pt-24 md:pt-28"
+        hasPairs ? "max-lg:pt-1 pt-[4.75rem]" : "max-lg:pt-1 pt-24 md:pt-28"
       }`}
     >
       <div
@@ -1186,7 +1186,7 @@ export function ProductDetail({
 
   const body = (
     <main data-component="ProductDetail"
-      className="product-detail-experience artifact-shell min-h-screen overflow-x-clip bg-background text-foreground"
+      className="product-detail-experience artifact-shell max-lg:min-h-0 min-h-screen overflow-x-clip bg-background text-foreground"
     >
       <ProductHero product={product} reviews={reviews ?? null} isSignedIn={isSignedIn} />
       <MaterialsSection product={product} />

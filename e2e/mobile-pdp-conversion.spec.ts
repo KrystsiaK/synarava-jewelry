@@ -72,32 +72,39 @@ type FoldMeasurement = {
 
 async function measureBlocksAboveCta(
   page: import("@playwright/test").Page,
-): Promise<{ viewportHeight: number; scrollY: number; blocks: FoldMeasurement[]; cta: FoldMeasurement | null }> {
+): Promise<{
+  viewportHeight: number;
+  scrollY: number;
+  visualViewportOffsetTop: number;
+  blocks: FoldMeasurement[];
+  cta: FoldMeasurement | null;
+}> {
   return page.evaluate(() => {
-    const blockSelectors: Array<[string, string]> = [
-      ["fixed topbar", "[data-component='StoreTopbar']"],
-      ["announcement", "[data-component='AnnouncementBar']"],
-      ["ProductHero", "[data-component='ProductHero']"],
-      ["gallery section", "[data-component='ProductMediaGallery']"],
-      ["gallery main image", "[data-component='ProductMediaGallery'] > div > button.order-1"],
-      ["gallery thumb strip", "[data-component='ProductMediaGallery'] > div > div.order-2"],
-      ["purchase panel", "[data-component='ProductHero'] [data-component='ProductPurchasePanel']"],
-      ["panel price row", "[data-component='ProductHero'] [data-component='ProductPurchasePanel'] .mb-4, [data-component='ProductHero'] [data-component='ProductPurchasePanel'] .mb-3"],
-      ["hero breadcrumbs", "[data-component='ProductHero'] nav[aria-label='Breadcrumb']"],
-      ["hero title", "[data-component='ProductHero'] [data-component='DisplayHeading']"],
-    ];
-
-    const blocks: FoldMeasurement[] = blockSelectors.flatMap(([label, selector]) => {
-      const el = document.querySelector(selector);
+    const rect = (label: string, el: Element | null): FoldMeasurement[] => {
       if (!el) return [];
-      const rect = el.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
       return [{
         label,
-        top: Math.round(rect.top),
-        bottom: Math.round(rect.bottom),
-        height: Math.round(rect.height),
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+        height: Math.round(box.height),
       }];
-    });
+    };
+
+    const blocks: FoldMeasurement[] = [
+      ...rect("nav header", document.querySelector("header.artifact-nav")),
+      ...rect("announcement marquee", document.querySelector(".announcement-marquee")),
+      ...rect("#main-content", document.getElementById("main-content")),
+      ...rect("ProductDetail main", document.querySelector('main[data-component="ProductDetail"]')),
+      ...rect("ProductHero", document.querySelector('[data-component="ProductHero"]')),
+      ...rect("gallery section", document.querySelector('[data-component="ProductMediaGallery"]')),
+      ...rect("gallery main image", document.querySelector('[data-component="ProductMediaGallery"] > div > button.order-1')),
+      ...rect("gallery thumb strip", document.querySelector('[data-component="ProductMediaGallery"] > div > div.order-2')),
+      ...rect("purchase panel", document.querySelector('[data-component="ProductHero"] [data-component="ProductPurchasePanel"]')),
+      ...rect("panel price block", document.querySelector('[data-component="ProductHero"] [data-component="ProductPurchasePanel"] .mb-4, [data-component="ProductHero"] [data-component="ProductPurchasePanel"] .mb-3')),
+      ...rect("hero breadcrumbs", document.querySelector('[data-component="ProductHero"] nav[aria-label="Breadcrumb"]')),
+      ...rect("hero title", document.querySelector('[data-component="ProductHero"] [data-component="DisplayHeading"]')),
+    ];
 
     const ctaEl = document.querySelector(
       '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button',
@@ -114,7 +121,8 @@ async function measureBlocksAboveCta(
 
     return {
       viewportHeight: window.innerHeight,
-      scrollY: window.scrollY,
+      scrollY: Math.round(window.scrollY),
+      visualViewportOffsetTop: Math.round(window.visualViewport?.offsetTop ?? 0),
       blocks,
       cta,
     };
@@ -131,7 +139,10 @@ async function assertHeroCtaInFold(
   viewport: (typeof VIEWPORTS)[number],
 ) {
   await page.setViewportSize(viewport);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("main-content")?.blur();
+  });
   await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
   await mkdir(SCREENSHOT_DIR, { recursive: true });
@@ -159,6 +170,7 @@ test.describe("mobile PDP conversion", () => {
     await seedPrivacyConsent(page);
     await page.goto(`/pt/products/${slug}`);
     await page.waitForLoadState("networkidle");
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     for (const viewport of VIEWPORTS) {
       await assertHeroCtaInFold(page, viewport);

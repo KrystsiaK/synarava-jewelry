@@ -130,9 +130,7 @@ function ProductMediaGalleryInner({
   return (
     <section data-component="ProductMediaGallery" aria-label={t("product.galleryLabel")} className="min-w-0">
       <div className="grid gap-3 md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-4">
-        <div
-          className="order-2 max-lg:hidden md:order-1 md:grid md:max-h-[42rem] md:items-start md:overflow-y-auto md:pb-0" // pragma: allowlist secret
-        >
+        <div className="order-2 hidden md:order-1 md:grid md:max-h-[42rem] md:items-start md:overflow-y-scroll md:pb-0">
           {media.map((item, index) => {
             const companion = "companionSrc" in item ? item.companionSrc : undefined;
             return (
@@ -177,7 +175,7 @@ function ProductMediaGalleryInner({
           type="button"
           aria-label={t("product.enlargeImage", { current: activeIndex + 1, total: count })}
           onClick={() => setLightboxOpen(true)}
-          className="group relative order-1 max-lg:h-[min(48svh,18rem)] max-lg:min-h-[11rem] overflow-hidden bg-surface md:order-2 md:h-[min(70svh,42rem)]"
+          className="group relative order-1 max-lg:h-[min(42svh,15rem)] max-lg:min-h-[10rem] overflow-hidden bg-surface md:order-2 md:h-[min(70svh,42rem)]"
         >
           {activeCompanion ? (
             <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
