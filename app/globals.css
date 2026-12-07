@@ -8200,4 +8200,5 @@ html[data-theme="dark"] {
   }
 }
 
-/* ConflictResolver glass view tokens: components/synarava-cms/views/glass/adm-glass.css (.adm-glass), loaded by the glass view module. */
+/* ConflictResolver glass view (.adm-glass) */
+@import "../components/synarava-cms/views/glass/adm-glass.css";
