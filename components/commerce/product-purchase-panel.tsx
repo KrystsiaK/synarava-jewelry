@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { AddToCartButton } from "@/components/commerce/add-to-cart-button";
@@ -17,7 +18,12 @@ import { discountPercent } from "@/lib/shopify/money";
 type ProductPurchasePanelProps = {
   product: ProductSummary;
   compact?: boolean;
+  /** Tighter hero panel below gallery on <lg without changing desktop chrome. */
+  mobileBelowGallery?: boolean;
 };
+
+const MOBILE_PANEL_LAYOUT_CLASS =
+  "max-lg:space-y-4 max-lg:border-0 max-lg:py-2 max-lg:[&_.mb-4]:mb-3 max-lg:[&_.space-y-5]:space-y-4";
 
 function OptionButtons({
   product,
@@ -204,10 +210,12 @@ function KitSummaryLine({
 function StandalonePurchase({
   product,
   compact,
+  mobileBelowGallery,
   showPairings,
 }: {
   product: ProductSummary;
   compact: boolean;
+  mobileBelowGallery: boolean;
   showPairings: boolean;
 }) {
   const { t } = useTranslations();
@@ -227,10 +235,17 @@ function StandalonePurchase({
       ? t("product.restockNotice").trim()
       : "";
 
+  const layoutClass =
+    compact
+      ? "space-y-4"
+      : mobileBelowGallery
+        ? `border-y border-foreground/14 py-5 md:py-6 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "border-y border-foreground/14 py-5 md:py-6";
+
   return (
     <div
       data-component="ProductPurchasePanel"
-      className={compact ? "space-y-4" : "border-y border-foreground/14 py-5 md:py-6"}
+      className={layoutClass}
     >
       <div className={compact ? "mb-3 space-y-3" : "mb-4 space-y-3"}>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -248,7 +263,10 @@ function StandalonePurchase({
           chooseOption={chooseOption}
         />
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div
+          data-slot="primary-purchase-cta"
+          className="flex flex-wrap items-center gap-x-6 gap-y-3"
+        >
           <AddToCartButton
             productSlug={product.slug}
             merchandiseId={selectedVariant?.merchandiseId ?? undefined}
@@ -269,10 +287,12 @@ function KitPurchase({
   product,
   partnerProduct,
   compact,
+  mobileBelowGallery,
 }: {
   product: ProductSummary;
   partnerProduct: ProductSummary;
   compact: boolean;
+  mobileBelowGallery: boolean;
 }) {
   const { t, locale } = useTranslations();
   const primary = useProductVariantSelection(product);
@@ -301,11 +321,18 @@ function KitPurchase({
       ? t("product.restockNotice").trim()
       : "";
 
+  const layoutClass =
+    compact
+      ? "space-y-3"
+      : mobileBelowGallery
+        ? `border-y border-foreground/14 py-2 md:py-2.5 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "border-y border-foreground/14 py-2 md:py-2.5";
+
   return (
     <div
       data-component="ProductPurchasePanel"
       data-pairing="kit"
-      className={compact ? "space-y-3" : "border-y border-foreground/14 py-2 md:py-2.5"}
+      className={layoutClass}
     >
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -358,6 +385,7 @@ function KitPurchase({
         </p>
 
         <div
+          data-slot="primary-purchase-cta"
           data-kit-ctas="stacked"
           className="grid grid-cols-1 gap-1 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full [&_button]:!h-12 [&_button]:!min-h-12"
         >
@@ -403,7 +431,11 @@ function KitPurchase({
 }
 
 /** Hero + compact panels share partner selection via ProductPairingSelectionProvider. */
-export function ProductPurchasePanel({ product, compact = false }: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({
+  product,
+  compact = false,
+  mobileBelowGallery = false,
+}: ProductPurchasePanelProps) {
   const pairing = useOptionalProductPairingSelection();
   const showPairings = (pairing?.partners.length ?? 0) > 0;
 
@@ -413,6 +445,7 @@ export function ProductPurchasePanel({ product, compact = false }: ProductPurcha
         product={product}
         partnerProduct={pairing.selectedPartner.product}
         compact={compact}
+        mobileBelowGallery={mobileBelowGallery}
       />
     );
   }
@@ -420,7 +453,105 @@ export function ProductPurchasePanel({ product, compact = false }: ProductPurcha
     <StandalonePurchase
       product={product}
       compact={compact}
+      mobileBelowGallery={mobileBelowGallery}
       showPairings={showPairings}
     />
+  );
+}
+
+function triggerPrimaryPurchaseCta() {
+  const panel = document.querySelector('[data-slot="primary-purchase-panel"]');
+  const button = panel?.querySelector<HTMLButtonElement>(
+    '[data-slot="primary-purchase-cta"] button:not([disabled])',
+  );
+  button?.click();
+}
+
+/** Mirrors in-panel price + delegates to the single AddToCart control when off-screen. */
+export function MobilePurchaseStickyBar() {
+  const { t } = useTranslations();
+  const [visible, setVisible] = useState(false);
+  const [bannerOpen, setBannerOpen] = useState(false);
+  const [mirror, setMirror] = useState({ price: "", label: t("cart.addToCart"), disabled: true });
+
+  useEffect(() => {
+    function syncBanner() {
+      setBannerOpen(Boolean(document.querySelector('[data-slot="privacy-consent-banner"]')));
+    }
+    syncBanner();
+    const bannerObserver = new MutationObserver(syncBanner);
+    bannerObserver.observe(document.body, { childList: true, subtree: true });
+    return () => bannerObserver.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const target = document.querySelector('[data-slot="primary-purchase-cta"]');
+    if (!target) return;
+
+    const mobileQuery = window.matchMedia("(max-width: 1023px)");
+
+    function syncMirror() {
+      const panel = document.querySelector('[data-slot="primary-purchase-panel"]');
+      const priceNode = panel?.querySelector('[data-component="ProductPurchasePanel"] .font-serif');
+      const button = target.querySelector<HTMLButtonElement>("button");
+      setMirror({
+        price: priceNode?.textContent?.trim() ?? "",
+        label: button?.textContent?.trim() || t("cart.addToCart"),
+        disabled: button?.disabled ?? true,
+      });
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!mobileQuery.matches) {
+          setVisible(false);
+          return;
+        }
+        syncMirror();
+        setVisible(!entry.isIntersecting);
+      },
+      { threshold: 0, rootMargin: "0px 0px -4px 0px" },
+    );
+    observer.observe(target);
+
+    const onMqChange = () => {
+      if (!mobileQuery.matches) setVisible(false);
+    };
+    mobileQuery.addEventListener("change", onMqChange);
+
+    const mirrorObserver = new MutationObserver(syncMirror);
+    mirrorObserver.observe(target, { childList: true, subtree: true, attributes: true });
+
+    return () => {
+      observer.disconnect();
+      mirrorObserver.disconnect();
+      mobileQuery.removeEventListener("change", onMqChange);
+    };
+  }, [t]);
+
+  if (!visible || bannerOpen) return null;
+
+  return (
+    <div
+      data-slot="mobile-purchase-sticky"
+      className="fixed inset-x-0 bottom-0 z-[60] flex justify-center border-t border-foreground/14 bg-background/95 px-4 pb-3 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden"
+    >
+      <div className="flex w-full max-w-lg items-center gap-3">
+        {mirror.price ? (
+          <p className="min-w-0 flex-1 font-serif text-lg leading-none text-foreground">{mirror.price}</p>
+        ) : (
+          <span className="min-w-0 flex-1" />
+        )}
+        <ArtifactButton
+          type="button"
+          size="sm"
+          className="min-h-11 shrink-0 px-5"
+          disabled={mirror.disabled}
+          onClick={triggerPrimaryPurchaseCta}
+        >
+          {mirror.label}
+        </ArtifactButton>
+      </div>
+    </div>
   );
 }

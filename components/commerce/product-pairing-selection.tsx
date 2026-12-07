@@ -4,10 +4,12 @@ import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useMemo,
+  useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import type { ProductPairingPartner } from "@/lib/commerce/product-pairing-partners";
 import type { ProductSummary } from "@/lib/content/catalog";
@@ -31,10 +33,24 @@ export function ProductPairingSelectionProvider({
   partners: ProductPairingPartner[];
   children: ReactNode;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const withParam = searchParams.get("with");
+  const urlWithParam = searchParams.get("with");
+  const [withParam, setWithParam] = useState<string | null>(urlWithParam);
+
+  // Keep client state aligned with server navigation and back/forward.
+  useEffect(() => {
+    setWithParam(urlWithParam);
+  }, [urlWithParam]);
+
+  useEffect(() => {
+    function syncFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      setWithParam(params.get("with"));
+    }
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const partnerBySlug = useMemo(() => {
     const map = new Map<string, ProductPairingPartner>();
@@ -61,13 +77,15 @@ export function ProductPairingSelectionProvider({
       // Retap clears.
       const resolved = selectedSlug === next ? null : next;
 
-      const params = new URLSearchParams(searchParams.toString());
+      setWithParam(resolved);
+      const params = new URLSearchParams(window.location.search);
       if (resolved) params.set("with", resolved);
       else params.delete("with");
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      const href = query ? `${pathname}?${query}` : pathname;
+      window.history.replaceState(window.history.state, "", href);
     },
-    [partnerBySlug, pathname, router, searchParams, selectedSlug],
+    [partnerBySlug, pathname, selectedSlug],
   );
 
   const selectedPartner = selectedSlug
