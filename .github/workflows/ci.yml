@@ -314,3 +314,36 @@ jobs:
           pnpm build
           pnpm exec playwright test e2e/smoke.spec.ts e2e/shop-catalog-filter-cache.spec.ts e2e/product-pairings.spec.ts e2e/mobile-pdp-conversion.spec.ts --project=chromium --project=mobile-webkit-smoke --project=mobile-pdp-conversion
           pnpm exec playwright test e2e/expandable-text.spec.ts --project=chromium
+          if [[ "${GITHUB_HEAD_REF:-}" == *mobile-pdp-conversion* ]]; then
+            PDP_COMPONENTS=(
+              components/artifacts/product-detail.tsx
+              components/commerce/product-purchase-panel.tsx
+              components/commerce/product-pairing-selection.tsx
+              components/privacy/privacy-consent-manager.tsx
+            )
+            mkdir -p /tmp/pdp-pr-components
+            for f in "${PDP_COMPONENTS[@]}"; do
+              cp "$f" "/tmp/pdp-pr-components/$(basename "$f")"
+            done
+            git fetch origin staging
+            for f in "${PDP_COMPONENTS[@]}"; do
+              git show "origin/staging:$f" > "$f"
+            done
+            pnpm build
+            CAPTURE_PDP_PR_SCREENSHOTS=1 PDP_PR_SCREENSHOT_PHASE=before PDP_SCREENSHOT_DIR=test-results/pdp-pr-screenshots \
+              pnpm exec playwright test e2e/mobile-pdp-conversion.spec.ts -g "capture PR PDP screenshots" --project=chromium
+            for f in "${PDP_COMPONENTS[@]}"; do
+              cp "/tmp/pdp-pr-components/$(basename "$f")" "$f"
+            done
+            pnpm build
+            CAPTURE_PDP_PR_SCREENSHOTS=1 PDP_PR_SCREENSHOT_PHASE=after PDP_SCREENSHOT_DIR=test-results/pdp-pr-screenshots \
+              pnpm exec playwright test e2e/mobile-pdp-conversion.spec.ts -g "capture PR PDP screenshots" --project=chromium
+          fi
+
+      - name: Upload PDP PR screenshots
+        if: always() && contains(github.head_ref, 'mobile-pdp-conversion')
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdp-pr-screenshots
+          path: test-results/pdp-pr-screenshots/
+          if-no-files-found: ignore

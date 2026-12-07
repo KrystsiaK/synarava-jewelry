@@ -5,6 +5,7 @@ import {
   use,
   useCallback,
   useMemo,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -22,6 +23,28 @@ type ProductPairingSelectionContextValue = {
 const ProductPairingSelectionContext =
   createContext<ProductPairingSelectionContextValue | null>(null);
 
+const pairingSearchParamListeners = new Set<() => void>();
+
+function subscribePairingSearchParams(listener: () => void) {
+  pairingSearchParamListeners.add(listener);
+  window.addEventListener("popstate", listener);
+  return () => {
+    pairingSearchParamListeners.delete(listener);
+    window.removeEventListener("popstate", listener);
+  };
+}
+
+function readWithSearchParam() {
+  return new URLSearchParams(window.location.search).get("with");
+}
+
+/** replaceState does not notify useSearchParams; publish after client URL writes. */
+function publishPairingSearchParams() {
+  for (const listener of pairingSearchParamListeners) {
+    listener();
+  }
+}
+
 export function ProductPairingSelectionProvider({
   product,
   partners,
@@ -33,7 +56,13 @@ export function ProductPairingSelectionProvider({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const withParam = searchParams.get("with");
+  const withFromRouter = searchParams.get("with");
+
+  const withParam = useSyncExternalStore(
+    subscribePairingSearchParams,
+    readWithSearchParam,
+    () => withFromRouter,
+  );
 
   const partnerBySlug = useMemo(() => {
     const map = new Map<string, ProductPairingPartner>();
@@ -58,14 +87,15 @@ export function ProductPairingSelectionProvider({
           : null;
       const resolved = selectedSlug === next ? null : next;
 
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(window.location.search);
       if (resolved) params.set("with", resolved);
       else params.delete("with");
       const query = params.toString();
       const href = query ? `${pathname}?${query}` : pathname;
       window.history.replaceState(window.history.state, "", href);
+      publishPairingSearchParams();
     },
-    [partnerBySlug, pathname, searchParams, selectedSlug],
+    [partnerBySlug, pathname, selectedSlug],
   );
 
   const selectedPartner = selectedSlug

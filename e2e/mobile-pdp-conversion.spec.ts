@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+
 import { expect } from "@playwright/test";
 
 import {
@@ -150,5 +152,135 @@ test.describe("mobile PDP conversion", () => {
 
     await expect(page).toHaveURL(new RegExp(`[?&]with=${addon.slug}`));
     expect(documentRequests).toBe(0);
+    await expect(
+      page.locator('[data-component="ProductPurchasePanel"][data-pairing="kit"]'),
+    ).toBeVisible();
+  });
+});
+
+const PR_SCREENSHOT_SLUGS = {
+  bracelet: "golden-braid-chain-bracelet",
+  necklace: "caprice-necklace",
+} as const;
+
+async function seedPrScreenshotProducts(runId: string) {
+  await db.product.deleteMany({
+    where: { slug: { in: [PR_SCREENSHOT_SLUGS.bracelet, PR_SCREENSHOT_SLUGS.necklace, "ci-pdp-pendant-charm"] } },
+  });
+
+  const bracelet = await db.product.create({
+    data: {
+      slug: PR_SCREENSHOT_SLUGS.bracelet,
+      sku: `CI-PDP-BRACELET-${runId}`,
+      name: "Golden Braid Chain Bracelet",
+      priceCents: 6200,
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      publishedAt: new Date(),
+      imageUrl: "https://placehold.co/800x1000/png",
+      shortDescription: "Fine golden braid for everyday wear.",
+    },
+  });
+  const braceletVariant = await createTestProductVariant(bracelet.id, {
+    status: "ACTIVE",
+    stockOnHand: 4,
+    priceCents: 6200,
+  });
+  await db.productVariant.update({
+    where: { id: braceletVariant.id },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/ci-pdp-bracelet-${runId}` },
+  });
+
+  const necklace = await db.product.create({
+    data: {
+      slug: PR_SCREENSHOT_SLUGS.necklace,
+      sku: `CI-PDP-NECKLACE-${runId}`,
+      name: "Caprice Necklace",
+      priceCents: 4690,
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      publishedAt: new Date(),
+      imageUrl: "https://placehold.co/800x1000/png",
+      shortDescription: "Caprice strand for pairing screenshots.",
+    },
+  });
+  const necklaceVariant = await createTestProductVariant(necklace.id, {
+    status: "ACTIVE",
+    stockOnHand: 4,
+    priceCents: 4690,
+  });
+  await db.productVariant.update({
+    where: { id: necklaceVariant.id },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/ci-pdp-necklace-${runId}` },
+  });
+
+  const pendant = await db.product.create({
+    data: {
+      slug: "ci-pdp-pendant-charm",
+      sku: `CI-PDP-PENDANT-${runId}`,
+      name: "Pendant Charm",
+      priceCents: 1590,
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      publishedAt: new Date(),
+      imageUrl: "https://placehold.co/600x600/png",
+    },
+  });
+  const pendantVariant = await createTestProductVariant(pendant.id, {
+    status: "ACTIVE",
+    stockOnHand: 3,
+    priceCents: 1590,
+  });
+  await db.productVariant.update({
+    where: { id: pendantVariant.id },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/ci-pdp-pendant-${runId}` },
+  });
+
+  await db.productPairing.create({
+    data: { baseProductId: necklace.id, addonProductId: pendant.id, sortOrder: 0 },
+  });
+
+  return { bracelet, necklace, pendant };
+}
+
+test.describe("capture PR PDP screenshots", () => {
+  test.skip(() => !process.env.CAPTURE_PDP_PR_SCREENSHOTS, "CAPTURE_PDP_PR_SCREENSHOTS=1 only");
+
+  test("write viewport PNGs for PR body", async ({ page, runId }) => {
+    const phase = process.env.PDP_PR_SCREENSHOT_PHASE ?? "after";
+    const outDir = `${process.env.PDP_SCREENSHOT_DIR ?? "test-results/pdp-pr-screenshots"}/${phase}`;
+    await mkdir(outDir, { recursive: true });
+    await seedPrScreenshotProducts(runId);
+
+    const shots = [
+      { slug: PR_SCREENSHOT_SLUGS.bracelet, withPendant: false, label: "golden-braid-chain-bracelet" },
+      { slug: PR_SCREENSHOT_SLUGS.necklace, withPendant: true, label: "caprice-necklace" },
+    ] as const;
+
+    const viewports = [
+      { tag: "mobile-390x844", width: 390, height: 844 },
+      { tag: "desktop-1440x900", width: 1440, height: 900 },
+    ] as const;
+
+    for (const shot of shots) {
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        const path = shot.withPendant
+          ? `/pt/products/${shot.slug}?with=ci-pdp-pendant-charm`
+          : `/pt/products/${shot.slug}`;
+        await page.goto(path);
+        await dismissCookies(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        if (shot.withPendant) {
+          await expect(
+            page.locator('[data-component="ProductPurchasePanel"][data-pairing="kit"]'),
+          ).toBeVisible();
+        }
+        await page.screenshot({
+          path: `${outDir}/${phase}-${shot.label}-${vp.tag}.png`,
+          fullPage: false,
+        });
+      }
+    }
   });
 });

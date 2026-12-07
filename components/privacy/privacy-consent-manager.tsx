@@ -196,9 +196,13 @@ export function PrivacyConsentManager({
   }, [shopifyConfig]);
 
   const save = useCallback((choices: PrivacyConsentChoices) => {
-    persistPrivacyConsent(choices, previousConsent.current);
+    const next = persistPrivacyConsent(choices, previousConsent.current);
+    previousConsent.current = next;
+    setConsent(next);
+    setDraft(next);
+    syncShopify(next);
     setPreferencesOpen(false);
-  }, []);
+  }, [syncShopify]);
 
   useEffect(() => {
     initializeClientTelemetry();
