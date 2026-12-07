@@ -134,11 +134,31 @@ function logFoldDiagnostics(viewportLabel: string, data: Awaited<ReturnType<type
   console.log(`[mobile-pdp fold ${viewportLabel}] ${JSON.stringify(data, null, 2)}`);
 }
 
+async function assertStorefrontStylesLoaded(page: import("@playwright/test").Page) {
+  const stylesReady = await page.evaluate(() => {
+    if (document.styleSheets.length === 0) {
+      return { ok: false as const, detail: "document.styleSheets.length === 0" };
+    }
+    const fontFamily = getComputedStyle(document.body).fontFamily.toLowerCase();
+    const looksUnstyled =
+      fontFamily.includes("times new roman") ||
+      (fontFamily === "serif" || (fontFamily.includes("serif") && !fontFamily.includes("sans")));
+    if (looksUnstyled) {
+      return { ok: false as const, detail: `body font-family: ${fontFamily}` };
+    }
+    return { ok: true as const, detail: fontFamily };
+  });
+  expect(stylesReady.ok, stylesReady.ok ? undefined : `CSS не загрузился (${stylesReady.detail})`).toBe(
+    true,
+  );
+}
+
 async function assertHeroCtaInFold(
   page: import("@playwright/test").Page,
   viewport: (typeof VIEWPORTS)[number],
 ) {
   await page.setViewportSize(viewport);
+  await assertStorefrontStylesLoaded(page);
   await page.evaluate(() => {
     window.scrollTo(0, 0);
     document.getElementById("main-content")?.blur();
