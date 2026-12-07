@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
 import { CookiePreferencesForm } from "@/components/privacy/cookie-preferences-form";
@@ -14,7 +14,7 @@ import {
   createPrivacyConsent,
   parsePrivacyConsent,
   PRIVACY_CONSENT_CHANGED_EVENT,
-  readClientPrivacyConsent,
+  PRIVACY_CONSENT_COOKIE,
   type PrivacyConsent,
   type PrivacyConsentChoices,
 } from "@/lib/privacy/consent";
@@ -31,6 +31,17 @@ import {
 function subscribePrivacyConsent(listener: () => void) {
   window.addEventListener(PRIVACY_CONSENT_CHANGED_EVENT, listener);
   return () => window.removeEventListener(PRIVACY_CONSENT_CHANGED_EVENT, listener);
+}
+
+/** Stable string snapshot for useSyncExternalStore (Object.is on parsed consent objects loops). */
+function readPrivacyConsentCookieRaw(): string | null {
+  const prefix = `${PRIVACY_CONSENT_COOKIE}=`;
+  const value = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length);
+  return value ?? null;
 }
 
 type ShopifyPrivacyConfig = {
@@ -178,15 +189,20 @@ export function PrivacyConsentManager({
 }) {
   const { t, locale } = useTranslations();
   const [consent, setConsent] = useState<PrivacyConsent | null>(() => parsePrivacyConsent(initialConsent));
-  const persistedConsent = useSyncExternalStore(
+  const persistedConsentRaw = useSyncExternalStore(
     subscribePrivacyConsent,
-    readClientPrivacyConsent,
-    () => parsePrivacyConsent(initialConsent),
+    readPrivacyConsentCookieRaw,
+    () => initialConsent ?? null,
+  );
+  const persistedConsent = useMemo(
+    () => parsePrivacyConsent(persistedConsentRaw ?? undefined),
+    [persistedConsentRaw],
   );
   const [draft, setDraft] = useState<PrivacyConsentChoices>(() => consent ?? DEFAULT_PRIVACY_CHOICES);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const previousConsent = useRef(consent);
-  const showConsentBanner = !persistedConsent && !preferencesOpen;
+  const resolvedConsent = persistedConsent ?? consent;
+  const showConsentBanner = !resolvedConsent && !preferencesOpen;
 
   const syncShopify = useCallback((next: PrivacyConsent) => {
     const api = window.Shopify?.customerPrivacy;
