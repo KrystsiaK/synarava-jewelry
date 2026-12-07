@@ -103,8 +103,8 @@ describe("ProductPairingDetails", () => {
     expect(columns).toHaveLength(2);
     const [primaryColumn, partnerColumn] = columns;
 
-    // MAIN product: title text only — no image, link, or ExpandableText.
-    expect(primaryColumn!.querySelector('img')).toBeNull();
+    // MAIN product beside a partner: thumbnail + title, no link or ExpandableText.
+    expect(primaryColumn!.querySelector('img[src="/necklace.jpg"]')).toBeTruthy();
     expect(primaryColumn!.querySelector("a")).toBeNull();
     expect(primaryColumn!.querySelector('[data-component="ExpandableText"]')).toBeNull();
     expect(primaryColumn!.querySelector("h3")).toHaveTextContent(/Necklace/i);
@@ -121,6 +121,26 @@ describe("ProductPairingDetails", () => {
     expect(screen.getByText("Pearl")).toBeInTheDocument();
     expect(screen.getByText("Gold")).toBeInTheDocument();
     expect(document.querySelector('img[src="/charm.jpg"]')).toBeTruthy();
-    expect(document.querySelector('img[src="/necklace.jpg"]')).toBeNull();
+  });
+
+  it("without a selected partner shows only the main title and specs (no photo, no story)", () => {
+    mocks.useOptionalProductPairingSelection.mockReturnValue({
+      partners: [{ pairingId: "pair-1" }],
+      selectedPartner: null,
+    });
+
+    render(
+      <TranslationProvider initialLocale="en">
+        <ProductPairingDetails product={baseProduct} />
+      </TranslationProvider>,
+    );
+
+    const columns = document.querySelectorAll('[data-component="ProductDetailColumn"]');
+    expect(columns).toHaveLength(1);
+    expect(columns[0]!.querySelector("img")).toBeNull();
+    expect(columns[0]!.querySelector("a")).toBeNull();
+    expect(columns[0]!.querySelector('[data-component="ExpandableText"]')).toBeNull();
+    expect(columns[0]!.querySelector("h3")).toHaveTextContent(/Necklace/i);
+    expect(screen.getByText("Gold")).toBeInTheDocument();
   });
 });
