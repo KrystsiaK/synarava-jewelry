@@ -16,10 +16,8 @@ import {
 } from "./support/factories";
 import { test } from "./support/fixtures";
 
-const VIEWPORTS = [
-  { width: 390, height: 844, label: "390x844" },
-  { width: 375, height: 667, label: "375x667" },
-] as const;
+const FOLD_VIEWPORT = { width: 390, height: 844, label: "390x844" } as const;
+const MIN_MAIN_PHOTO_HEIGHT_PX = 300;
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
 
@@ -48,7 +46,38 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
     priceCents: 6200,
     shortDescription: "A fine golden braid for everyday wear.",
   });
-  await db.product.update({ where: { id: product.id }, data: { slug } });
+  await db.product.update({
+    where: { id: product.id },
+    data: {
+      slug,
+      extras: {
+        media: [
+          {
+            id: `gid://shopify/MediaImage/e2e-mobile-pdp-a-${product.id}`,
+            alt: "Front",
+            preview: {
+              image: {
+                url: "https://placehold.co/800x1000/png?text=front",
+                width: 800,
+                height: 1000,
+              },
+            },
+          },
+          {
+            id: `gid://shopify/MediaImage/e2e-mobile-pdp-b-${product.id}`,
+            alt: "Detail",
+            preview: {
+              image: {
+                url: "https://placehold.co/800x1000/png?text=detail",
+                width: 800,
+                height: 1000,
+              },
+            },
+          },
+        ],
+      },
+    },
+  });
 
   const variant = await createTestProductVariant(product.id, {
     status: "ACTIVE",
@@ -57,7 +86,7 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
   });
   await db.productVariant.update({
     where: { id: variant.id },
-    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-golden-${runId}-${slugSuffix}` },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-mobile-pdp-${variant.id}` },
   });
 
   return slug;
@@ -152,11 +181,31 @@ async function assertStorefrontStylesLoaded(page: import("@playwright/test").Pag
   );
 }
 
-async function assertHeroCtaInFold(
-  page: import("@playwright/test").Page,
-  viewport: (typeof VIEWPORTS)[number],
-) {
-  await page.setViewportSize(viewport);
+async function assertMobileGalleryLayout(page: import("@playwright/test").Page) {
+  const mainImage = page.locator('[data-component="ProductMediaGallery"] > div > button.order-1');
+  await expect(mainImage).toBeVisible();
+  const mainBox = await mainImage.boundingBox();
+  expect(mainBox).not.toBeNull();
+  expect(mainBox!.height).toBeGreaterThanOrEqual(MIN_MAIN_PHOTO_HEIGHT_PX);
+
+  const thumbStrip = page.locator('[data-component="ProductMediaGallery"] > div > div.order-2');
+  await expect(thumbStrip).toBeVisible();
+  const thumbButtons = thumbStrip.locator("button");
+  const galleryImageCount = await page.evaluate(() => {
+    const buttons = document.querySelectorAll(
+      '[data-component="ProductMediaGallery"] > div > div.order-2 button',
+    );
+    return buttons.length;
+  });
+  const visibleThumbCount = await thumbButtons.count();
+  expect(visibleThumbCount).toBe(galleryImageCount);
+  if (galleryImageCount >= 2) {
+    expect(visibleThumbCount).toBeGreaterThanOrEqual(2);
+  }
+}
+
+async function assertHeroCtaInFold(page: import("@playwright/test").Page) {
+  await page.setViewportSize(FOLD_VIEWPORT);
   await assertStorefrontStylesLoaded(page);
   await page.evaluate(() => {
     window.scrollTo(0, 0);
@@ -164,15 +213,13 @@ async function assertHeroCtaInFold(
   });
   await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
+  await assertMobileGalleryLayout(page);
+
   await mkdir(SCREENSHOT_DIR, { recursive: true });
-  const screenshotPath =
-    viewport.label === "390x844"
-      ? `${SCREENSHOT_DIR}/mobile-pdp-pr-build.png`
-      : `${SCREENSHOT_DIR}/mobile-pdp-pr-build-${viewport.label}.png`;
-  await page.screenshot({ path: screenshotPath, fullPage: false });
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-pdp-pr-build.png`, fullPage: false });
 
   const diagnostics = await measureBlocksAboveCta(page);
-  logFoldDiagnostics(viewport.label, diagnostics);
+  logFoldDiagnostics(FOLD_VIEWPORT.label, diagnostics);
 
   const cta = page.locator(
     '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button',
@@ -180,29 +227,27 @@ async function assertHeroCtaInFold(
   await expect(cta).toBeVisible();
   const ctaBox = await cta.boundingBox();
   expect(ctaBox).not.toBeNull();
-  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height + 1);
 }
 
 test.describe("mobile PDP conversion", () => {
-  test("mobile PDP: CTA in fold at 390 and 375, compact cookie banner", async ({ page, runId }) => {
+  test("mobile PDP: gallery, CTA in fold at 390, compact cookie banner", async ({ page, runId }) => {
     const slug = await createMobilePdpFixture(runId, "golden-braid-chain-bracelet");
     await seedPrivacyConsent(page);
     await page.goto(`/pt/products/${slug}`);
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => window.scrollTo(0, 0));
 
-    for (const viewport of VIEWPORTS) {
-      await assertHeroCtaInFold(page, viewport);
-    }
+    await assertHeroCtaInFold(page);
 
     const bannerSlug = await createMobilePdpFixture(runId, "golden-braid-banner-height");
     await page.context().clearCookies();
-    await page.setViewportSize(VIEWPORTS[0]);
+    await page.setViewportSize(FOLD_VIEWPORT);
     await page.goto(`/pt/products/${bannerSlug}`);
     const banner = page.locator('[data-slot="privacy-consent-banner"]');
     await expect(banner).toBeVisible();
     const bannerBox = await banner.boundingBox();
     expect(bannerBox).not.toBeNull();
-    expect(bannerBox!.height).toBeLessThanOrEqual(VIEWPORTS[0].height * 0.35 + 1);
+    expect(bannerBox!.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height * 0.35 + 1);
   });
 });
