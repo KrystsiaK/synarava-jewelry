@@ -57,7 +57,7 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
   });
   await db.productVariant.update({
     where: { id: variant.id },
-    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-golden-${runId}` },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-golden-${runId}-${slugSuffix}` },
   });
 
   return slug;
