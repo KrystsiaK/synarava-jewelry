@@ -46,36 +46,41 @@ async function createMobilePdpFixture(runId: string, slugSuffix: string) {
     priceCents: 6200,
     shortDescription: "A fine golden braid for everyday wear.",
   });
+  const galleryMedia = [
+    {
+      id: `gid://shopify/MediaImage/e2e-mobile-pdp-a-${product.id}`,
+      alt: "Front",
+      preview: {
+        image: {
+          url: "https://placehold.co/800x1000/png?text=front",
+          width: 800,
+          height: 1000,
+        },
+      },
+    },
+    {
+      id: `gid://shopify/MediaImage/e2e-mobile-pdp-b-${product.id}`,
+      alt: "Detail",
+      preview: {
+        image: {
+          url: "https://placehold.co/800x1000/png?text=detail",
+          width: 800,
+          height: 1000,
+        },
+      },
+    },
+  ] as const;
+  const priorExtras =
+    product.extras && typeof product.extras === "object" && !Array.isArray(product.extras)
+      ? { ...(product.extras as Record<string, unknown>) }
+      : {};
+  priorExtras["media"] = [...galleryMedia];
+
   await db.product.update({
     where: { id: product.id },
     data: {
       slug,
-      extras: {
-        media: [
-          {
-            id: `gid://shopify/MediaImage/e2e-mobile-pdp-a-${product.id}`,
-            alt: "Front",
-            preview: {
-              image: {
-                url: "https://placehold.co/800x1000/png?text=front",
-                width: 800,
-                height: 1000,
-              },
-            },
-          },
-          {
-            id: `gid://shopify/MediaImage/e2e-mobile-pdp-b-${product.id}`,
-            alt: "Detail",
-            preview: {
-              image: {
-                url: "https://placehold.co/800x1000/png?text=detail",
-                width: 800,
-                height: 1000,
-              },
-            },
-          },
-        ],
-      },
+      extras: priorExtras,
     },
   });
 
