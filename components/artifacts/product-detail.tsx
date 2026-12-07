@@ -259,54 +259,54 @@ function ProductDetailColumn({
   product,
   headingIdPrefix = "",
   variant = "partner",
+  showImage = true,
 }: {
   product: ProductSummary;
   headingIdPrefix?: string;
-  /** MAIN product omits image / link / ExpandableText (header already shows them). */
+  /** MAIN product omits link / ExpandableText (header already shows them). */
   variant?: "main" | "partner";
+  /** MAIN shows its thumbnail only beside a selected partner, so both columns match. */
+  showImage?: boolean;
 }) {
   const { locale } = useTranslations();
   const summary =
     product.shortDescription.trim() ||
     truncateText(plainTextFromRichText(product.description), 220);
   const isMain = variant === "main";
+  const title = formatDisplayTitle(product.title);
 
   return (
     <article data-component="ProductDetailColumn" className="min-w-0 space-y-5">
-      {isMain ? (
-        <DisplayHeading
-          as="h3"
-          text={formatDisplayTitle(product.title)}
-          className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
-        />
-      ) : (
-        <div className="flex items-start gap-4">
-          {product.image ? (
-            <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
-              <Image
-                src={product.image}
-                alt=""
-                fill
-                sizes="80px"
-                className="object-cover"
-              />
-            </span>
-          ) : null}
-          <div className="min-w-0">
-            <DisplayHeading
-              as="h3"
-              className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
-            >
+      <div className="flex items-start gap-4">
+        {showImage && product.image ? (
+          <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
+            <Image
+              src={product.image}
+              alt=""
+              fill
+              sizes="80px"
+              className="object-cover"
+            />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <DisplayHeading
+            as="h3"
+            className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
+          >
+            {isMain ? (
+              title
+            ) : (
               <Link
                 href={localePath(locale, `/products/${product.slug}`)}
                 className="underline-offset-4 hover:text-couture-red hover:underline"
               >
-                {formatDisplayTitle(product.title)}
+                {title}
               </Link>
-            </DisplayHeading>
-          </div>
+            )}
+          </DisplayHeading>
         </div>
-      )}
+      </div>
 
       {!isMain && (summary || product.description) ? (
         <ExpandableText
@@ -344,7 +344,7 @@ export function ProductPairingDetails({ product }: { product: ProductSummary }) 
       <div
         className={`mt-8 grid gap-10 ${partner ? "lg:grid-cols-2 lg:gap-12" : ""}`}
       >
-        <ProductDetailColumn product={product} variant="main" />
+        <ProductDetailColumn product={product} variant="main" showImage={Boolean(partner)} />
         {partner ? (
           <ProductDetailColumn
             product={partner}
