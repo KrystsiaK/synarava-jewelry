@@ -397,6 +397,15 @@ function ProgressFooterStory({
 }
 
 export const GlassProgressApplying: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
   render: () => (
     <ProgressFooterStory
       progress={{
@@ -416,6 +425,15 @@ export const GlassProgressApplying: Story = {
 };
 
 export const GlassProgressDone: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
   render: () => (
     <ProgressFooterStory
       progress={{
@@ -434,6 +452,15 @@ export const GlassProgressDone: Story = {
 };
 
 export const GlassProgressError: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
   render: () => (
     <ProgressFooterStory
       progress={{
