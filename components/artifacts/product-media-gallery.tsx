@@ -142,7 +142,7 @@ function ProductMediaGalleryInner({
               aria-label={t("product.showImage", { current: index + 1, total: count })}
               aria-pressed={index === activeIndex}
               onClick={() => select(index)}
-              className="relative aspect-square size-14 shrink-0 snap-start overflow-hidden border border-foreground/16 bg-surface transition-[border-color,opacity] duration-200 hover:border-foreground/55 aria-pressed:border-couture-red aria-pressed:opacity-100 md:h-[4.5rem] md:w-full"
+              className="relative aspect-square size-14 shrink-0 snap-start overflow-hidden border border-foreground/16 bg-surface transition-[border-color,opacity] duration-200 hover:border-foreground/55 aria-pressed:border-couture-red aria-pressed:opacity-100 md:h-[4.5rem] md:w-full" // pragma: allowlist secret
             >
               {companion ? (
                 <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
