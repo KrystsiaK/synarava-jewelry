@@ -26,6 +26,7 @@ import {
   GlassFooter,
   GlassLoadingStatus,
   GlassNote,
+  partitionFieldsByAffectsSite,
 } from "@/components/synarava-cms/views/glass/parts";
 
 export function GlassConflictResolverView({
@@ -53,6 +54,7 @@ export function GlassConflictResolverView({
     truncatedLoad,
     titleText,
     focusedRef,
+    progress,
   } = model;
 
   return (
@@ -110,6 +112,7 @@ export function GlassConflictResolverView({
                 entity,
                 fields,
               });
+              const { site, shopifyOnly } = partitionFieldsByAffectsSite(fields);
               return (
                 <article
                   key={entityId}
@@ -117,25 +120,52 @@ export function GlassConflictResolverView({
                   tabIndex={entityId === focusedEntityId ? -1 : undefined}
                   className="adm-glass__entity focus-visible:outline-2 focus-visible:outline-[rgba(139,92,255,0.45)]"
                 >
-                  <GlassEntityHeader summary={summary} entityNoun={adapter.entityNoun} />
+                  <GlassEntityHeader
+                    summary={summary}
+                    entityNoun={adapter.entityNoun}
+                    showAffectsLegend={fields.length > 0}
+                  />
                   {fields.length === 0 && !loading ? (
                     <GlassNote>Nothing differs for this item in the current view.</GlassNote>
                   ) : null}
-                  <div className="adm-glass__cards">
-                    {fields.map((field) => (
-                      <GlassFieldCard
-                        key={`${entityId}:${field.fieldKey}`}
-                        field={field}
-                        selectedDirection={selections[actions.selectionKeyFor(entityId, field.fieldKey)]}
-                        busy={busy}
-                        supportsWholeRecord={supportsWholeRecord}
-                        entityId={entityId}
-                        entityNoun={adapter.entityNoun}
-                        onToggle={(direction) => actions.toggleSelection(entityId, field, direction)}
-                        onBlockedOffer={actions.enableLanguageInShopify}
-                      />
-                    ))}
-                  </div>
+                  {site.length > 0 ? (
+                    <div className="adm-glass__field-group adm-glass__field-group--site">
+                      <div className="adm-glass__cards">
+                        {site.map((field) => (
+                          <GlassFieldCard
+                            key={`${entityId}:${field.fieldKey}`}
+                            field={field}
+                            selectedDirection={selections[actions.selectionKeyFor(entityId, field.fieldKey)]}
+                            busy={busy}
+                            supportsWholeRecord={supportsWholeRecord}
+                            entityId={entityId}
+                            entityNoun={adapter.entityNoun}
+                            onToggle={(direction) => actions.toggleSelection(entityId, field, direction)}
+                            onBlockedOffer={actions.enableLanguageInShopify}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {shopifyOnly.length > 0 ? (
+                    <div className="adm-glass__field-group adm-glass__field-group--shopify">
+                      <div className="adm-glass__cards">
+                        {shopifyOnly.map((field) => (
+                          <GlassFieldCard
+                            key={`${entityId}:${field.fieldKey}`}
+                            field={field}
+                            selectedDirection={selections[actions.selectionKeyFor(entityId, field.fieldKey)]}
+                            busy={busy}
+                            supportsWholeRecord={supportsWholeRecord}
+                            entityId={entityId}
+                            entityNoun={adapter.entityNoun}
+                            onToggle={(direction) => actions.toggleSelection(entityId, field, direction)}
+                            onBlockedOffer={actions.enableLanguageInShopify}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </article>
               );
             })}
@@ -161,10 +191,11 @@ export function GlassConflictResolverView({
           resultMessage={resultMessage}
           onClose={actions.closePreview}
           onConfirm={actions.confirm}
+          progress={progress}
         />
       ) : null}
       {previewLoading ? <GlassBusyOverlay mode="toast" label="Building preview…" /> : null}
-      {applying ? <GlassBusyOverlay mode="blocking" label="Working with Shopify…" /> : null}
+      {/* Progress lives on the Confirm button — no blocking overlay while applying. */}
     </>
   );
 }

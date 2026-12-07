@@ -454,15 +454,159 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
 }
 
 .adm-glass__entity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--glass-space-2);
   padding-bottom: 8px;
   border-bottom: 0.5px solid var(--glass-divider);
   margin-bottom: var(--glass-space-2);
+}
+
+.adm-glass__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--glass-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--glass-ink-secondary);
+}
+
+.adm-glass__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-glass__legend-swatch {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.adm-glass__legend-swatch--site {
+  background: linear-gradient(180deg, #ff8a3d, #ff4f9a, #8b5cff);
+}
+
+.adm-glass__legend-swatch--shopify {
+  background: rgba(60, 60, 67, 0.15);
+}
+
+html[data-theme="dark"] .adm-glass__legend-swatch--shopify {
+  background: rgba(235, 235, 245, 0.22);
+}
+
+.adm-glass__field-group {
+  position: relative;
+  padding-left: 11px;
+  margin-bottom: var(--glass-space-3);
+}
+
+.adm-glass__field-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+}
+
+.adm-glass__field-group--site::before {
+  background: linear-gradient(180deg, #ff8a3d, #ff4f9a, #8b5cff);
+}
+
+.adm-glass__field-group--shopify::before {
+  background: rgba(60, 60, 67, 0.15);
+}
+
+html[data-theme="dark"] .adm-glass__field-group--shopify::before {
+  background: rgba(235, 235, 245, 0.22);
+}
+
+.adm-glass__card--shopify-only {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+.adm-glass__card--shopify-only .adm-glass__section-title,
+.adm-glass__card--shopify-only .adm-glass__val,
+.adm-glass__card--shopify-only .adm-glass__key,
+.adm-glass__card--shopify-only .adm-glass__caption {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="dark"] .adm-glass__card--shopify-only,
+html[data-theme="dark"] .adm-glass__card--shopify-only .adm-glass__section-title,
+html[data-theme="dark"] .adm-glass__card--shopify-only .adm-glass__val,
+html[data-theme="dark"] .adm-glass__card--shopify-only .adm-glass__key,
+html[data-theme="dark"] .adm-glass__card--shopify-only .adm-glass__caption {
+  color: rgba(235, 235, 245, 0.45);
 }
 
 .adm-glass__cards {
   display: flex;
   flex-direction: column;
   gap: var(--glass-space-2);
+}
+
+.adm-glass__btn--progress,
+.adm-glass__btn--progress-done,
+.adm-glass__btn--progress-error {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: none;
+  background-color: var(--glass-btn-disabled-bg);
+  color: #fff;
+}
+
+.adm-glass__btn--progress::before,
+.adm-glass__btn--progress-done::before,
+.adm-glass__btn--progress-error::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: unset;
+  bottom: 0;
+  left: 0;
+  width: var(--adm-glass-progress, 0%);
+  z-index: -1;
+  transition: width 220ms var(--glass-ease);
+}
+
+.adm-glass__btn--progress::before,
+.adm-glass__btn--progress-done::before {
+  background-image: var(--glass-gradient);
+  background-size: 160% 100%;
+}
+
+.adm-glass__btn--progress-error::before {
+  background: linear-gradient(90deg, #ff8a3d 0%, #ff3b30 100%);
+}
+
+.adm-glass__btn--progress::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: unset;
+  bottom: -40%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  transform: translateX(-120%);
+  animation: adm-glass-gleam 2.4s var(--glass-ease) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-glass__btn--progress::after {
+    animation: none !important;
+  }
 }
 
 .adm-glass__values {
