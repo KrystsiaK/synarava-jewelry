@@ -50,6 +50,14 @@ export default defineConfig({
       use: { ...devices["iPhone 13"] },
       testMatch: /e2e\/smoke\.spec\.ts$/,
     },
+    {
+      name: "mobile-pdp-conversion",
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+      },
+      testMatch: /e2e\/mobile-pdp-conversion\.spec\.ts$/,
+    },
   ],
   webServer: {
     // CI: production server after an explicit `pnpm build` step (see ci.yml).

@@ -17,7 +17,12 @@ import { discountPercent } from "@/lib/shopify/money";
 type ProductPurchasePanelProps = {
   product: ProductSummary;
   compact?: boolean;
+  /** Tighter hero panel below gallery on <lg without changing desktop chrome. */
+  mobileBelowGallery?: boolean;
 };
+
+const MOBILE_PANEL_LAYOUT_CLASS =
+  "max-lg:space-y-4 max-lg:border-0 max-lg:py-2 max-lg:[&_.mb-4]:mb-3 max-lg:[&_.space-y-5]:space-y-4";
 
 function OptionButtons({
   product,
@@ -204,10 +209,12 @@ function KitSummaryLine({
 function StandalonePurchase({
   product,
   compact,
+  mobileBelowGallery,
   showPairings,
 }: {
   product: ProductSummary;
   compact: boolean;
+  mobileBelowGallery: boolean;
   showPairings: boolean;
 }) {
   const { t } = useTranslations();
@@ -227,10 +234,17 @@ function StandalonePurchase({
       ? t("product.restockNotice").trim()
       : "";
 
+  const layoutClass =
+    compact
+      ? "space-y-4"
+      : mobileBelowGallery
+        ? `border-y border-foreground/14 py-5 md:py-6 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "border-y border-foreground/14 py-5 md:py-6";
+
   return (
     <div
       data-component="ProductPurchasePanel"
-      className={compact ? "space-y-4" : "border-y border-foreground/14 py-5 md:py-6"}
+      className={layoutClass}
     >
       <div className={compact ? "mb-3 space-y-3" : "mb-4 space-y-3"}>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -269,10 +283,12 @@ function KitPurchase({
   product,
   partnerProduct,
   compact,
+  mobileBelowGallery,
 }: {
   product: ProductSummary;
   partnerProduct: ProductSummary;
   compact: boolean;
+  mobileBelowGallery: boolean;
 }) {
   const { t, locale } = useTranslations();
   const primary = useProductVariantSelection(product);
@@ -301,11 +317,18 @@ function KitPurchase({
       ? t("product.restockNotice").trim()
       : "";
 
+  const layoutClass =
+    compact
+      ? "space-y-3"
+      : mobileBelowGallery
+        ? `border-y border-foreground/14 py-2 md:py-2.5 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "border-y border-foreground/14 py-2 md:py-2.5";
+
   return (
     <div
       data-component="ProductPurchasePanel"
       data-pairing="kit"
-      className={compact ? "space-y-3" : "border-y border-foreground/14 py-2 md:py-2.5"}
+      className={layoutClass}
     >
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -403,7 +426,11 @@ function KitPurchase({
 }
 
 /** Hero + compact panels share partner selection via ProductPairingSelectionProvider. */
-export function ProductPurchasePanel({ product, compact = false }: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({
+  product,
+  compact = false,
+  mobileBelowGallery = false,
+}: ProductPurchasePanelProps) {
   const pairing = useOptionalProductPairingSelection();
   const showPairings = (pairing?.partners.length ?? 0) > 0;
 
@@ -413,6 +440,7 @@ export function ProductPurchasePanel({ product, compact = false }: ProductPurcha
         product={product}
         partnerProduct={pairing.selectedPartner.product}
         compact={compact}
+        mobileBelowGallery={mobileBelowGallery}
       />
     );
   }
@@ -420,6 +448,7 @@ export function ProductPurchasePanel({ product, compact = false }: ProductPurcha
     <StandalonePurchase
       product={product}
       compact={compact}
+      mobileBelowGallery={mobileBelowGallery}
       showPairings={showPairings}
     />
   );
