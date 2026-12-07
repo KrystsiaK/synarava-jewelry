@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
 import { CookiePreferencesForm } from "@/components/privacy/cookie-preferences-form";
@@ -14,6 +14,7 @@ import {
   createPrivacyConsent,
   parsePrivacyConsent,
   PRIVACY_CONSENT_CHANGED_EVENT,
+  readClientPrivacyConsent,
   type PrivacyConsent,
   type PrivacyConsentChoices,
 } from "@/lib/privacy/consent";
@@ -26,6 +27,11 @@ import {
   persistPrivacyConsent,
   writeConsentCookie,
 } from "@/lib/privacy/consent-persistence";
+
+function subscribePrivacyConsent(listener: () => void) {
+  window.addEventListener(PRIVACY_CONSENT_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(PRIVACY_CONSENT_CHANGED_EVENT, listener);
+}
 
 type ShopifyPrivacyConfig = {
   storefrontAccessToken: string;
@@ -172,9 +178,15 @@ export function PrivacyConsentManager({
 }) {
   const { t, locale } = useTranslations();
   const [consent, setConsent] = useState<PrivacyConsent | null>(() => parsePrivacyConsent(initialConsent));
+  const persistedConsent = useSyncExternalStore(
+    subscribePrivacyConsent,
+    readClientPrivacyConsent,
+    () => parsePrivacyConsent(initialConsent),
+  );
   const [draft, setDraft] = useState<PrivacyConsentChoices>(() => consent ?? DEFAULT_PRIVACY_CHOICES);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const previousConsent = useRef(consent);
+  const showConsentBanner = !persistedConsent && !preferencesOpen;
 
   const syncShopify = useCallback((next: PrivacyConsent) => {
     const api = window.Shopify?.customerPrivacy;
@@ -235,6 +247,9 @@ export function PrivacyConsentManager({
         const shopifyConsent = consentFromShopify(customerPrivacy.currentVisitorConsent());
         if (!consent && shopifyConsent) {
           writeConsentCookie(shopifyConsent);
+          window.dispatchEvent(
+            new CustomEvent(PRIVACY_CONSENT_CHANGED_EVENT, { detail: shopifyConsent }),
+          );
           previousConsent.current = shopifyConsent;
           setConsent(shopifyConsent);
           setDraft(shopifyConsent);
@@ -260,7 +275,7 @@ export function PrivacyConsentManager({
 
       <ConsentDestinations consent={consent} gtmId={gtmId} metaPixelId={metaPixelId} claritySiteId={claritySiteId} nonce={nonce} />
 
-      {!consent && !preferencesOpen ? (
+      {showConsentBanner ? (
         <section
           aria-labelledby="privacy-consent-title"
           className="fixed inset-x-2 bottom-2 z-[70] max-h-[35dvh] overflow-y-scroll border border-foreground/20 bg-background/96 p-3 shadow-2xl backdrop-blur-xl sm:bottom-6 sm:left-6 sm:right-6 sm:max-h-none sm:max-w-xl sm:overflow-visible sm:p-7"
