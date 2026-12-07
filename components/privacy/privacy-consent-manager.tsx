@@ -259,21 +259,29 @@ export function PrivacyConsentManager({
       {!consent && !preferencesOpen ? (
         <section
           aria-labelledby="privacy-consent-title"
-          className="fixed inset-x-3 bottom-3 z-[70] border border-foreground/20 bg-background/96 p-5 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-xl sm:p-7"
+          className="fixed inset-x-2 bottom-2 z-[70] max-h-[35dvh] overflow-y-scroll border border-foreground/20 bg-background/96 p-3 shadow-2xl backdrop-blur-xl sm:bottom-6 sm:left-6 sm:right-6 sm:max-h-none sm:max-w-xl sm:overflow-visible sm:p-7"
           data-slot="privacy-consent-banner"
         >
-          <p className="label-mono text-accent">{t("privacyConsent.eyebrow")}</p>
-          <h2 id="privacy-consent-title" className="mt-3 font-serif text-2xl leading-tight">
+          <p className="label-mono text-[0.62rem] text-accent sm:text-xs">{t("privacyConsent.eyebrow")}</p>
+          <h2
+            id="privacy-consent-title"
+            className="mt-1 font-serif text-lg leading-snug sm:mt-3 sm:text-2xl sm:leading-tight"
+          >
             {t("privacyConsent.title")}
           </h2>
-          <p className="mt-3 text-sm leading-6 text-foreground/70">
-            {t("privacyConsent.description")} {" "}
+          <p className="mt-1.5 text-xs leading-5 text-foreground/70 sm:mt-3 sm:text-sm sm:leading-6">
+            {t("privacyConsent.description")}{" "}
             <Link href={`${localePath(locale, "/privacy")}#cookies`} className="underline underline-offset-4 hover:text-foreground">
               {t("privacyConsent.policyLink")}
             </Link>
           </p>
-          <div className="mt-5 grid gap-2 sm:grid-cols-3">
-            <ArtifactButton size="sm" variant="secondary" onClick={() => save({ preferences: true, analytics: true, marketing: true })}>
+          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:mt-5 sm:grid-cols-3 sm:gap-2">
+            <ArtifactButton
+              size="sm"
+              variant="secondary"
+              className="col-span-2 sm:col-span-1"
+              onClick={() => save({ preferences: true, analytics: true, marketing: true })}
+            >
               {t("privacyConsent.acceptAll")}
             </ArtifactButton>
             <ArtifactButton size="sm" variant="secondary" onClick={() => save(DEFAULT_PRIVACY_CHOICES)}>

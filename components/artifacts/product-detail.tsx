@@ -111,18 +111,18 @@ function ProductHero({
       data-component="ProductHero"
       data-pairing={hasPairs ? "true" : undefined}
       className={`bg-background text-foreground ${
-        hasPairs ? "pt-[4.75rem] md:pt-[4.75rem]" : "pt-24 md:pt-28"
+        hasPairs ? "max-lg:pt-1 pt-[4.75rem]" : "max-lg:pt-1 pt-24 md:pt-28"
       }`}
     >
       <div
         className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
             ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
-            : "gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
+            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
         }`}
       >
         <motion.div
-          className="lg:order-2 lg:col-span-7 lg:col-start-6"
+          className="max-lg:order-1 lg:order-2 lg:col-span-7 lg:col-start-6"
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.75, ease }}
@@ -130,8 +130,23 @@ function ProductHero({
           <ProductPairingAwareGallery product={product} />
         </motion.div>
 
-        <motion.div className={`lg:order-1 lg:col-span-5 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}>
-          <div>
+        <motion.div
+          className={`flex max-lg:order-2 flex-col lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
+        >
+          <motion.div
+            className={
+              hasPairs
+                ? "order-1 max-lg:mt-0 lg:order-2 lg:mt-1.5 md:mt-2"
+                : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9"
+            }
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease, delay: 0.2 }}
+          >
+            <ProductPurchasePanel product={product} mobileBelowGallery />
+          </motion.div>
+
+          <div className="order-2 lg:order-1">
             <motion.nav
               aria-label="Breadcrumb"
               className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
@@ -166,7 +181,7 @@ function ProductHero({
               className={`text-balance leading-[0.93] tracking-[-0.035em] ${
                 hasPairs
                   ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
-                  : "max-w-[12ch] text-[clamp(2.65rem,5.5vw,5.5rem)]"
+                  : "max-w-[12ch] text-[clamp(1.85rem,7vw,2.35rem)] max-lg:leading-[0.95] lg:text-[clamp(2.65rem,5.5vw,5.5rem)]"
               }`}
             />
 
@@ -213,13 +228,9 @@ function ProductHero({
             </motion.div>
           </div>
 
-          <motion.div className={hasPairs ? "mt-1.5 md:mt-2" : "mt-7 md:mt-9"}>
-            <ProductPurchasePanel product={product} />
-          </motion.div>
-
           {!hasPairs ? (
             <motion.div
-              className="mt-8"
+              className="order-3 lg:order-3 mt-8"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease, delay: 0.55 }}
@@ -231,7 +242,7 @@ function ProductHero({
 
         {hasPairs ? (
           <motion.div
-            className="lg:col-span-12 lg:order-3"
+            className="order-4 lg:col-span-12 lg:order-3"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.4 }}
@@ -1175,7 +1186,7 @@ export function ProductDetail({
 
   const body = (
     <main data-component="ProductDetail"
-      className="product-detail-experience artifact-shell min-h-screen overflow-x-clip bg-background text-foreground"
+      className="product-detail-experience artifact-shell max-lg:min-h-0 min-h-screen overflow-x-clip bg-background text-foreground"
     >
       <ProductHero product={product} reviews={reviews ?? null} isSignedIn={isSignedIn} />
       <MaterialsSection product={product} />

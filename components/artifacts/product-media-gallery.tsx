@@ -130,7 +130,9 @@ function ProductMediaGalleryInner({
   return (
     <section data-component="ProductMediaGallery" aria-label={t("product.galleryLabel")} className="min-w-0">
       <div className="grid gap-3 md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-4">
-        <div className="order-2 flex snap-x gap-2 overflow-x-auto pb-1 md:order-1 md:grid md:max-h-[42rem] md:content-start md:overflow-y-auto md:pb-0">
+        <div
+          className="order-2 flex snap-x gap-2 overflow-x-auto pb-1 md:order-1 md:grid md:max-h-[42rem] md:content-start md:overflow-y-auto md:pb-0" // pragma: allowlist secret
+        >
           {media.map((item, index) => {
             const companion = "companionSrc" in item ? item.companionSrc : undefined;
             return (
@@ -140,7 +142,7 @@ function ProductMediaGalleryInner({
               aria-label={t("product.showImage", { current: index + 1, total: count })}
               aria-pressed={index === activeIndex}
               onClick={() => select(index)}
-              className="relative aspect-square w-[4.5rem] shrink-0 snap-start overflow-hidden border border-foreground/16 bg-surface transition-[border-color,opacity] duration-200 hover:border-foreground/55 aria-pressed:border-couture-red aria-pressed:opacity-100 md:w-full"
+              className="relative aspect-square size-14 shrink-0 snap-start overflow-hidden border border-foreground/16 bg-surface transition-[border-color,opacity] duration-200 hover:border-foreground/55 aria-pressed:border-couture-red aria-pressed:opacity-100 md:h-[4.5rem] md:w-full"
             >
               {companion ? (
                 <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
@@ -175,7 +177,7 @@ function ProductMediaGalleryInner({
           type="button"
           aria-label={t("product.enlargeImage", { current: activeIndex + 1, total: count })}
           onClick={() => setLightboxOpen(true)}
-          className="group relative order-1 h-[clamp(20rem,50svh,32rem)] overflow-hidden bg-surface md:order-2 md:h-[min(70svh,42rem)]"
+          className="group relative order-1 max-lg:h-[min(45svh,24rem)] overflow-hidden bg-surface md:order-2 md:h-[min(70svh,42rem)]"
         >
           {activeCompanion ? (
             <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
