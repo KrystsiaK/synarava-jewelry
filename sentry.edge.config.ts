@@ -10,7 +10,9 @@ Sentry.init({
 
   // Only report from real deployments; dev/sandbox runs (e.g. agent containers
   // without DATABASE_URL) must not pollute the project.
-  enabled: process.env.NODE_ENV === "production",
+  enabled:
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PUBLIC_SENTRY_DISABLED !== "1",
   environment: process.env.NODE_ENV,
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.

@@ -236,23 +236,33 @@ function StandalonePurchase({
 
   const layoutClass =
     compact
-      ? "space-y-4"
+      ? "flex flex-col space-y-4"
       : mobileBelowGallery
-        ? `border-y border-foreground/14 py-5 md:py-6 ${MOBILE_PANEL_LAYOUT_CLASS}`
-        : "border-y border-foreground/14 py-5 md:py-6";
+        ? `flex flex-col border-y border-foreground/14 py-5 md:py-6 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "flex flex-col border-y border-foreground/14 py-5 md:py-6";
+
+  const priceClass = showPairings
+    ? "mb-4 lg:mb-3 space-y-3"
+    : compact
+      ? "mb-3 space-y-3"
+      : "mb-4 space-y-3";
 
   return (
     <div
       data-component="ProductPurchasePanel"
       className={layoutClass}
     >
-      <div className={compact ? "mb-3 space-y-3" : "mb-4 space-y-3"}>
+      <div className={priceClass}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <PriceBlock product={product} selectedVariant={selectedVariant ?? null} />
           <StockStatusRow signal={signal} restockNotice={restockNotice} />
         </div>
-        {showPairings ? <ProductPairingCarousel /> : null}
       </div>
+      {showPairings ? (
+        <div className="mb-4 max-lg:order-last max-lg:mb-0 max-lg:mt-4">
+          <ProductPairingCarousel />
+        </div>
+      ) : null}
 
       <div className={compact ? "space-y-4" : "space-y-5"}>
         <OptionButtons
@@ -319,10 +329,10 @@ function KitPurchase({
 
   const layoutClass =
     compact
-      ? "space-y-3"
+      ? "flex flex-col space-y-3"
       : mobileBelowGallery
-        ? `border-y border-foreground/14 py-2 md:py-2.5 ${MOBILE_PANEL_LAYOUT_CLASS}`
-        : "border-y border-foreground/14 py-2 md:py-2.5";
+        ? `flex flex-col border-y border-foreground/14 py-2 md:py-2.5 ${MOBILE_PANEL_LAYOUT_CLASS}`
+        : "flex flex-col border-y border-foreground/14 py-2 md:py-2.5";
 
   return (
     <div
@@ -330,7 +340,7 @@ function KitPurchase({
       data-pairing="kit"
       className={layoutClass}
     >
-      <div className="space-y-1.5">
+      <div className="mb-4 lg:mb-3 space-y-1.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <PriceBlock
             product={product}
@@ -339,6 +349,8 @@ function KitPurchase({
           />
           <StockStatusRow signal={primarySignal} restockNotice={primaryRestock} />
         </div>
+      </div>
+      <div className="mb-4 max-lg:order-last max-lg:mb-0 max-lg:mt-4">
         <ProductPairingCarousel />
       </div>
 

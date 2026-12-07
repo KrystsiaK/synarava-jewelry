@@ -4,7 +4,9 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Only report from real deployments; dev/sandbox runs must not pollute the project.
-  enabled: process.env.NODE_ENV === "production",
+  enabled:
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PUBLIC_SENTRY_DISABLED !== "1",
   environment: process.env.NODE_ENV,
 
   // ponytail: sample rate 0.1 in prod; raise to 1 only for debugging a specific issue

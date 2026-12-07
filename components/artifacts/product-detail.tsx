@@ -258,45 +258,57 @@ function ProductHero({
 function ProductDetailColumn({
   product,
   headingIdPrefix = "",
+  variant = "partner",
 }: {
   product: ProductSummary;
   headingIdPrefix?: string;
+  /** MAIN product omits image / link / ExpandableText (header already shows them). */
+  variant?: "main" | "partner";
 }) {
   const { locale } = useTranslations();
   const summary =
     product.shortDescription.trim() ||
     truncateText(plainTextFromRichText(product.description), 220);
+  const isMain = variant === "main";
 
   return (
     <article data-component="ProductDetailColumn" className="min-w-0 space-y-5">
-      <div className="flex items-start gap-4">
-        {product.image ? (
-          <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
-            <Image
-              src={product.image}
-              alt=""
-              fill
-              sizes="80px"
-              className="object-cover"
-            />
-          </span>
-        ) : null}
-        <div className="min-w-0">
-          <DisplayHeading
-            as="h3"
-            className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
-          >
-            <Link
-              href={localePath(locale, `/products/${product.slug}`)}
-              className="underline-offset-4 hover:text-couture-red hover:underline"
+      {isMain ? (
+        <DisplayHeading
+          as="h3"
+          text={formatDisplayTitle(product.title)}
+          className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
+        />
+      ) : (
+        <div className="flex items-start gap-4">
+          {product.image ? (
+            <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
+              <Image
+                src={product.image}
+                alt=""
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <DisplayHeading
+              as="h3"
+              className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
             >
-              {formatDisplayTitle(product.title)}
-            </Link>
-          </DisplayHeading>
+              <Link
+                href={localePath(locale, `/products/${product.slug}`)}
+                className="underline-offset-4 hover:text-couture-red hover:underline"
+              >
+                {formatDisplayTitle(product.title)}
+              </Link>
+            </DisplayHeading>
+          </div>
         </div>
-      </div>
+      )}
 
-      {summary || product.description ? (
+      {!isMain && (summary || product.description) ? (
         <ExpandableText
           summary={summary || plainTextFromRichText(product.description)}
           description={product.description || summary}
@@ -332,11 +344,12 @@ export function ProductPairingDetails({ product }: { product: ProductSummary }) 
       <div
         className={`mt-8 grid gap-10 ${partner ? "lg:grid-cols-2 lg:gap-12" : ""}`}
       >
-        <ProductDetailColumn product={product} />
+        <ProductDetailColumn product={product} variant="main" />
         {partner ? (
           <ProductDetailColumn
             product={partner}
             headingIdPrefix={`partner-${partner.slug}-`}
+            variant="partner"
           />
         ) : null}
       </div>

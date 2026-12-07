@@ -23,7 +23,8 @@ const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
 /** Storefront gallery reads `commerceMedia` from extras.media (see catalog.ts); paths must be allowlisted/local. */
 const E2E_GALLERY_IMAGE_PRIMARY = "/og-default.jpg";
-const E2E_GALLERY_IMAGE_SECOND = "/og-default.jpg?v=e2e-gallery-b";
+const E2E_GALLERY_IMAGE_SECOND = "/e2e/gallery-b.jpg";
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
 
 async function seedPrivacyConsent(page: import("@playwright/test").Page) {
   await page.context().addCookies([
@@ -216,6 +217,10 @@ async function assertHeroCtaInFold(page: import("@playwright/test").Page) {
 
   await mkdir(SCREENSHOT_DIR, { recursive: true });
   await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-pdp-pr-build.png`, fullPage: false });
+  await page.screenshot({
+    path: `${SCREENSHOT_DIR}/390x844-no-pair.png`,
+    fullPage: false,
+  });
 
   const diagnostics = await measureBlocksAboveCta(page);
   logFoldDiagnostics(FOLD_VIEWPORT.label, diagnostics);
@@ -227,6 +232,75 @@ async function assertHeroCtaInFold(page: import("@playwright/test").Page) {
   const ctaBox = await cta.boundingBox();
   expect(ctaBox).not.toBeNull();
   expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height + 1);
+}
+
+async function createPairedProductsFixture(runId: string) {
+  const base = await createTestProduct(runId, {
+    name: `E2E Pair Base ${runId}`,
+    status: "ACTIVE",
+    visibility: "PUBLIC",
+    publishedAt: new Date(),
+    imageUrl: E2E_GALLERY_IMAGE_PRIMARY,
+    priceCents: 5000,
+  });
+  const addon = await createTestProduct(runId, {
+    name: `E2E Pair Addon ${runId}`,
+    status: "ACTIVE",
+    visibility: "PUBLIC",
+    publishedAt: new Date(),
+    imageUrl: E2E_GALLERY_IMAGE_PRIMARY,
+    priceCents: 2500,
+  });
+
+  const baseVariant = await createTestProductVariant(base.id, {
+    sku: `${base.sku}-V`,
+    status: "ACTIVE",
+    stockOnHand: 5,
+    priceCents: 5000,
+  });
+  const addonVariant = await createTestProductVariant(addon.id, {
+    sku: `${addon.sku}-V`,
+    status: "ACTIVE",
+    stockOnHand: 5,
+    priceCents: 2500,
+  });
+
+  await db.productVariant.update({
+    where: { id: baseVariant.id },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-base-${runId}` },
+  });
+  await db.productVariant.update({
+    where: { id: addonVariant.id },
+    data: { shopifyVariantId: `gid://shopify/ProductVariant/e2e-addon-${runId}` },
+  });
+
+  await db.productPairing.create({
+    data: {
+      baseProductId: base.id,
+      addonProductId: addon.id,
+      sortOrder: 0,
+    },
+  });
+
+  return { base, addon };
+}
+
+async function heroCarouselAndCtaBoxes(page: import("@playwright/test").Page) {
+  const carousel = page.locator(
+    '[data-component="ProductHero"] [data-component="ProductPairingCarousel"]',
+  );
+  const cta = page
+    .locator(
+      '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button',
+    )
+    .first();
+  await expect(carousel).toBeVisible();
+  await expect(cta).toBeVisible();
+  const carouselBox = await carousel.boundingBox();
+  const ctaBox = await cta.boundingBox();
+  expect(carouselBox).not.toBeNull();
+  expect(ctaBox).not.toBeNull();
+  return { carouselBox: carouselBox!, ctaBox: ctaBox! };
 }
 
 test.describe("mobile PDP conversion", () => {
@@ -248,5 +322,41 @@ test.describe("mobile PDP conversion", () => {
     const bannerBox = await banner.boundingBox();
     expect(bannerBox).not.toBeNull();
     expect(bannerBox!.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height * 0.35 + 1);
+  });
+
+  test("paired product: carousel below ATC on mobile, above on desktop", async ({
+    page,
+    runId,
+  }) => {
+    const { base } = await createPairedProductsFixture(runId);
+    await seedPrivacyConsent(page);
+    await mkdir(SCREENSHOT_DIR, { recursive: true });
+
+    await page.setViewportSize(FOLD_VIEWPORT);
+    await page.goto(`/en/products/${base.slug}`);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+
+    const mobile = await heroCarouselAndCtaBoxes(page);
+    expect(mobile.ctaBox.y + mobile.ctaBox.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height + 1);
+    expect(mobile.carouselBox.y).toBeGreaterThanOrEqual(mobile.ctaBox.y + mobile.ctaBox.height - 1);
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/390x844-with-pair.png`,
+      fullPage: false,
+    });
+
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+
+    const desktop = await heroCarouselAndCtaBoxes(page);
+    expect(desktop.carouselBox.y + desktop.carouselBox.height).toBeLessThanOrEqual(
+      desktop.ctaBox.y + 1,
+    );
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/1280x800-with-pair.png`,
+      fullPage: false,
+    });
   });
 });

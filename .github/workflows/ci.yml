@@ -145,6 +145,7 @@ jobs:
     env:
       CI: true
       NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SENTRY_DISABLED: "1"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/synarava_ci
       APP_URL: http://localhost:3000
       # GitHub Packages (@synarava/wiring-engine, shell-kit). See deploy.md.
@@ -241,6 +242,7 @@ jobs:
     env:
       CI: true
       NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SENTRY_DISABLED: "1"
       # db-guard requires localhost/127.0.0.1; job containers reach services via
       # hostname only, so we TCP-forward 127.0.0.1:5432 → postgres:5432 below.
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/synarava_ci
