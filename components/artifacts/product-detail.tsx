@@ -258,19 +258,27 @@ function ProductHero({
 function ProductDetailColumn({
   product,
   headingIdPrefix = "",
+  variant = "partner",
+  showImage = true,
 }: {
   product: ProductSummary;
   headingIdPrefix?: string;
+  /** MAIN product omits link / ExpandableText (header already shows them). */
+  variant?: "main" | "partner";
+  /** MAIN shows its thumbnail only beside a selected partner, so both columns match. */
+  showImage?: boolean;
 }) {
   const { locale } = useTranslations();
   const summary =
     product.shortDescription.trim() ||
     truncateText(plainTextFromRichText(product.description), 220);
+  const isMain = variant === "main";
+  const title = formatDisplayTitle(product.title);
 
   return (
     <article data-component="ProductDetailColumn" className="min-w-0 space-y-5">
       <div className="flex items-start gap-4">
-        {product.image ? (
+        {showImage && product.image ? (
           <span className="relative size-16 shrink-0 overflow-hidden bg-surface sm:size-20">
             <Image
               src={product.image}
@@ -286,17 +294,21 @@ function ProductDetailColumn({
             as="h3"
             className="text-[clamp(1.35rem,2.5vw,1.85rem)] leading-none text-foreground"
           >
-            <Link
-              href={localePath(locale, `/products/${product.slug}`)}
-              className="underline-offset-4 hover:text-couture-red hover:underline"
-            >
-              {formatDisplayTitle(product.title)}
-            </Link>
+            {isMain ? (
+              title
+            ) : (
+              <Link
+                href={localePath(locale, `/products/${product.slug}`)}
+                className="underline-offset-4 hover:text-couture-red hover:underline"
+              >
+                {title}
+              </Link>
+            )}
           </DisplayHeading>
         </div>
       </div>
 
-      {summary || product.description ? (
+      {!isMain && (summary || product.description) ? (
         <ExpandableText
           summary={summary || plainTextFromRichText(product.description)}
           description={product.description || summary}
@@ -332,11 +344,12 @@ export function ProductPairingDetails({ product }: { product: ProductSummary }) 
       <div
         className={`mt-8 grid gap-10 ${partner ? "lg:grid-cols-2 lg:gap-12" : ""}`}
       >
-        <ProductDetailColumn product={product} />
+        <ProductDetailColumn product={product} variant="main" showImage={Boolean(partner)} />
         {partner ? (
           <ProductDetailColumn
             product={partner}
             headingIdPrefix={`partner-${partner.slug}-`}
+            variant="partner"
           />
         ) : null}
       </div>
