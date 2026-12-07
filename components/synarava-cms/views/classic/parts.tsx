@@ -14,6 +14,7 @@ import { AdminCheckboxControl } from "@/components/admin/shared/admin-checkbox-f
 import {
   describeConflictConfirmChange,
   formatConfirmDirectionSummary,
+  formatConflictEntityHeader,
   groupConfirmEntriesByEntityId,
   resolveConflictEntitySummary,
   summarizeConfirmDirections,
@@ -42,8 +43,8 @@ import type {
   ConflictNoteProps,
   ConflictValueRowProps,
 } from "@/components/synarava-cms/conflict-resolver-view";
-import { formatConflictEntityHeader } from "@/components/synarava-cms/conflict-resolver-confirm";
 import { AnimatedModal } from "@/components/ui/animated-modal";
+
 
 export function ClassicNote({ children, tone = "muted" }: ConflictNoteProps) {
   return (
@@ -426,7 +427,7 @@ export function ClassicConfirmDialog({
       portalClassName="admin-modal-root"
       zIndexClassName="z-[400]"
       backdropZIndexClassName="z-[390]"
-      className="adm-panel pointer-events-auto grid max-h-[min(90vh,64rem)] w-full max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0" // pragma: allowlist secret
+      className={`adm-panel grid max-h-[min(90vh,64rem)] w-full max-w-6xl grid-rows-[min-content_minmax(0,1fr)_min-content] overflow-hidden p-0`}
     >
       <header className="flex items-start justify-between gap-3 border-b border-[var(--adm-border)] p-5">
         <div>
@@ -448,7 +449,7 @@ export function ClassicConfirmDialog({
           <X className="size-4" aria-hidden="true" />
         </AdminButton>
       </header>
-      <div className="adm-conflict-confirm min-h-0 space-y-6 overflow-y-auto p-5"> // pragma: allowlist secret
+      <div className="adm-conflict-confirm min-h-0 space-y-6 overflow-y-scroll p-5">
         {entryGroups.map(({ entityId, entries }) => {
           const summary = resolveConflictEntitySummary({
             id: entityId,
@@ -560,7 +561,7 @@ export function ClassicDialog({
       portalClassName="admin-modal-root"
       zIndexClassName="z-[200]"
       backdropZIndexClassName="z-[190]"
-      className="adm-panel pointer-events-auto grid max-h-[min(88vh,60rem)] w-full max-w-5xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0" // pragma: allowlist secret
+      className={`adm-panel grid max-h-[min(88vh,60rem)] w-full max-w-5xl grid-rows-[min-content_minmax(0,1fr)_min-content] overflow-hidden p-0`}
     >
       {children}
     </AnimatedModal>
