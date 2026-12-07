@@ -4,19 +4,26 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Guard: presentation under components/synarava-cms/views/** must stay
- * headless-clean — no app/, lib/shopify/, or server-action imports.
+ * headless-clean — no app/, lib/shopify/, or server-action imports
+ * (static `from` or dynamic `import()`).
  */
 
 const root = join(process.cwd());
 const viewsRoot = join(root, "components/synarava-cms/views");
 
 const FORBIDDEN_IMPORTS = [
+  // Static
   /from\s+["']@\/app\//,
   /from\s+["']@\/lib\/shopify\//,
   /from\s+["']\.\.\/.*app\//,
   /from\s+["']\.\.\/.*lib\/shopify\//,
   /["']use server["']/,
   /Action\s*}\s*from\s+["']@\/app\//,
+  // Dynamic import()
+  /import\s*\(\s*["']@\/app\//,
+  /import\s*\(\s*["']@\/lib\/shopify\//,
+  /import\s*\(\s*["']\.\.?\/[^"']*app\//,
+  /import\s*\(\s*["']\.\.?\/[^"']*lib\/shopify\//,
 ];
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -52,5 +59,18 @@ describe("synarava-cms views isolation guard", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("flags dynamic import() of app/ or lib/shopify/ the same as static from", () => {
+    const probes = [
+      'await import("@/app/admin/actions/languages");',
+      'void import("@/lib/shopify/catalog-conflict");',
+      'const m = await import("../app/admin/actions/languages");',
+      'import("../lib/shopify/product-sync");',
+    ];
+    for (const probe of probes) {
+      const hit = FORBIDDEN_IMPORTS.some((pattern) => pattern.test(probe));
+      expect(hit, probe).toBe(true);
+    }
   });
 });
