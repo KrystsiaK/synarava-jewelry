@@ -131,9 +131,9 @@ function ProductHero({
         </motion.div>
 
         <motion.div
-          className={`max-lg:contents lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
+          className={`flex flex-col lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
         >
-          <div className="max-lg:order-3">
+          <div className="order-2 lg:order-1">
             <motion.nav
               aria-label="Breadcrumb"
               className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
@@ -218,8 +218,8 @@ function ProductHero({
           <motion.div
             className={
               hasPairs
-                ? "max-lg:order-2 max-lg:mt-0 lg:mt-1.5 md:mt-2"
-                : "max-lg:order-2 max-lg:-mt-1 mt-7 md:mt-9"
+                ? "order-1 max-lg:mt-0 lg:order-2 lg:mt-1.5 md:mt-2"
+                : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9"
             }
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -230,7 +230,7 @@ function ProductHero({
 
           {!hasPairs ? (
             <motion.div
-              className="max-lg:order-4 mt-8"
+              className="order-3 lg:order-3 mt-8"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease, delay: 0.55 }}
@@ -242,7 +242,7 @@ function ProductHero({
 
         {hasPairs ? (
           <motion.div
-            className="max-lg:order-4 lg:col-span-12 lg:order-3"
+            className="order-4 lg:col-span-12 lg:order-3"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.4 }}
