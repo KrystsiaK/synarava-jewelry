@@ -4,9 +4,7 @@ import {
   createContext,
   use,
   useCallback,
-  useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -35,22 +33,7 @@ export function ProductPairingSelectionProvider({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const urlWithParam = searchParams.get("with");
-  const [withParam, setWithParam] = useState<string | null>(urlWithParam);
-
-  // Keep client state aligned with server navigation and back/forward.
-  useEffect(() => {
-    setWithParam(urlWithParam);
-  }, [urlWithParam]);
-
-  useEffect(() => {
-    function syncFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      setWithParam(params.get("with"));
-    }
-    window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
-  }, []);
+  const withParam = searchParams.get("with");
 
   const partnerBySlug = useMemo(() => {
     const map = new Map<string, ProductPairingPartner>();
@@ -61,7 +44,6 @@ export function ProductPairingSelectionProvider({
     return map;
   }, [partners]);
 
-  // URL is the single source of truth — no mirrored state / sync effect.
   const selectedSlug = useMemo(() => {
     if (!withParam) return null;
     const partner = partnerBySlug.get(withParam);
@@ -74,18 +56,16 @@ export function ProductPairingSelectionProvider({
         slug && partnerBySlug.get(slug)?.available
           ? partnerBySlug.get(slug)!.product.slug
           : null;
-      // Retap clears.
       const resolved = selectedSlug === next ? null : next;
 
-      setWithParam(resolved);
-      const params = new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(searchParams.toString());
       if (resolved) params.set("with", resolved);
       else params.delete("with");
       const query = params.toString();
       const href = query ? `${pathname}?${query}` : pathname;
       window.history.replaceState(window.history.state, "", href);
     },
-    [partnerBySlug, pathname, selectedSlug],
+    [partnerBySlug, pathname, searchParams, selectedSlug],
   );
 
   const selectedPartner = selectedSlug

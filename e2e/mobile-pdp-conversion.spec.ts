@@ -54,15 +54,14 @@ test.describe("mobile PDP conversion", () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
-    const cta = page.locator('[data-slot="primary-purchase-cta"] button').first();
+    const cta = page.locator('[data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button').first();
     await expect(cta).toBeVisible();
     const box = await cta.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height + 1);
-    await expect(page.locator('[data-slot="mobile-purchase-sticky"]')).toHaveCount(0);
   });
 
-  test("sticky CTA stays hidden while cookie banner is open", async ({ page, runId }) => {
+  test("cookie banner stays compact on mobile", async ({ page, runId }) => {
     const prefix = testDataPrefix(runId);
     const slug = `${prefix}-golden-braid-chain-bracelet-2`;
     const product = await createTestProduct(runId, {
@@ -87,9 +86,6 @@ test.describe("mobile PDP conversion", () => {
     await page.setViewportSize(MOBILE_VIEWPORT);
     await page.goto(`/pt/products/${slug}`);
     await expect(page.locator('[data-slot="privacy-consent-banner"]')).toBeVisible();
-
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.locator('[data-slot="mobile-purchase-sticky"]')).toHaveCount(0);
 
     const banner = page.locator('[data-slot="privacy-consent-banner"]');
     const bannerBox = await banner.boundingBox();

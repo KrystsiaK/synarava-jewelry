@@ -13,10 +13,7 @@ import {
 } from "motion/react";
 import Link from "next/link";
 
-import {
-  MobilePurchaseStickyBar,
-  ProductPurchasePanel,
-} from "@/components/commerce/product-purchase-panel";
+import { ProductPurchasePanel } from "@/components/commerce/product-purchase-panel";
 import { ProductPairingAwareGallery } from "@/components/commerce/product-pairing-gallery";
 import {
   ProductPairingSelectionProvider,
@@ -125,7 +122,7 @@ function ProductHero({
         }`}
       >
         <motion.div
-          className="order-1 lg:order-2 lg:col-span-7 lg:col-start-6"
+          className="max-lg:order-1 lg:order-2 lg:col-span-7 lg:col-start-6"
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.75, ease }}
@@ -134,9 +131,9 @@ function ProductHero({
         </motion.div>
 
         <motion.div
-          className={`order-3 lg:order-1 lg:col-span-5 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
+          className={`max-lg:contents lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
         >
-          <div>
+          <div className="max-lg:order-3">
             <motion.nav
               aria-label="Breadcrumb"
               className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
@@ -218,34 +215,34 @@ function ProductHero({
             </motion.div>
           </div>
 
-        </motion.div>
-
-        <motion.div
-          data-slot="primary-purchase-panel"
-          className={`order-2 lg:order-1 lg:col-span-5 lg:row-start-2 ${
-            hasPairs ? "max-lg:mt-0 lg:mt-1.5 md:mt-2" : "max-lg:-mt-1 lg:mt-7 md:mt-9"
-          }`}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease, delay: 0.2 }}
-        >
-          <ProductPurchasePanel product={product} mobileBelowGallery />
-        </motion.div>
-
-        {!hasPairs ? (
           <motion.div
-            className="order-4 lg:order-1 lg:col-span-5 lg:row-start-3"
-            initial={{ opacity: 0, y: 18 }}
+            className={
+              hasPairs
+                ? "max-lg:order-2 max-lg:mt-0 lg:mt-1.5 md:mt-2"
+                : "max-lg:order-2 max-lg:-mt-1 mt-7 md:mt-9"
+            }
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease, delay: 0.55 }}
+            transition={{ duration: 0.6, ease, delay: 0.2 }}
           >
-            <ProductSpecifications product={product} />
+            <ProductPurchasePanel product={product} mobileBelowGallery />
           </motion.div>
-        ) : null}
+
+          {!hasPairs ? (
+            <motion.div
+              className="max-lg:order-4 mt-8"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease, delay: 0.55 }}
+            >
+              <ProductSpecifications product={product} />
+            </motion.div>
+          ) : null}
+        </motion.div>
 
         {hasPairs ? (
           <motion.div
-            className="order-4 lg:col-span-12 lg:order-3"
+            className="max-lg:order-4 lg:col-span-12 lg:order-3"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.4 }}
@@ -254,7 +251,6 @@ function ProductHero({
           </motion.div>
         ) : null}
       </div>
-      <MobilePurchaseStickyBar />
     </header>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { AddToCartButton } from "@/components/commerce/add-to-cart-button";
@@ -263,10 +262,7 @@ function StandalonePurchase({
           chooseOption={chooseOption}
         />
 
-        <div
-          data-slot="primary-purchase-cta"
-          className="flex flex-wrap items-center gap-x-6 gap-y-3"
-        >
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <AddToCartButton
             productSlug={product.slug}
             merchandiseId={selectedVariant?.merchandiseId ?? undefined}
@@ -385,7 +381,6 @@ function KitPurchase({
         </p>
 
         <div
-          data-slot="primary-purchase-cta"
           data-kit-ctas="stacked"
           className="grid grid-cols-1 gap-1 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full [&_button]:!h-12 [&_button]:!min-h-12"
         >
@@ -456,102 +451,5 @@ export function ProductPurchasePanel({
       mobileBelowGallery={mobileBelowGallery}
       showPairings={showPairings}
     />
-  );
-}
-
-function triggerPrimaryPurchaseCta() {
-  const panel = document.querySelector('[data-slot="primary-purchase-panel"]');
-  const button = panel?.querySelector<HTMLButtonElement>(
-    '[data-slot="primary-purchase-cta"] button:not([disabled])',
-  );
-  button?.click();
-}
-
-/** Mirrors in-panel price + delegates to the single AddToCart control when off-screen. */
-export function MobilePurchaseStickyBar() {
-  const { t } = useTranslations();
-  const [visible, setVisible] = useState(false);
-  const [bannerOpen, setBannerOpen] = useState(false);
-  const [mirror, setMirror] = useState({ price: "", label: t("cart.addToCart"), disabled: true });
-
-  useEffect(() => {
-    function syncBanner() {
-      setBannerOpen(Boolean(document.querySelector('[data-slot="privacy-consent-banner"]')));
-    }
-    syncBanner();
-    const bannerObserver = new MutationObserver(syncBanner);
-    bannerObserver.observe(document.body, { childList: true, subtree: true });
-    return () => bannerObserver.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const target = document.querySelector('[data-slot="primary-purchase-cta"]');
-    if (!target) return;
-
-    const mobileQuery = window.matchMedia("(max-width: 1023px)");
-
-    function syncMirror() {
-      const panel = document.querySelector('[data-slot="primary-purchase-panel"]');
-      const priceNode = panel?.querySelector('[data-component="ProductPurchasePanel"] .font-serif');
-      const button = target.querySelector<HTMLButtonElement>("button");
-      setMirror({
-        price: priceNode?.textContent?.trim() ?? "",
-        label: button?.textContent?.trim() || t("cart.addToCart"),
-        disabled: button?.disabled ?? true,
-      });
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!mobileQuery.matches) {
-          setVisible(false);
-          return;
-        }
-        syncMirror();
-        setVisible(!entry.isIntersecting);
-      },
-      { threshold: 0, rootMargin: "0px 0px -4px 0px" },
-    );
-    observer.observe(target);
-
-    const onMqChange = () => {
-      if (!mobileQuery.matches) setVisible(false);
-    };
-    mobileQuery.addEventListener("change", onMqChange);
-
-    const mirrorObserver = new MutationObserver(syncMirror);
-    mirrorObserver.observe(target, { childList: true, subtree: true, attributes: true });
-
-    return () => {
-      observer.disconnect();
-      mirrorObserver.disconnect();
-      mobileQuery.removeEventListener("change", onMqChange);
-    };
-  }, [t]);
-
-  if (!visible || bannerOpen) return null;
-
-  return (
-    <div
-      data-slot="mobile-purchase-sticky"
-      className="fixed inset-x-0 bottom-0 z-[60] flex justify-center border-t border-foreground/14 bg-background/95 px-4 pb-3 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden"
-    >
-      <div className="flex w-full max-w-lg items-center gap-3">
-        {mirror.price ? (
-          <p className="min-w-0 flex-1 font-serif text-lg leading-none text-foreground">{mirror.price}</p>
-        ) : (
-          <span className="min-w-0 flex-1" />
-        )}
-        <ArtifactButton
-          type="button"
-          size="sm"
-          className="min-h-11 shrink-0 px-5"
-          disabled={mirror.disabled}
-          onClick={triggerPrimaryPurchaseCta}
-        >
-          {mirror.label}
-        </ArtifactButton>
-      </div>
-    </div>
   );
 }

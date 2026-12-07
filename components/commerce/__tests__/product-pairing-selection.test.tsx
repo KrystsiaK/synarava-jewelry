@@ -53,7 +53,7 @@ describe("ProductPairingSelectionProvider", () => {
     window.history.replaceState(null, "", "/en/products/base");
   });
 
-  it("updates ?with= via history.replaceState without router navigation", async () => {
+  it("sets ?with= via history.replaceState (URL remains single source of truth)", async () => {
     const user = userEvent.setup();
     render(
       <ProductPairingSelectionProvider product={base} partners={partners}>
