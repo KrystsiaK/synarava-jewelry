@@ -8199,3 +8199,6 @@ html[data-theme="dark"] {
     opacity: 0 !important;
   }
 }
+
+/* ConflictResolver glass view (.adm-glass) */
+@import "../components/synarava-cms/views/glass/adm-glass.css";

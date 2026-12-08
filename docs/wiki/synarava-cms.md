@@ -265,7 +265,7 @@ import { AdminPanel } from "@/components/synarava-cms";
 - Because the root cannot clip, painted fills that reach the floor (notably `.adm-section-tabs__well`) use `--adm-panel-inner-radius` (`outer − border`, 3px on locale frames) on their bottom corners so the fill tracks the gold border — never a square “broken” corner.
 - Soft refresh after save (`refreshPreservingScroll` in `lib/admin/preserve-scroll.ts`) must keep `.admin-content` scroll — do not call bare `router.refresh()` on stay-on-page saves. Navigation (`push` after create/delete) may reset scroll intentionally.
 - Sticky header `top: calc(stickyAbove - radius)` — header **occupies** the rounded top; it is not inset below the crescents.
-- Sticky headers automatically get `.adm-band` + `.adm-band--sticky-radius`: `padding-top = band-pad-y + radius` so optical vertical padding stays equal after the −radius lift.
+- Sticky headers always get `.adm-band` + `.adm-band--sticky-radius`: `padding-top = band-pad-y + radius` so optical vertical padding stays equal after the −radius lift.
 - Nested sticky bands (tabs, section title) subtract the same radius once from the stack; they use equal `.adm-band` padding (no sticky-radius) because they sit flush under the previous band.
 - Applied on the product locale workspace.
 - List / page editors use `AdminListWorkspace` (same `AdminPanel.Header sticky` +
@@ -340,7 +340,7 @@ import { AdminNavTree, buildAdminNavItems } from "@/components/synarava-cms";
 ```
 
 - **Expand in place:** Pages (DB titles), Shared (header/footer link editors + storefront copy groups, including the contact CTA, cookie copy, and the leave-a-review form), Cart & account (cart, checkout handoff, login), and Customer account (the signed-in `/profile` page, including the reviews table). Catalog stays a leaf.
-- **Router sync:** pathname + hash open the matching branch; deep links past “Show more” auto-reveal.
+- **Router sync:** pathname + hash open the matching branch; deep links past “Show more” expand-reveal.
 - **Signals:** left marker shows sync-conflict (amber); amber count badges on the section that owns the divergence (Catalog, Collections, Pages, Shared). Translations has no hub badge — languages + export/import only; the topbar shows the total from `lib/sync`. Muted child count when Pages is collapsed and has no conflicts.
 - **Meaning:** amber = unresolved Shopify field conflicts / divergences.
 - **Truncation:** long labels ellipsize; tooltip on long titles.
@@ -631,6 +631,49 @@ import { localePath } from "@/lib/i18n/routing";
 Example: Shopify product category — `ShopifyCategoryControl` inside the shell,
 `ShopifyCategoryAttributes` **outside** (`components/admin/products/shopify-category-field.tsx`).
 Never put tall follow-on panels inside the same `adm-field-unit` as the absolute error.
+
+## Views: контракт и как подключить новый вид
+
+`ConflictResolver` is **headless logic + a swappable view**.
+
+| Piece | Path | Role |
+|-------|------|------|
+| Shared types / pure helpers | `components/synarava-cms/conflict-resolver-shared.ts` | Adapter contract, fingerprints, direction helpers |
+| Headless hook | `components/synarava-cms/conflict-resolver-hook.ts` (`useConflictResolver`) | Selections, preview, confirm/apply, toasts, `guardFormBlocked`, Shopify-check busy, `enableLanguageInShopify` |
+| View contract | `components/synarava-cms/conflict-resolver-view.ts` | `ConflictResolverView` — named presentational pieces with explicit props |
+| Classic view | `components/synarava-cms/views/classic/` | Previous admin look 1:1 (kept for comparison / fallback) |
+| Glass view (default) | `components/synarava-cms/views/glass/` | Frosted glass + gradient sync windows (`.adm-glass`, `views/glass/adm-glass.css`, also `@import` from `globals.css`) |
+| Public shell | `components/synarava-cms/conflict-resolver.tsx` | `ConflictResolver` = hook + active view; re-exports public API |
+
+### Contract
+
+`ConflictResolverView` is a set of presentational components:
+
+`Root`, `Dialog`, `EntityHeader`, `FieldCard`, `ValueRow`, `Note`, `Footer`, `ConfirmDialog`, `ConfirmFooter`, `BusyOverlay`, `LocaleMark`.
+
+`Root` receives `{ model, actions }` from `useConflictResolver`. Pieces take **props only**.
+
+### Isolation (enforced)
+
+Files under `components/synarava-cms/views/**` must **not** import from:
+
+- `app/` (including server actions)
+- `lib/shopify/`
+- `"use server"` modules
+
+Guard: `components/synarava-cms/__tests__/views-isolation.guard.test.ts`. Domain types reach the view through the contract / shared module, not direct Shopify imports.
+
+### How to add a new view
+
+1. Create `components/synarava-cms/views/<name>/` implementing `ConflictResolverView` (`satisfies ConflictResolverView`).
+2. Keep structure, copy, and actions identical; change only presentation (colors, radius, motion, type).
+3. Point `ConflictResolver` at the new `Root` (swap the import in `conflict-resolver.tsx`).
+4. Do **not** change `ConflictResolverAdapter`, workspace wrappers, or public barrel exports unless the task says so.
+5. Add Storybook coverage for the new look; keep existing conflict-resolver tests green without expectation edits.
+
+Default view today: **glass** (wired in `conflict-resolver.tsx`). Classic remains under `views/classic/` implementing the same contract.
+
+Glass copy differs only where specified (no `[ CONFLICTS ]` / `[ PREVIEW — REQUIRED ]` tags; “needs a decision”; shorter apply/preview explanations). Structure, button labels for Take/Keep/Apply/Confirm, and write logic stay identical.
 
 ## Out of library (for now)
 
