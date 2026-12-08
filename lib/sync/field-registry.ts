@@ -297,6 +297,8 @@ export const PRODUCT_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
     key: "hideSymbolism", label: "Hide symbolism", scope: "synaravaOnly", section: "details",
     ownership: "synarava", valueType: "boolean", normalizerId: "passthrough",
     windowPaths: [], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    // Storefront: resolveProductSymbolism → empty symbolism section when true.
+    affectsSite: true,
   }),
   field({
     key: "note", label: "Note", scope: "synaravaOnly", section: "details",

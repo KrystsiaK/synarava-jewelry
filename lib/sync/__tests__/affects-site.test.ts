@@ -37,6 +37,11 @@ describe("affectsSite field contract", () => {
     expect(field?.affectsSite).toBe(true);
   });
 
+  it("hideSymbolism affects the site via resolveProductSymbolism", () => {
+    const field = PRODUCT_COMMERCE_FIELDS.find((entry) => entry.key === "hideSymbolism");
+    expect(field?.affectsSite).toBe(true);
+  });
+
   it("resolves conflict rows by contractKey / label / presence", () => {
     expect(affectsSiteForConflictField({
       origin: "COMMERCE",
