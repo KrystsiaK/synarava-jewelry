@@ -15,7 +15,7 @@ A restrained luxury system with two related expressions. The public storefront i
 - **Champagne Signal** (#D8B66A dark / #7B5B1C light) — Single accent for primary actions, focus, active nav, and published state.
 - **Garnet Risk** (#B94A48) — Destructive/error state only.
 
-The public storefront uses neutral porcelain (#F7F7F5) in light mode rather than cream or parchment. Cinematic image-led hero sections may remain dark in either preference when the photography requires it; navigation must automatically maintain readable contrast over those sections.
+The public storefront uses neutral porcelain (#F7F7F5) in light mode rather than cream or parchment. Cinematic image-led hero sections may remain dark in either preference when the photography requires it; navigation must always maintain readable contrast over those sections.
 
 ## 3. Typography Rules
 
@@ -52,6 +52,10 @@ The shop should read as an editorial progression before it becomes a utility sur
 - **Archive:** Visually separate discovery from the denser archive while keeping the porcelain canvas continuous. Merchandising collections are a filterable rail; exact Shopify taxonomy categories remain a distinct facet.
 - **Interaction:** Archive filters update results and the URL in place so the shopper keeps their reading position. Discovery calls to action may smoothly advance to the archive after setting the corresponding filter.
 
-## 8. Anti-Patterns (Banned)
+## 8. Admin sync conflict windows (glass exception)
 
-No neon terminal green, no AI-purple gradients, no pure black, no generic SaaS metric theatre, no low-contrast charcoal text on dark backgrounds, no decorative motion, no centered marketing hero patterns inside admin, no invented publishing metrics.
+Shopify ↔ Synarava conflict and preview dialogs may use the **glass** presentation under `.adm-glass` (`components/synarava-cms/views/glass/`, tokens in `views/glass/adm-glass.css`, pulled into `app/globals.css` via `@import`). That surface intentionally uses bright multi-stop gradients, frosted glass, and soft glow — do **not** “correct” it back to the calm champagne console. All other admin chrome stays on the restrained console rules above.
+
+## 9. Anti-Patterns (Banned)
+
+No neon terminal green, no AI-purple gradients (except the glass sync windows in §8), no pure black, no generic SaaS metric theatre, no low-contrast charcoal text on dark backgrounds, no decorative motion, no centered marketing hero patterns inside admin, no invented publishing metrics.

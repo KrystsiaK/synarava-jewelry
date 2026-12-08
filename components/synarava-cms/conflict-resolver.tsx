@@ -2,7 +2,7 @@
 
 /**
  * ONE conflict-resolution UI for products, collections, and any future entity.
- * Headless logic: `useConflictResolver`. Presentation: `views/classic` (swap for other views).
+ * Headless logic: `useConflictResolver`. Presentation: `views/glass` (classic remains available).
  * Rows grouped by item; each row = Shopify (left) | Synarava (right) clickable cells.
  * Footer selects only; Apply opens the existing preview/confirm before any write.
  */
@@ -31,8 +31,8 @@ import {
   ClassicFieldCard,
   ClassicLocaleMark,
   ClassicValueRow,
-  classicConflictResolverView,
 } from "@/components/synarava-cms/views/classic";
+import { glassConflictResolverView } from "@/components/synarava-cms/views/glass";
 
 export {
   CONFLICT_DIRECTIONS,
@@ -99,6 +99,6 @@ function ConflictResolverSession(
   props: ConflictResolverProps & { loadIds: string[] },
 ) {
   const { model, actions } = useConflictResolver(props);
-  const View = classicConflictResolverView.Root;
+  const View = glassConflictResolverView.Root;
   return <View model={model} actions={actions} />;
 }
