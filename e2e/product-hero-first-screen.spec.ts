@@ -289,12 +289,11 @@ async function assertCtaInFold(
     viewport: viewport.label,
     marginPx,
   });
-  // +1px matches mobile-pdp-conversion fold tolerance (subpixel / rounding).
   expect(
     overflow,
     `${meta.announcement}/${meta.product}/${viewport.label}: Add to cart bottom ${bottom}px exceeds viewport ${viewportHeight}px by ${overflow}px`,
-  ).toBeLessThanOrEqual(1);
-  expect(bottom).toBeLessThanOrEqual(viewportHeight + 1);
+  ).toBeLessThanOrEqual(0);
+  expect(bottom).toBeLessThanOrEqual(viewportHeight);
 }
 
 test.describe("ProductHero first screen", () => {
