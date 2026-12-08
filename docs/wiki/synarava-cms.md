@@ -632,6 +632,46 @@ Example: Shopify product category — `ShopifyCategoryControl` inside the shell,
 `ShopifyCategoryAttributes` **outside** (`components/admin/products/shopify-category-field.tsx`).
 Never put tall follow-on panels inside the same `adm-field-unit` as the absolute error.
 
+## Views: контракт и как подключить новый вид
+
+`ConflictResolver` is **headless logic + a swappable view**.
+
+| Piece | Path | Role |
+|-------|------|------|
+| Shared types / pure helpers | `components/synarava-cms/conflict-resolver-shared.ts` | Adapter contract, fingerprints, direction helpers |
+| Headless hook | `components/synarava-cms/conflict-resolver-hook.ts` (`useConflictResolver`) | Selections, preview, confirm/apply, toasts, `guardFormBlocked`, Shopify-check busy, `enableLanguageInShopify` |
+| View contract | `components/synarava-cms/conflict-resolver-view.ts` | `ConflictResolverView` — named presentational pieces with explicit props |
+| Classic view (default) | `components/synarava-cms/views/classic/` | Current admin look 1:1 |
+| Public shell | `components/synarava-cms/conflict-resolver.tsx` | `ConflictResolver` = hook + active view; re-exports public API |
+
+### Contract
+
+`ConflictResolverView` is a set of presentational components:
+
+`Root`, `Dialog`, `EntityHeader`, `FieldCard`, `ValueRow`, `Note`, `Footer`, `ConfirmDialog`, `ConfirmFooter`, `BusyOverlay`, `LocaleMark`.
+
+`Root` receives `{ model, actions }` from `useConflictResolver`. Pieces take **props only**.
+
+### Isolation (enforced)
+
+Files under `components/synarava-cms/views/**` must **not** import from:
+
+- `app/` (including server actions)
+- `lib/shopify/`
+- `"use server"` modules
+
+Guard: `components/synarava-cms/__tests__/views-isolation.guard.test.ts`. Domain types reach the view through the contract / shared module, not direct Shopify imports.
+
+### How to add a new view
+
+1. Create `components/synarava-cms/views/<name>/` implementing `ConflictResolverView` (`satisfies ConflictResolverView`).
+2. Keep structure, copy, and actions identical; change only presentation (colors, radius, motion, type).
+3. Point `ConflictResolver` at the new `Root` (swap the import in `conflict-resolver.tsx`).
+4. Do **not** change `ConflictResolverAdapter`, workspace wrappers, or public barrel exports unless the task says so.
+5. Add Storybook coverage for the new look; keep existing conflict-resolver tests green without expectation edits.
+
+Default view today: **classic**.
+
 ## Out of library (for now)
 
 - Still-image file pickers (`ImageFileField`) — site **video** uploads use `AdminVideoField`
