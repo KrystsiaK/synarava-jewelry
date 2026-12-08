@@ -69,7 +69,7 @@ const DETAILS_SHARED_PREFIXES = [
   "existingProcessMediaImage", "processMediaImageFile", "removeProcessMediaImage",
   "existingLookbookImage", "lookbookImageFile", "removeLookbookImage", "lookbookFeatured",
 ];
-const DETAILS_SHARED = ["seriesLabel"];
+const DETAILS_SHARED = ["seriesLabel", "hideSymbolism"];
 
 function localePrefixed(locale: string, key: string): string {
   if (locale === SOURCE_LOCALE) return key;
@@ -221,6 +221,12 @@ export function buildScopedProductFormData({
   if (section === "price") {
     const taxable = current.get("taxable");
     scoped.set("taxable", taxable === "1" || taxable === "on" ? "1" : "0");
+  }
+
+  // Same for Synarava Product page hide-symbolism toggle.
+  if (section === "details") {
+    const hideSymbolism = current.get("hideSymbolism");
+    scoped.set("hideSymbolism", hideSymbolism === "1" || hideSymbolism === "on" ? "1" : "0");
   }
 
   // Pull projections — never written from the editor FormData.

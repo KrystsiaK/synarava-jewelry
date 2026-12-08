@@ -110,19 +110,19 @@ function ProductHero({
     <header
       data-component="ProductHero"
       data-pairing={hasPairs ? "true" : undefined}
-      className={`bg-background text-foreground ${
-        hasPairs ? "max-lg:pt-1 pt-[4.75rem]" : "max-lg:pt-1 pt-24 md:pt-28"
+      className={`bg-background text-foreground max-lg:pt-1 lg:flex lg:min-h-[var(--first-screen-height)] lg:flex-col lg:pt-[calc(var(--artifact-nav-height)+1.5rem)] ${
+        hasPairs ? "pt-[4.75rem]" : "pt-24 md:pt-28"
       }`}
     >
       <div
-        className={`site-shell grid lg:grid-cols-12 lg:items-start lg:gap-x-10 xl:gap-x-16 ${
+        className={`site-shell grid lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
             ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
-            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pb-12"
+            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pb-5"
         }`}
       >
         <motion.div
-          className="max-lg:order-1 lg:order-2 lg:col-span-7 lg:col-start-6"
+          className="max-lg:order-1 lg:order-2 lg:col-span-7 lg:col-start-6 lg:min-h-0"
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.75, ease }}
@@ -131,106 +131,108 @@ function ProductHero({
         </motion.div>
 
         <motion.div
-          className={`flex max-lg:order-2 flex-col lg:col-span-5 lg:order-1 lg:row-start-1 ${hasPairs ? "lg:pt-0" : "lg:pt-2"}`}
+          className="flex max-lg:order-2 flex-col lg:col-span-5 lg:order-1 lg:row-start-1 lg:h-full lg:min-h-0"
         >
-          <motion.div
-            className={
-              hasPairs
-                ? "order-1 max-lg:mt-0 lg:order-2 lg:mt-1.5 md:mt-2"
-                : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9"
-            }
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease, delay: 0.2 }}
-          >
-            <ProductPurchasePanel product={product} mobileBelowGallery />
-          </motion.div>
-
-          <div className="order-2 lg:order-1">
-            <motion.nav
-              aria-label="Breadcrumb"
-              className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
-                hasPairs ? "mb-1 md:mb-1.5" : "mb-3 md:mb-4"
-              }`}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, ease }}
-            >
-              <ol className="flex min-w-0 flex-wrap items-center gap-2">
-                {breadcrumbs.map((item, index) => (
-                  <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
-                    {index > 0 ? <span className="text-foreground/20" aria-hidden="true">/</span> : null}
-                    {item.href ? (
-                      <Link href={localePath(locale, item.href)} className="transition-colors hover:text-couture-red">
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <span className="max-w-48 truncate text-foreground/60" aria-current="page">
-                        {item.label}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </motion.nav>
-
-            <DisplayHeading
-              reveal
-              text={product.title}
-              accentClassName="italic text-couture-red"
-              className={`text-balance leading-[0.93] tracking-[-0.035em] ${
-                hasPairs
-                  ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
-                  : "max-w-[12ch] text-[clamp(1.85rem,7vw,2.35rem)] max-lg:leading-[0.95] lg:text-[clamp(2.65rem,5.5vw,5.5rem)]"
-              }`}
-            />
-
-            {heroDescription ? (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease, delay: 0.55 }}
+          <div className="flex flex-col max-lg:contents lg:min-h-0 lg:flex-1 lg:justify-between">
+            <div className="order-2 lg:order-1">
+              <motion.nav
+                aria-label="Breadcrumb"
+                className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
+                  hasPairs ? "mb-1 md:mb-1.5" : "mb-3 md:mb-4"
+                }`}
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.7, ease }}
               >
-                <ExpandableText
-                  summary={heroDescription}
-                  description={product.description}
-                  className={
-                    hasPairs
-                      ? "mt-1 max-w-[60ch] md:mt-1.5"
-                      : undefined
-                  }
-                />
+                <ol className="flex min-w-0 flex-wrap items-center gap-2">
+                  {breadcrumbs.map((item, index) => (
+                    <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
+                      {index > 0 ? <span className="text-foreground/20" aria-hidden="true">/</span> : null}
+                      {item.href ? (
+                        <Link href={localePath(locale, item.href)} className="transition-colors hover:text-couture-red">
+                          {item.label}
+                        </Link>
+                      ) : (
+                        <span className="max-w-48 truncate text-foreground/60" aria-current="page">
+                          {item.label}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </motion.nav>
+
+              <DisplayHeading
+                reveal
+                text={product.title}
+                accentClassName="italic text-couture-red"
+                className={`text-balance tracking-[-0.035em] leading-[1] max-lg:leading-[0.95] ${
+                  hasPairs
+                    ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
+                    : "max-w-[12ch] text-[clamp(1.85rem,7vw,2.35rem)] lg:text-[clamp(2.4rem,min(5.5vw,8svh),5.5rem)] lg:[&_.type-reveal]:my-0 lg:[&_.type-reveal]:py-0"
+                }`}
+              />
+
+              {heroDescription ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, ease, delay: 0.55 }}
+                >
+                  <ExpandableText
+                    summary={heroDescription}
+                    description={product.description}
+                    className={
+                      hasPairs
+                        ? "mt-1 max-w-[60ch] md:mt-1.5"
+                        : undefined
+                    }
+                  />
+                </motion.div>
+              ) : null}
+
+              <motion.div
+                className={`flex flex-wrap items-center ${
+                  hasPairs
+                    ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
+                    : "mt-3 gap-4 md:mt-4"
+                }`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.7, ease, delay: 0.68 }}
+              >
+                {reviews?.average != null && reviews.count > 0 ? (
+                  <a
+                    href="#reviews"
+                    className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
+                  >
+                    <Star className="size-5 text-couture-red" weight="fill" aria-hidden="true" />
+                    <span className="font-semibold tabular-nums">{reviews.average.toFixed(1)}</span>
+                    <span>· {plural("reviews.count", reviews.count)}</span>
+                  </a>
+                ) : null}
+                <ShareButton title={product.title} compact={hasPairs} />
+                <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
               </motion.div>
-            ) : null}
+            </div>
 
             <motion.div
-              className={`flex flex-wrap items-center ${
+              className={
                 hasPairs
-                  ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
-                  : "mt-3 gap-4 md:mt-4"
-              }`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, ease, delay: 0.68 }}
+                  ? "order-1 max-lg:mt-0 lg:order-2 md:max-lg:mt-2"
+                  : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9 lg:mt-0"
+              }
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease, delay: 0.2 }}
             >
-              {reviews?.average != null && reviews.count > 0 ? (
-                <a
-                  href="#reviews"
-                  className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
-                >
-                  <Star className="size-5 text-couture-red" weight="fill" aria-hidden="true" />
-                  <span className="font-semibold tabular-nums">{reviews.average.toFixed(1)}</span>
-                  <span>· {plural("reviews.count", reviews.count)}</span>
-                </a>
-              ) : null}
-              <ShareButton title={product.title} compact={hasPairs} />
-              <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
+              <ProductPurchasePanel product={product} mobileBelowGallery />
             </motion.div>
           </div>
 
           {!hasPairs ? (
             <motion.div
-              className="order-3 lg:order-3 mt-8"
+              className="order-3 lg:order-3 mt-8 lg:mt-6"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease, delay: 0.55 }}

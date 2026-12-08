@@ -171,6 +171,7 @@ EN editors clickable on PT/RU in Chromium and overwrites every language.
 - Care guidance beside the purchase action uses the product's own care instructions when present; no generic care statement is fabricated.
 - Certificates are linked from the related compliance row.
 - Editorial modules follow the factual passport: material meaning, symbolism, craftsmanship, lookbook, care, and related products.
+- **Symbolism (product page):** all-or-nothing. If the product has all four fields (`symbolismLabel`, `symbolismTitle`, `symbolismBody`, `symbolismBody2`) filled, the section uses that set. Otherwise, if the main (non-default) collection has all four filled, the section uses the collection set. Otherwise the section is hidden. Fields are never mixed across product and collection. `Product.hideSymbolism` (Synarava-only, default `false`, not translated, not pushed to Shopify, no commerce conflicts — see `lib/sync/field-registry.ts`) suppresses the section for that product even when collection symbolism is complete. Resolution lives in `lib/content/resolve-product-symbolism.ts`.
 
 ## Search projection
 
