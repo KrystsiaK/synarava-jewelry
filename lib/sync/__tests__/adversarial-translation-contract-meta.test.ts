@@ -16,7 +16,7 @@ describe("translation leaf contract metadata (SYNC-ADV-001)", () => {
       contractKey: "collection.title",
       section: "essentials",
     });
-    expect(lookupTranslationContractMeta("symbolismBody", "PRODUCT")).toEqual({
+    expect(lookupTranslationContractMeta("symbolismBody", "COLLECTION")).toEqual({
       contractKey: "translation.symbolismBody",
       section: "essentials",
     });

@@ -146,7 +146,7 @@ const PRODUCT_EDITOR_TABS: ProductEditorTab[] = [
     shortLabel: "Story & craft",
     title: "Synarava product page",
     description:
-      "Synarava-only editorial: short blurb, material line, symbolism, materials story, process, and lookbook. Not pushed as Shopify description.",
+      "Synarava-only editorial: short blurb, material line, materials story, process, and lookbook. Not pushed as Shopify description.",
     icon: Gem,
     group: "synarava",
   },

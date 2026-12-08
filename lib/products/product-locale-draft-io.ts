@@ -146,10 +146,6 @@ function readCoreFromLocaleDraft(localeDraft: ProductLocaleDraft, field: Product
   if (field === "shortDescription") return localeDraft.shortDescription;
   if (field === "description") return localeDraft.description;
   if (field === "materialLine") return localeDraft.materialLine;
-  if (field === "symbolismLabel") return localeDraft.symbolismLabel;
-  if (field === "symbolismTitle") return localeDraft.symbolismTitle;
-  if (field === "symbolismBody") return localeDraft.symbolismBody;
-  if (field === "symbolismBody2") return localeDraft.symbolismBody2;
   if (field === "seoTitle") return localeDraft.seoTitle;
   return localeDraft.seoDescription;
 }
@@ -163,10 +159,6 @@ function writeCoreToLocaleDraft(
   if (field === "shortDescription") return { ...localeDraft, shortDescription: value };
   if (field === "description") return { ...localeDraft, description: value };
   if (field === "materialLine") return { ...localeDraft, materialLine: value };
-  if (field === "symbolismLabel") return { ...localeDraft, symbolismLabel: value };
-  if (field === "symbolismTitle") return { ...localeDraft, symbolismTitle: value };
-  if (field === "symbolismBody") return { ...localeDraft, symbolismBody: value };
-  if (field === "symbolismBody2") return { ...localeDraft, symbolismBody2: value };
   if (field === "seoTitle") return { ...localeDraft, seoTitle: value };
   return { ...localeDraft, seoDescription: value };
 }
@@ -176,10 +168,6 @@ function readCoreFromEnDraft(draft: ProductDraft, field: ProductCoreTranslatable
   if (field === "shortDescription") return draft.shortDescription;
   if (field === "description") return draft.description;
   if (field === "materialLine") return draft.materialLine;
-  if (field === "symbolismLabel") return draft.symbolismLabel;
-  if (field === "symbolismTitle") return draft.symbolismTitle;
-  if (field === "symbolismBody") return draft.symbolismBody;
-  if (field === "symbolismBody2") return draft.symbolismBody2;
   if (field === "seoTitle") return draft.seoTitle;
   return draft.seoDescription;
 }
@@ -193,10 +181,6 @@ function writeCoreToEnDraft(
   if (field === "shortDescription") return { ...draft, shortDescription: value };
   if (field === "description") return { ...draft, description: value };
   if (field === "materialLine") return { ...draft, materialLine: value };
-  if (field === "symbolismLabel") return { ...draft, symbolismLabel: value };
-  if (field === "symbolismTitle") return { ...draft, symbolismTitle: value };
-  if (field === "symbolismBody") return { ...draft, symbolismBody: value };
-  if (field === "symbolismBody2") return { ...draft, symbolismBody2: value };
   if (field === "seoTitle") return { ...draft, seoTitle: value };
   return { ...draft, seoDescription: value };
 }

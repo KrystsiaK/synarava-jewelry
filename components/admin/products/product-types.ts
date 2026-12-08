@@ -47,11 +47,6 @@ export type ProductDraft = {
   seoTitle: string;
   seoDescription: string;
   materialLine: string;
-  hideSymbolism: boolean;
-  symbolismLabel: string;
-  symbolismTitle: string;
-  symbolismBody: string;
-  symbolismBody2: string;
   shopifyCategoryId: string;
   shopifyCategoryName: string;
   collectionSlug: string;
@@ -87,10 +82,6 @@ export type ProductLocaleDraft = {
   shortDescription: string;
   description: string;
   materialLine: string;
-  symbolismLabel: string;
-  symbolismTitle: string;
-  symbolismBody: string;
-  symbolismBody2: string;
   seoTitle: string;
   seoDescription: string;
   details: ProductLocaleDetailsDraft;

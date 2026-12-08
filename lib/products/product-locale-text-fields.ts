@@ -33,10 +33,6 @@ export const PRODUCT_CORE_TRANSLATABLE_FIELDS = [
   "shortDescription",
   "description",
   "materialLine",
-  "symbolismLabel",
-  "symbolismTitle",
-  "symbolismBody",
-  "symbolismBody2",
   "seoTitle",
   "seoDescription",
 ] as const;
@@ -48,10 +44,6 @@ const CORE_LABELS: Record<ProductCoreTranslatableField, string> = {
   shortDescription: "Short description",
   description: "Description",
   materialLine: "Material line",
-  symbolismLabel: "Symbolism — eyebrow",
-  symbolismTitle: "Symbolism — title",
-  symbolismBody: "Symbolism — body",
-  symbolismBody2: "Symbolism — body (cont.)",
   seoTitle: "SEO title",
   seoDescription: "SEO description",
 };
@@ -59,8 +51,6 @@ const CORE_LABELS: Record<ProductCoreTranslatableField, string> = {
 const CORE_RICH = new Set<string>([
   "shortDescription",
   "description",
-  "symbolismBody",
-  "symbolismBody2",
   "seoDescription",
 ]);
 

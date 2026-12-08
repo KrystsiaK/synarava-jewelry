@@ -77,10 +77,6 @@ function productBaseAsTranslationRow(product: {
   shortDescription: string | null;
   description: string | null;
   materialLine: string | null;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -93,10 +89,6 @@ function productBaseAsTranslationRow(product: {
     shortDescription: product.shortDescription,
     description: product.description,
     materialLine: product.materialLine,
-    symbolismLabel: product.symbolismLabel,
-    symbolismTitle: product.symbolismTitle,
-    symbolismBody: product.symbolismBody,
-    symbolismBody2: product.symbolismBody2,
     details: product.details,
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
@@ -528,10 +520,6 @@ export async function importLanguageBundle(
         shortDescription?: string | null;
         description?: string | null;
         materialLine?: string | null;
-        symbolismLabel?: string | null;
-        symbolismTitle?: string | null;
-        symbolismBody?: string | null;
-        symbolismBody2?: string | null;
         details?: unknown;
         seoTitle?: string | null;
         seoDescription?: string | null;
@@ -557,10 +545,6 @@ export async function importLanguageBundle(
             shortDescription: row.shortDescription ?? null,
             description: row.description ?? null,
             materialLine: row.materialLine ?? null,
-            symbolismLabel: row.symbolismLabel ?? null,
-            symbolismTitle: row.symbolismTitle ?? null,
-            symbolismBody: row.symbolismBody ?? null,
-            symbolismBody2: row.symbolismBody2 ?? null,
             details: row.details as object | undefined,
             seoTitle: row.seoTitle ?? null,
             seoDescription: row.seoDescription ?? null,
@@ -577,10 +561,6 @@ export async function importLanguageBundle(
             shortDescription: row.shortDescription ?? null,
             description: row.description ?? null,
             materialLine: row.materialLine ?? null,
-            symbolismLabel: row.symbolismLabel ?? null,
-            symbolismTitle: row.symbolismTitle ?? null,
-            symbolismBody: row.symbolismBody ?? null,
-            symbolismBody2: row.symbolismBody2 ?? null,
             details: row.details as object | undefined,
             seoTitle: row.seoTitle ?? null,
             seoDescription: row.seoDescription ?? null,
@@ -597,10 +577,6 @@ export async function importLanguageBundle(
             shortDescription: row.shortDescription ?? null,
             description: row.description ?? null,
             materialLine: row.materialLine ?? null,
-            symbolismLabel: row.symbolismLabel ?? null,
-            symbolismTitle: row.symbolismTitle ?? null,
-            symbolismBody: row.symbolismBody ?? null,
-            symbolismBody2: row.symbolismBody2 ?? null,
             details: row.details as object | undefined,
             seoTitle: row.seoTitle ?? null,
             seoDescription: row.seoDescription ?? null,
