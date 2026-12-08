@@ -77,9 +77,14 @@
   --artifact-nav-height: 4.05rem;
   --announcement-marquee-font-size: 1rem; /* 16px mobile (15–17) */
   --announcement-marquee-height: calc(var(--announcement-marquee-font-size) * 2.75);
-  /* One first-screen budget for home hero + ProductHero (nav + optional marquee). */
+  /* Default first-screen budget = viewport − nav. Marquee subtracts only when mounted. */
+  --first-screen-height: calc(100svh - var(--artifact-nav-height));
+}
+
+/* When the layout marquee is present, shrink the shared first-screen budget. */
+#main-content:has(> .announcement-marquee) {
   --first-screen-height: calc(
-    100svh - var(--artifact-nav-height) - var(--announcement-marquee-height, 0px)
+    100svh - var(--artifact-nav-height) - var(--announcement-marquee-height)
   );
 }
 

@@ -44,9 +44,12 @@ describe("announcement marquee stacking guard", () => {
       "h-[calc(100svh-var(--artifact-nav-height))]",
     );
     expect(pageSource).not.toContain("--announcement-marquee-height");
-    // Layout marquee above home: shared --first-screen-height restores fold-fit.
-    expect(cssSource).toContain("--first-screen-height:");
-    expect(cssSource).toContain("#main-content:has(> .announcement-marquee) .home-hero");
+    // Shared --first-screen-height: nav-only by default; marquee subtracts via :has.
+    expect(cssSource).toContain("--first-screen-height: calc(100svh - var(--artifact-nav-height))");
+    expect(cssSource).toContain("#main-content:has(> .announcement-marquee)");
+    expect(cssSource).toMatch(
+      /#main-content:has\(>\s*\.announcement-marquee\)\s*\{[^}]*--first-screen-height:/s,
+    );
     expect(cssSource).toMatch(
       /#main-content:has\(>\s*\.announcement-marquee\)\s*\.home-hero\s*\{[^}]*height:\s*var\(--first-screen-height\)/s,
     );

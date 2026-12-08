@@ -93,7 +93,7 @@ These primitives should be used across all screens:
 - one product info panel
 - one semantic/story panel
 - one related pairing gallery
-- **First screen:** `--first-screen-height` in `app/globals.css` (`100svh − nav − optional marquee`). Home hero (when the layout marquee is present) and ProductHero on `lg+` share that token so Add to cart stays in the first viewport without a second fold budget.
+- **First screen:** `--first-screen-height` in `app/globals.css` defaults to `100svh − nav`; when `#main-content` has a layout marquee child it becomes `100svh − nav − marquee`. Home hero (marquee present) and ProductHero on `lg+` share that token so Add to cart stays in the first viewport without a second fold budget.
 
 ### Collection detail
 
