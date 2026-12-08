@@ -20,7 +20,6 @@ for Synarava-structured content with no native Shopify equivalent), or `—`
 | shortDescription | localized | always | metaobject `product_detail_copy.short_description` |
 | description | localized | always | native `PRODUCT.body_html` |
 | materialLine | localized | optional | metaobject `product_detail_copy.material_line` |
-| symbolismLabel/Title/Body/Body2 | localized | optional | metaobject `product_detail_copy.symbolism_*` (storefront: all four required as a set; see product-data-ownership Symbolism rule) |
 | details (materials/process/lookbook stories) | localized | optional | metaobject `product_detail_copy.details` |
 | seoTitle/seoDescription | localized | when-published | native `PRODUCT.meta_title`/`meta_description` |
 | optionName / optionValueLabel | localized | when-published | native `PRODUCT_OPTION` / `PRODUCT_OPTION_VALUE` |
@@ -30,10 +29,6 @@ for Synarava-structured content with no native Shopify equivalent), or `—`
 | sku, price, compareAt, currency, status, visibility, category, collections, tags, media, variants | shared | — | — |
 | merchant product metafield text (`custom.*` etc., Metafields tab / strip **Fields**) | localized | optional | metafield `value` via Translations API on Metafield GID |
 | merchant product metafield non-text (number/boolean/date/url/json) | shared | optional | metafieldsSet (EN only) |
-
-`Product.hideSymbolism` is Synarava-only (not translated, not a Shopify target).
-It is registered in `lib/sync/field-registry.ts` beside `passport` / `note` and
-suppresses the product-page Symbolism section; see product-data-ownership.
 
 Structured Synarava CMS copy still uses `$app:` metaobjects (Task 16). Merchant
 **Metafields** tab (strip label **Fields**) text metafields use Shopify Metafield

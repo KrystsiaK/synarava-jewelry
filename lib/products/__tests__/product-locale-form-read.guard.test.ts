@@ -40,7 +40,7 @@ function buildRuFormData(keys: string[]): FormData {
 function expectedStored(key: string): string {
   const raw = uniqueValue(key);
   if (key.startsWith("materialBody") || key === "description" || key === "shortDescription"
-    || key === "symbolismBody" || key === "symbolismBody2" || key === "seoDescription") {
+    || key === "seoDescription") {
     return normalizeRichTextForStorage(raw) || raw;
   }
   return raw;

@@ -53,10 +53,6 @@ function productCopy(translation: Record<string, unknown>) {
     shortDescription: translation.shortDescription,
     description: translation.description,
     materialLine: translation.materialLine,
-    symbolismLabel: translation.symbolismLabel,
-    symbolismTitle: translation.symbolismTitle,
-    symbolismBody: translation.symbolismBody,
-    symbolismBody2: translation.symbolismBody2,
     details: translation.details,
     seoTitle: translation.seoTitle,
     seoDescription: translation.seoDescription,
@@ -251,7 +247,7 @@ export async function loadReconcileSubject(
 
 const PRODUCT_TRANSLATION_FIELDS = new Set([
   "title", "localizedHandle", "shortDescription", "description", "materialLine",
-  "symbolismLabel", "symbolismTitle", "symbolismBody", "symbolismBody2", "details",
+  "details",
   "seoTitle", "seoDescription",
 ]);
 const COLLECTION_TRANSLATION_FIELDS = new Set([

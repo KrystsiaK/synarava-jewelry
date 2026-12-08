@@ -27,7 +27,6 @@ describe("getShopFilterData locale", () => {
   it("uses the requested locale for collection filter labels", async () => {
     mocks.findManyCollection.mockResolvedValueOnce([{
       slug: "archive", name: "Archive", description: null, manifesto: null,
-      symbolismLabel: null, symbolismTitle: null, symbolismBody: null, symbolismBody2: null,
       searchSummary: null, seoTitle: null, seoDescription: null,
       translations: [{ locale: "pt", name: "Arquivo" }],
     }]);

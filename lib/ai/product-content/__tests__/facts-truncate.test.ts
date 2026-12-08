@@ -16,10 +16,6 @@ const base: ProductContentFacts = {
   description: "<p>First paragraph.</p>\n\n<p>Second paragraph with more detail.</p>",
   seoTitle: "River Brooch",
   seoDescription: "Quiet gold.",
-  symbolismLabel: null,
-  symbolismTitle: null,
-  symbolismBody: null,
-  symbolismBody2: null,
   enSourceByField: {
     title: "River Brooch",
     shortDescription: "Quiet gold form.",

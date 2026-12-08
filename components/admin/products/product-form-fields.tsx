@@ -282,7 +282,7 @@ export function ProductDetailFields({
           </AdminHelp>
         </p>
         <p className="mt-2 text-xs text-[var(--adm-muted)]">
-          Short description, symbolism, materials, process, and lookbook are Synarava-only.
+          Short description, materials, process, and lookbook are Synarava-only.
           Shopify description and SEO live under Product.
         </p>
       </div>
@@ -526,10 +526,6 @@ type ProductCoreLocaleDraft = {
   shortDescription: string;
   description: string;
   materialLine: string;
-  symbolismLabel: string;
-  symbolismTitle: string;
-  symbolismBody: string;
-  symbolismBody2: string;
   seoTitle: string;
   seoDescription: string;
 };
@@ -539,10 +535,6 @@ function coreDraftFrom(source: ProductCoreLocaleDraft): ProductCoreLocaleDraft {
     shortDescription: source.shortDescription,
     description: source.description,
     materialLine: source.materialLine,
-    symbolismLabel: source.symbolismLabel,
-    symbolismTitle: source.symbolismTitle,
-    symbolismBody: source.symbolismBody,
-    symbolismBody2: source.symbolismBody2,
     seoTitle: source.seoTitle,
     seoDescription: source.seoDescription,
   };
@@ -565,10 +557,6 @@ function HiddenCoreLocaleFields({ draftByLocale }: { draftByLocale: Record<strin
           field("shortDescription"),
           field("description"),
           field("materialLine"),
-          field("symbolismLabel"),
-          field("symbolismTitle"),
-          field("symbolismBody"),
-          field("symbolismBody2"),
           field("seoTitle"),
           field("seoDescription"),
         ];
@@ -837,38 +825,6 @@ export function ProductFormFields({
           value={coreDraft.materialLine}
           onChange={(event) => updateCore("materialLine", event.target.value)}
         />
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-section-tag">[ PRODUCT SYMBOLISM ]</span>
-            <AdminHelp>
-              Shown when all 4 fields are filled. Otherwise the main collection&apos;s symbolism is used, if it is complete.
-            </AdminHelp>
-          </p>
-        </div>
-        <AdminCheckboxControl
-          name="hideSymbolism"
-          value="1"
-          label="Hide symbolism on this product"
-          defaultChecked={draft.hideSymbolism}
-        />
-        <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
-          <AdminTextField
-            label="Symbolism label"
-            owner="Synarava"
-            value={coreDraft.symbolismLabel}
-            onChange={(event) => updateCore("symbolismLabel", event.target.value)}
-            placeholder="Symbolic Language"
-          />
-          <AdminTextField
-            label="Symbolism title (comma-separated terms)"
-            owner="Synarava"
-            value={coreDraft.symbolismTitle}
-            onChange={(event) => updateCore("symbolismTitle", event.target.value)}
-            placeholder="Wood, Lava, Embroidery"
-          />
-        </div>
-        <AdminRichTextField label="Symbolism body" dialogLabel="Symbolism body" value={coreDraft.symbolismBody} onChange={(value) => updateCore("symbolismBody", value)} />
-        <AdminRichTextField label="Symbolism continuation" dialogLabel="Symbolism continuation" value={coreDraft.symbolismBody2} onChange={(value) => updateCore("symbolismBody2", value)} />
       </div>
 
       {/* Cover is managed in Product gallery (Media). Keep form mirrors for save. */}

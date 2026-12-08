@@ -248,19 +248,11 @@ export async function syncProductEditorialTranslation(
   const source = {
     shortDescription: product.shortDescription,
     materialLine: product.materialLine,
-    symbolismLabel: product.symbolismLabel,
-    symbolismTitle: product.symbolismTitle,
-    symbolismBody: product.symbolismBody,
-    symbolismBody2: product.symbolismBody2,
     details: product.details,
   };
   const translated = {
     shortDescription: translation.shortDescription,
     materialLine: translation.materialLine,
-    symbolismLabel: translation.symbolismLabel,
-    symbolismTitle: translation.symbolismTitle,
-    symbolismBody: translation.symbolismBody,
-    symbolismBody2: translation.symbolismBody2,
     details: translation.details,
   };
   return syncMetaobjectTarget({

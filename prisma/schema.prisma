@@ -162,12 +162,6 @@ model Product {
   shortDescription    String?
   description         String?
   materialLine        String?
-  /// When true, product page never shows the Symbolism section (no collection fallback).
-  hideSymbolism       Boolean                 @default(false)
-  symbolismLabel      String?
-  symbolismTitle      String?
-  symbolismBody       String?
-  symbolismBody2      String?
   details             Json?
   currency            String                  @default("EUR")
   status              ProductStatus           @default(DRAFT)
@@ -311,10 +305,6 @@ model ProductTranslation {
   shortDescription String?
   description      String?
   materialLine     String?
-  symbolismLabel   String?
-  symbolismTitle   String?
-  symbolismBody    String?
-  symbolismBody2   String?
   details          Json?
   seoTitle         String?
   seoDescription   String?

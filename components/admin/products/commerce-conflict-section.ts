@@ -44,10 +44,6 @@ export function productEditorSectionForConflictField(field: {
   if (
     key === "shortDescription"
     || key === "materialLine"
-    || key === "symbolismLabel"
-    || key === "symbolismTitle"
-    || key === "symbolismBody"
-    || key === "symbolismBody2"
   ) {
     return "details";
   }

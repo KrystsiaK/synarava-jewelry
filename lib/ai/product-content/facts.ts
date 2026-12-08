@@ -27,10 +27,6 @@ export type ProductContentFacts = {
   description: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   detailsAttributes: { label: string; value: string }[];
   /** Flat EN source values for every AI field key (empty → do not translate). */
   enSourceByField: Record<string, string>;
@@ -79,10 +75,6 @@ export type ProductForFacts = {
   description: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   /** EN Shopify product-spec values keyed by spec key (`material`, …). */
   enSpecs?: Record<string, string>;
@@ -347,10 +339,6 @@ export function buildEnSourceByField(product: ProductForFacts): Record<string, s
       else if (field === "shortDescription") out[field] = product.shortDescription ?? "";
       else if (field === "description") out[field] = product.description ?? "";
       else if (field === "materialLine") out[field] = product.materialLine ?? "";
-      else if (field === "symbolismLabel") out[field] = product.symbolismLabel ?? "";
-      else if (field === "symbolismTitle") out[field] = product.symbolismTitle ?? "";
-      else if (field === "symbolismBody") out[field] = product.symbolismBody ?? "";
-      else if (field === "symbolismBody2") out[field] = product.symbolismBody2 ?? "";
       else if (field === "seoTitle") out[field] = product.seoTitle ?? "";
       else if (field === "seoDescription") out[field] = product.seoDescription ?? "";
       else out[field] = "";
@@ -381,10 +369,6 @@ export function buildProductContentFacts(product: ProductForFacts): ProductConte
     description: product.description,
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
-    symbolismLabel: product.symbolismLabel,
-    symbolismTitle: product.symbolismTitle,
-    symbolismBody: product.symbolismBody,
-    symbolismBody2: product.symbolismBody2,
     enSourceByField: buildEnSourceByField(product),
     detailsAttributes: (details.attributes ?? []).map((a) => ({
       label: a.label,
@@ -420,10 +404,6 @@ export function factsCorpus(facts: ProductContentFacts): string {
     facts.description ?? "",
     facts.seoTitle ?? "",
     facts.seoDescription ?? "",
-    facts.symbolismLabel ?? "",
-    facts.symbolismTitle ?? "",
-    facts.symbolismBody ?? "",
-    facts.symbolismBody2 ?? "",
     ...Object.values(facts.enSourceByField ?? {}),
     ...facts.detailsAttributes.flatMap((a) => [a.label, a.value]),
     ...facts.characteristics.flatMap((c) => [c.key, c.label, c.value]),
@@ -475,10 +455,6 @@ function essentialFactsSkeleton(facts: ProductContentFacts): ProductContentFacts
     description: null,
     seoTitle: null,
     seoDescription: null,
-    symbolismLabel: null,
-    symbolismTitle: null,
-    symbolismBody: null,
-    symbolismBody2: null,
     enSourceByField: enSourceKeys,
     detailsAttributes: [],
     characteristics: facts.characteristics,
@@ -515,10 +491,6 @@ export function truncateFactsForPrompt(
   let next: ProductContentFacts = {
     ...essential,
     enSourceByField: facts.enSourceByField,
-    symbolismLabel: facts.symbolismLabel,
-    symbolismTitle: facts.symbolismTitle,
-    symbolismBody: facts.symbolismBody,
-    symbolismBody2: facts.symbolismBody2,
     collections: facts.collections,
     detailsAttributes: facts.detailsAttributes,
     shortDescription: facts.shortDescription,
@@ -551,15 +523,6 @@ export function truncateFactsForPrompt(
     },
     () => {
       next = { ...next, collections: [] };
-    },
-    () => {
-      next = {
-        ...next,
-        symbolismLabel: null,
-        symbolismTitle: null,
-        symbolismBody: null,
-        symbolismBody2: null,
-      };
     },
     () => {
       if (next.shortDescription && next.shortDescription.length > 200) {

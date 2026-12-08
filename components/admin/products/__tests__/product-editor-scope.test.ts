@@ -67,7 +67,7 @@ describe("product-editor-scope", () => {
     expect(fieldBelongsToBranch("seoTitle", "essentials", "en")).toBe(true);
     expect(fieldBelongsToBranch("ptShortDescription", "details", "pt")).toBe(true);
     expect(fieldBelongsToBranch("ptShortDescription", "essentials", "pt")).toBe(false);
-    expect(fieldBelongsToBranch("symbolismBody", "details", "en")).toBe(true);
+    expect(fieldBelongsToBranch("shortDescription", "details", "en")).toBe(true);
   });
 
   it("attributes custom metafield form fields to the Metafields section by locale", () => {
@@ -319,37 +319,4 @@ describe("product-editor-scope", () => {
     expect(scoped.get("name")).toBe("Saved Name");
   });
 
-  it("forces hideSymbolism off when unchecked on the details branch", () => {
-    const baseline = new FormData();
-    baseline.set("productId", "p1");
-    baseline.set("name", "Saved Name");
-    baseline.set("slug", "saved-name");
-    baseline.set("sku", "SKU-1");
-    baseline.set("price", "10");
-    baseline.set("stockOnHand", "1");
-    baseline.set("workflowState", "DRAFT");
-    baseline.set("hideSymbolism", "1");
-    baseline.set("seriesLabel", "Series");
-
-    const current = new FormData();
-    current.set("productId", "p1");
-    current.set("name", "Saved Name");
-    current.set("slug", "saved-name");
-    current.set("sku", "SKU-1");
-    current.set("price", "10");
-    current.set("stockOnHand", "1");
-    current.set("workflowState", "DRAFT");
-    current.set("seriesLabel", "Series");
-    // hideSymbolism unchecked → absent from FormData
-
-    const scoped = buildScopedProductFormData({
-      baseline,
-      current,
-      section: "details",
-      locale: "en",
-    });
-
-    expect(scoped.get("hideSymbolism")).toBe("0");
-    expect(fieldBelongsToBranch("hideSymbolism", "details", "en")).toBe(true);
-  });
 });

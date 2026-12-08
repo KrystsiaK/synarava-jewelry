@@ -48,7 +48,6 @@ import {
   resolveProductCopy,
   type ProductTranslationRecord,
 } from "@/lib/products/localization";
-import { resolveProductSymbolism } from "@/lib/content/resolve-product-symbolism";
 import { resolveCollectionCtaLabel } from "@/lib/collections/hero-cta";
 import { resolveCollectionHeroImageAlt } from "@/lib/collections/hero-image-alt";
 import { resolveCollectionCopy, resolveCollectionName } from "@/lib/collections/localization";
@@ -139,10 +138,6 @@ export type ProductSummary = {
   tagSlugs: string[];
   tagNames: string[];
   publicMetafields: Array<{ label: string; value: string }>;
-  symbolismLabel: string;
-  symbolismTitle: string;
-  symbolismBody: string;
-  symbolismBody2: string;
   materialsEyebrow: string;
   materialsTitle: string;
   materials: ProductMaterialStory[];
@@ -326,11 +321,6 @@ function toSummary(product: {
   extras?: unknown;
   imageUrl: string | null;
   materialLine: string | null;
-  hideSymbolism?: boolean;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -581,23 +571,6 @@ function toSummary(product: {
     tagSlugs: product.tags.map((item) => item.tag.slug),
     tagNames: buyerFacingTagNames(product.tags.map((item) => item.tag.name)),
     publicMetafields: projection.publicMetafields,
-    ...resolveProductSymbolism({
-      hideSymbolism: Boolean(product.hideSymbolism),
-      product: {
-        symbolismLabel: localized.symbolismLabel,
-        symbolismTitle: localized.symbolismTitle,
-        symbolismBody: localized.symbolismBody,
-        symbolismBody2: localized.symbolismBody2,
-      },
-      collection: leadCollectionCopy
-        ? {
-            symbolismLabel: leadCollectionCopy.symbolismLabel,
-            symbolismTitle: leadCollectionCopy.symbolismTitle,
-            symbolismBody: leadCollectionCopy.symbolismBody,
-            symbolismBody2: leadCollectionCopy.symbolismBody2,
-          }
-        : null,
-    }),
     materialsEyebrow: details.materialsEyebrow ?? "",
     materialsTitle: details.materialsTitle ?? "",
     materials: details.materials ?? [],
