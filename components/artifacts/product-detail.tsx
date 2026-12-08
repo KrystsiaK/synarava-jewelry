@@ -110,15 +110,15 @@ function ProductHero({
     <header
       data-component="ProductHero"
       data-pairing={hasPairs ? "true" : undefined}
-      className={`bg-background text-foreground max-lg:pt-1 lg:flex lg:min-h-[var(--first-screen-height)] lg:flex-col lg:pt-[calc(var(--artifact-nav-height)+1.5rem)] ${
+      className={`bg-background text-foreground max-lg:pt-1 lg:flex lg:min-h-[var(--first-screen-height)] lg:flex-col lg:pt-6 ${
         hasPairs ? "pt-[4.75rem]" : "pt-24 md:pt-28"
       }`}
     >
       <div
         className={`site-shell grid lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:gap-x-10 xl:gap-x-16 ${
           hasPairs
-            ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pb-5"
-            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pb-5"
+            ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pt-0 lg:pb-5"
+            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pt-0 lg:pb-5"
         }`}
       >
         <motion.div
@@ -185,7 +185,7 @@ function ProductHero({
                     className={
                       hasPairs
                         ? "mt-1 max-w-[60ch] md:mt-1.5"
-                        : undefined
+                        : "mt-4 max-w-[60ch] md:mt-6 lg:mt-3"
                     }
                   />
                 </motion.div>

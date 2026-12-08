@@ -639,11 +639,37 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
 
 /*
  * Pairing PDP (mobile): keep compact top padding under the layout marquee.
- * lg+ uses ProductHero’s shared first-screen padding (nav + 1.5rem).
+ * lg+ ProductHero padding is only 1.5rem — sticky nav is already in flow
+ * above the hero; do not add --artifact-nav-height again (double-count).
+ * --first-screen-height stays 100svh − nav so nav + hero still fill one screen.
  */
 @media (max-width: 1023px) {
   #main-content:has(> .announcement-marquee) [data-component="ProductHero"][data-pairing="true"] {
     padding-top: 0.25rem;
+  }
+}
+
+/*
+ * lg+ PDP: clamp the collapsed hero short description to 3 lines. Full copy
+ * remains in Details; ExpandableText toggle stays visible (e2e + a11y). When
+ * expanded, drop the clamp so the existing height animation still works.
+ * Compact the lg+ toggle (default min-h-11) so marquee-on 1280×720 still folds.
+ */
+@media (min-width: 1024px) {
+  [data-component="ProductHero"]
+    [data-component="ExpandableText"]:not(:has([aria-expanded="true"]))
+    [data-expandable-text-clip]
+    > div {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  [data-component="ProductHero"] [data-component="ExpandableText"] [data-expandable-text-toggle] {
+    min-height: 0;
+    margin-top: 0.25rem;
+    padding-block: 0.2rem;
   }
 }
 
