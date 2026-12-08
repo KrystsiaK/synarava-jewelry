@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 
 import { expect } from "@playwright/test";
 
@@ -17,7 +17,8 @@ import { test } from "./support/fixtures";
 
 /**
  * ProductHero first-screen fold: Add to cart must sit inside the viewport
- * without scroll. Wired in CI storefront-smoke (see .github/workflows/ci.yml).
+ * without scroll — with announcement marquee ON and OFF (prod often has it
+ * disabled). Wired in CI storefront-smoke (see .github/workflows/ci.yml).
  *
  * Viewports match the owner measurement matrix (incl. short 375×667).
  */
@@ -30,13 +31,27 @@ const FOLD_VIEWPORTS = [
   { width: 375, height: 812, label: "375x812" },
 ] as const;
 
+const ANNOUNCEMENT_STATES = [
+  { enabled: true, label: "marquee-on" },
+  { enabled: false, label: "marquee-off" },
+] as const;
+
 const GOLDEN_ROSE_SLUG = "golden-rose-necklace";
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const E2E_IMAGE = "/og-default.jpg";
 const SCREENSHOT_DIR = "test-results/product-hero-first-screen";
+const MARGIN_REPORT_PATH = `${SCREENSHOT_DIR}/margins.json`;
 
 const ADD_TO_CART_CTA =
   '[data-component="ProductHero"] [data-component="ProductPurchasePanel"] [data-component="AddToCartButton"] button, [data-component="ProductHero"] [data-component="ProductPurchasePanel"][data-pairing="kit"] [data-kit-ctas="stacked"] button, [data-component="ProductHero"] [data-component="ProductPurchasePanel"][data-pairing="kit"] [data-kit-ctas="stacked"] a';
+
+type MarginRow = {
+  announcement: "on" | "off";
+  product: "golden-rose" | "pairing";
+  viewport: string;
+  /** vh − CTA bottom; positive = room above fold. */
+  marginPx: number;
+};
 
 async function seedPrivacyConsent(page: import("@playwright/test").Page) {
   await page.context().addCookies([
@@ -50,12 +65,12 @@ async function seedPrivacyConsent(page: import("@playwright/test").Page) {
   ]);
 }
 
-async function enableAnnouncementBar() {
+async function setAnnouncementBar(enabled: boolean) {
   await db.siteSetting.upsert({
     where: { key: "announcement-bar-v1" },
     update: {
       value: {
-        enabled: true,
+        enabled,
         threshold: { amount: "45.00", currencyCode: "EUR" },
         shopifySnapshot: null,
         shopifyObservationError: null,
@@ -66,7 +81,7 @@ async function enableAnnouncementBar() {
     create: {
       key: "announcement-bar-v1",
       value: {
-        enabled: true,
+        enabled,
         threshold: { amount: "45.00", currencyCode: "EUR" },
         shopifySnapshot: null,
         shopifyObservationError: null,
@@ -206,7 +221,7 @@ async function waitForFiniteAnimations(page: import("@playwright/test").Page) {
 
 async function measureCtaOverflow(
   page: import("@playwright/test").Page,
-): Promise<{ bottom: number; viewportHeight: number; overflow: number }> {
+): Promise<{ bottom: number; viewportHeight: number; overflow: number; marginPx: number }> {
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 
@@ -229,12 +244,15 @@ async function measureCtaOverflow(
 
   const viewportHeight = await page.evaluate(() => window.innerHeight);
   const bottom = settle.previous!;
-  return { bottom, viewportHeight, overflow: bottom - viewportHeight };
+  const overflow = bottom - viewportHeight;
+  return { bottom, viewportHeight, overflow, marginPx: viewportHeight - bottom };
 }
 
 async function assertCtaInFold(
   page: import("@playwright/test").Page,
   viewport: (typeof FOLD_VIEWPORTS)[number],
+  meta: { announcement: "on" | "off"; product: "golden-rose" | "pairing" },
+  margins: MarginRow[],
   screenshotName?: string,
 ) {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -252,49 +270,87 @@ async function assertCtaInFold(
     });
   }
 
-  const { bottom, viewportHeight, overflow } = await measureCtaOverflow(page);
+  const { bottom, viewportHeight, overflow, marginPx } = await measureCtaOverflow(page);
+  margins.push({
+    announcement: meta.announcement,
+    product: meta.product,
+    viewport: viewport.label,
+    marginPx,
+  });
   // +1px matches mobile-pdp-conversion fold tolerance (subpixel / rounding).
   expect(
     overflow,
-    `${viewport.label}: Add to cart bottom ${bottom}px exceeds viewport ${viewportHeight}px by ${overflow}px`,
+    `${meta.announcement}/${meta.product}/${viewport.label}: Add to cart bottom ${bottom}px exceeds viewport ${viewportHeight}px by ${overflow}px`,
   ).toBeLessThanOrEqual(1);
   expect(bottom).toBeLessThanOrEqual(viewportHeight + 1);
 }
 
 test.describe("ProductHero first screen", () => {
-  test("Add to cart fits the first screen on golden-rose and pairing PDP", async ({
+  test("Add to cart fits the first screen with marquee on and off", async ({
     page,
     runId,
   }) => {
-    await enableAnnouncementBar();
     await upsertGoldenRoseNecklace();
     const { base } = await createPairingFixture(runId);
     await seedPrivacyConsent(page);
 
-    await page.goto(`/en/products/${GOLDEN_ROSE_SLUG}`);
-    await expect(page.locator('[data-component="ProductHero"]')).toBeVisible();
-    await expect(page.locator('[data-component="AnnouncementMarquee"]')).toBeVisible();
+    const margins: MarginRow[] = [];
 
-    for (const viewport of FOLD_VIEWPORTS) {
-      const shot =
-        viewport.label === "1280x720" || viewport.label === "1440x900"
-          ? `golden-rose-${viewport.label}.png`
-          : undefined;
-      await assertCtaInFold(page, viewport, shot);
+    for (const state of ANNOUNCEMENT_STATES) {
+      await setAnnouncementBar(state.enabled);
+      const announcement = state.enabled ? "on" : "off";
+
+      await page.goto(`/en/products/${GOLDEN_ROSE_SLUG}`);
+      await expect(page.locator('[data-component="ProductHero"]')).toBeVisible();
+      if (state.enabled) {
+        await expect(page.locator('[data-component="AnnouncementMarquee"]')).toBeVisible();
+      } else {
+        await expect(page.locator('[data-component="AnnouncementMarquee"]')).toHaveCount(0);
+      }
+
+      for (const viewport of FOLD_VIEWPORTS) {
+        const shot =
+          state.enabled && (viewport.label === "1280x720" || viewport.label === "1440x900")
+            ? `golden-rose-${viewport.label}.png`
+            : undefined;
+        await assertCtaInFold(
+          page,
+          viewport,
+          { announcement, product: "golden-rose" },
+          margins,
+          shot,
+        );
+      }
+
+      await page.goto(`/en/products/${base.slug}`);
+      await expect(page.locator('[data-component="ProductHero"][data-pairing="true"]')).toBeVisible();
+      await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
+      if (state.enabled) {
+        await expect(page.locator('[data-component="AnnouncementMarquee"]')).toBeVisible();
+      } else {
+        await expect(page.locator('[data-component="AnnouncementMarquee"]')).toHaveCount(0);
+      }
+      // Fold check: data-pairing="true" with base Add to cart (carousel visible).
+      // Kit CTA fold at 1440×900 remains covered by product-pairings.spec.ts.
+
+      for (const viewport of FOLD_VIEWPORTS) {
+        const shot =
+          state.enabled && (viewport.label === "1280x720" || viewport.label === "1440x900")
+            ? `pairing-${viewport.label}.png`
+            : undefined;
+        await assertCtaInFold(
+          page,
+          viewport,
+          { announcement, product: "pairing" },
+          margins,
+          shot,
+        );
+      }
     }
 
-    await page.goto(`/en/products/${base.slug}`);
-    await expect(page.locator('[data-component="ProductHero"][data-pairing="true"]')).toBeVisible();
-    await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
-    // Fold check: data-pairing="true" with base Add to cart (carousel visible).
-    // Kit CTA fold at 1440×900 remains covered by product-pairings.spec.ts.
-
-    for (const viewport of FOLD_VIEWPORTS) {
-      const shot =
-        viewport.label === "1280x720" || viewport.label === "1440x900"
-          ? `pairing-${viewport.label}.png`
-          : undefined;
-      await assertCtaInFold(page, viewport, shot);
-    }
+    await mkdir(SCREENSHOT_DIR, { recursive: true });
+    await writeFile(MARGIN_REPORT_PATH, `${JSON.stringify(margins, null, 2)}\n`);
+    // eslint-disable-next-line no-console
+    console.log(`[product-hero-first-screen margins] ${JSON.stringify(margins)}`);
   });
 });
