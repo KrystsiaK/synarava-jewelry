@@ -129,7 +129,10 @@ describe("CollectionDetail", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Своя логика" })).toBeInTheDocument();
     expect(screen.getAllByText("Header summary that stays in the hero")).toHaveLength(1);
     expect(screen.getByText("Отдельный абзац")).toBeInTheDocument();
+    expect(screen.getByText("FORM, TEXTURE, CHARACTER")).toBeInTheDocument();
+    expect(screen.getByText("Украшение: одно или несколько")).toBeInTheDocument();
     expect(screen.getByText("Первый абзац второго блока")).toBeInTheDocument();
+    expect(screen.getByText("Второй абзац")).toBeInTheDocument();
   });
 
   it("hides the story paragraph when it is empty instead of copying the header", () => {

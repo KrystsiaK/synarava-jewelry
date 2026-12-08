@@ -12,10 +12,6 @@ export type ProductTranslationRecord = {
   shortDescription?: string | null;
   description?: string | null;
   materialLine?: string | null;
-  symbolismLabel?: string | null;
-  symbolismTitle?: string | null;
-  symbolismBody?: string | null;
-  symbolismBody2?: string | null;
   details?: unknown;
   seoTitle?: string | null;
   seoDescription?: string | null;
@@ -30,10 +26,6 @@ export type LocalizableProduct = {
   shortDescription: string | null;
   description: string | null;
   materialLine: string | null;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -45,10 +37,6 @@ export type ProductLocalizedCopy = {
   shortDescription: string;
   description: string;
   materialLine: string;
-  symbolismLabel: string;
-  symbolismTitle: string;
-  symbolismBody: string;
-  symbolismBody2: string;
   details: unknown;
   seoTitle: string;
   seoDescription: string;
@@ -56,10 +44,6 @@ export type ProductLocalizedCopy = {
 
 const OPTIONAL_PRODUCT_FIELDS: Array<keyof ProductLocalizedCopy> = [
   "materialLine",
-  "symbolismLabel",
-  "symbolismTitle",
-  "symbolismBody",
-  "symbolismBody2",
   "details",
   "seoTitle",
   "seoDescription",
@@ -77,10 +61,6 @@ function sourceCopy(product: LocalizableProduct): ProductLocalizedCopy {
     shortDescription: product.shortDescription ?? "",
     description: product.description ?? "",
     materialLine: product.materialLine ?? "",
-    symbolismLabel: product.symbolismLabel ?? "",
-    symbolismTitle: product.symbolismTitle ?? "",
-    symbolismBody: product.symbolismBody ?? "",
-    symbolismBody2: product.symbolismBody2 ?? "",
     details: product.details,
     seoTitle: product.seoTitle ?? "",
     seoDescription: product.seoDescription ?? "",
@@ -93,10 +73,6 @@ function translatedCopy(translation: ProductTranslationRecord): ProductLocalized
     shortDescription: translation.shortDescription ?? "",
     description: translation.description ?? "",
     materialLine: translation.materialLine ?? "",
-    symbolismLabel: translation.symbolismLabel ?? "",
-    symbolismTitle: translation.symbolismTitle ?? "",
-    symbolismBody: translation.symbolismBody ?? "",
-    symbolismBody2: translation.symbolismBody2 ?? "",
     details: translation.details,
     seoTitle: translation.seoTitle ?? "",
     seoDescription: translation.seoDescription ?? "",

@@ -112,11 +112,6 @@ export type SavedProductPayload = {
   seoTitle: string | null;
   seoDescription: string | null;
   materialLine: string | null;
-  hideSymbolism: boolean;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   imageUrl: string | null;
   primaryAssetId: string | null;
@@ -190,10 +185,6 @@ export type SavedProductTranslationPayload = {
   shortDescription: string | null;
   description: string | null;
   materialLine: string | null;
-  symbolismLabel: string | null;
-  symbolismTitle: string | null;
-  symbolismBody: string | null;
-  symbolismBody2: string | null;
   details: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -242,11 +233,6 @@ export async function getSavedProductPayload(productId: string): Promise<SavedPr
       seoTitle: true,
       seoDescription: true,
       materialLine: true,
-      hideSymbolism: true,
-      symbolismLabel: true,
-      symbolismTitle: true,
-      symbolismBody: true,
-      symbolismBody2: true,
       details: true,
       imageUrl: true,
       primaryAssetId: true,
@@ -512,12 +498,6 @@ const saveProductFieldsSchema = z.object({
   seoTitle: z.string().trim().default(""),
   seoDescription: z.string().trim().default(""),
   materialLine: z.string().trim().default(""),
-  // Unchecked checkbox is absent from FormData — default must be off.
-  hideSymbolism: z.string().trim().default("0"),
-  symbolismLabel: z.string().trim().default(""),
-  symbolismTitle: z.string().trim().default(""),
-  symbolismBody: z.string().trim().default(""),
-  symbolismBody2: z.string().trim().default(""),
   removeImage: z.string().trim().default(""),
   existingImageUrl: z.string().trim().default(""),
   price: z.string().trim().default("0"),
@@ -574,11 +554,8 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
   }
   const {
     productId, sku, name, vendor, productType, seriesLabel, shortDescription, description, seoTitle, seoDescription, materialLine,
-    hideSymbolism: hideSymbolismRaw,
-    symbolismLabel, symbolismTitle, symbolismBody, symbolismBody2,
     collectionSlug, workflowState,
   } = parsed.data;
-  const hideSymbolism = hideSymbolismRaw === "1" || hideSymbolismRaw === "on";
   const translationLocales = await getAdminTranslationLocales();
   const slug = slugify(parsed.data.slug);
   const removeImage = parsed.data.removeImage === "1";
@@ -798,10 +775,8 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
       shortDescription,
       description,
       seoDescription,
-      symbolismBody,
-      symbolismBody2,
     },
-    ["shortDescription", "description", "seoDescription", "symbolismBody", "symbolismBody2"],
+    ["shortDescription", "description", "seoDescription"],
   );
   const productData = {
     slug,
@@ -815,11 +790,6 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
     seoTitle: seoTitle || null,
     seoDescription: rich.seoDescription || null,
     materialLine,
-    hideSymbolism,
-    symbolismLabel: symbolismLabel || null,
-    symbolismTitle: symbolismTitle || null,
-    symbolismBody: rich.symbolismBody || null,
-    symbolismBody2: rich.symbolismBody2 || null,
     details,
     imageUrl,
     ...(uploadedAssetId ? { primaryAssetId: uploadedAssetId } : removeImage ? { primaryAssetId: null } : {}),
@@ -869,11 +839,9 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
       {
         shortDescription: fields.shortDescription,
         description: fields.description,
-        symbolismBody: fields.symbolismBody,
-        symbolismBody2: fields.symbolismBody2,
         seoDescription: fields.seoDescription,
       },
-      ["shortDescription", "description", "symbolismBody", "symbolismBody2", "seoDescription"],
+      ["shortDescription", "description", "seoDescription"],
     );
     const copy = {
       localizedHandle: null as string | null,
@@ -881,10 +849,6 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
       shortDescription: richTranslation.shortDescription || null,
       description: richTranslation.description || null,
       materialLine: fields.materialLine || null,
-      symbolismLabel: fields.symbolismLabel || null,
-      symbolismTitle: fields.symbolismTitle || null,
-      symbolismBody: richTranslation.symbolismBody || null,
-      symbolismBody2: richTranslation.symbolismBody2 || null,
       seoTitle: fields.seoTitle || null,
       seoDescription: richTranslation.seoDescription || null,
       details: translationDetails as Prisma.InputJsonValue,

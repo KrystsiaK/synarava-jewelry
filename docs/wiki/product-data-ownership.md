@@ -9,7 +9,7 @@ Shopify is the system of record for every customer-facing commerce field that Sh
 The product admin is built as **Shopify skeleton + Synarava sections**:
 
 1. **Shopify skeleton** — every standard Shopify product/variant field we support must appear in admin, sync correctly (pull/push), and match Shopify Admin. We verify this field by field. This includes **Shopify-owned jewelry specs** shown in Last Pull (`custom.material`, care, finish, wrist fit, color, metal, stone, plating, size, plus vendor / product type / category / unit weight / origin projections): editable under **Product → Shopify product specs** (and organization fields above), not under Synarava Passport.
-2. **Synarava sections** — CMS-only: **Passport** (Synarava-only parameters → `synarava.*` metafields on Push: chain lengths, compliance) and **Product page** (short description, material line, symbolism, materials story, process, lookbook). Shopify description/SEO live on the Product tab, not a separate Content tab.
+2. **Synarava sections** — CMS-only: **Passport** (Synarava-only parameters → `synarava.*` metafields on Push: chain lengths, compliance) and **Product page** (short description, material line, materials story, process, lookbook). Shopify description/SEO live on the Product tab, not a separate Content tab.
 
 The section tab strip is visually split into two clusters: **Shopify** (commerce skeleton + Sync) and **Synarava** (CMS-only). Tab count and Shopify-side layout will grow to mirror Shopify’s product admin more closely; Synarava tabs stay a separate group.
 
@@ -34,7 +34,7 @@ The synchronization boundary has three explicit layers:
 
 1. **Shopify standard fields** — Shopify owns identity, sellability, pricing, inventory/stock, variants, options, primary and gallery media, taxonomy, SEO, publication state, shipping measurements (weight), country of origin, unit cost, and other supported product/variant fields. **Unit cost is never pushed on linked products** (create may still seed cost).
 2. **Shopify product metafields** — merchant `custom.*` specs (material, care, finish, …) and Synarava passport mirrors (`synarava.*` on Push for chain lengths / compliance). Synarava provides the editing UI; commerce compare uses the derived OUR window + `shopifySnapshot`.
-3. **Synarava-only editorial content** — symbolism, material stories, craftsmanship narrative, editorial photography, lookbook composition, and storefront art direction remain local when Shopify cannot represent them without losing structure or editorial intent.
+3. **Synarava-only editorial content** — material stories, craftsmanship narrative, editorial photography, lookbook composition, and storefront art direction remain local when Shopify cannot represent them without losing structure or editorial intent. Collection symbolism stays on collections only.
 
 Localized Shopify product title, description, and SEO copy are shared fields. Values for every
 registered Shopify locale, including Portuguese and Russian when that product's translation exists,
@@ -170,8 +170,8 @@ EN editors clickable on PT/RU in Chromium and overwrites every language.
 - Simple product metafields with a Shopify definition explicitly marked `PUBLIC_READ` appear under Additional details. Shopify category metafield taxonomy references are resolved to their names and appear there as product facts. Other private definitions and unresolved reference/JSON values remain in the admin snapshot only.
 - Care guidance beside the purchase action uses the product's own care instructions when present; no generic care statement is fabricated.
 - Certificates are linked from the related compliance row.
-- Editorial modules follow the factual passport: material meaning, symbolism, craftsmanship, lookbook, care, and related products.
-- **Symbolism (product page):** all-or-nothing. If the product has all four fields (`symbolismLabel`, `symbolismTitle`, `symbolismBody`, `symbolismBody2`) filled, the section uses that set. Otherwise, if the main (non-default) collection has all four filled, the section uses the collection set. Otherwise the section is hidden. Fields are never mixed across product and collection. `Product.hideSymbolism` (Synarava-only, default `false`, not translated, not pushed to Shopify, no commerce conflicts — see `lib/sync/field-registry.ts`) suppresses the section for that product even when collection symbolism is complete. Resolution lives in `lib/content/resolve-product-symbolism.ts`.
+- Editorial modules follow the factual passport: material meaning, craftsmanship, lookbook, care, and related products.
+- **Symbolism** lives on **collections only** (collection page section). Product pages do not render a symbolism section and do not store product symbolism fields.
 
 ## Search projection
 

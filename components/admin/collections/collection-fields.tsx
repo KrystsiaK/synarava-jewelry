@@ -526,7 +526,7 @@ export function CollectionFields({
             <span className="adm-section-tag">[ DEFAULT PRODUCT SYMBOLISM ]</span>
             <AdminHelp>
               Second text block on the collection page: eyebrow, title, and the two paragraphs.
-              Products in this collection inherit these values when their own symbolism override is empty.
+              Shown on the collection page when all four fields are filled.
               {isEn ? "" : ` Optional — leave blank to show the English text to ${activeLabel} visitors.`}
             </AdminHelp>
           </p>
