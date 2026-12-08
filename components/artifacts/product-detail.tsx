@@ -185,7 +185,7 @@ function ProductHero({
                     className={
                       hasPairs
                         ? "mt-1 max-w-[60ch] md:mt-1.5"
-                        : undefined
+                        : "mt-4 max-w-[60ch] md:mt-6 lg:mt-3"
                     }
                   />
                 </motion.div>

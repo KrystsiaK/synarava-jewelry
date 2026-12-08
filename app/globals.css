@@ -650,11 +650,16 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
 }
 
 /*
- * lg+ PDP: clamp the hero short description to 3 lines. Full copy lives in
- * Details below — hide the ExpandableText toggle so expand cannot re-blow the fold.
+ * lg+ PDP: clamp the collapsed hero short description to 3 lines. Full copy
+ * remains in Details; ExpandableText toggle stays visible (e2e + a11y). When
+ * expanded, drop the clamp so the existing height animation still works.
+ * Compact the lg+ toggle (default min-h-11) so marquee-on 1280×720 still folds.
  */
 @media (min-width: 1024px) {
-  [data-component="ProductHero"] [data-component="ExpandableText"] [data-expandable-text-clip] > div {
+  [data-component="ProductHero"]
+    [data-component="ExpandableText"]:not(:has([aria-expanded="true"]))
+    [data-expandable-text-clip]
+    > div {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -662,7 +667,9 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
   }
 
   [data-component="ProductHero"] [data-component="ExpandableText"] [data-expandable-text-toggle] {
-    display: none;
+    min-height: 0;
+    margin-top: 0.25rem;
+    padding-block: 0.2rem;
   }
 }
 
