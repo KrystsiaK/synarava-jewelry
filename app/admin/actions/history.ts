@@ -166,6 +166,7 @@ export async function restoreAdminRecordVersionAction(input: {
           shortDescription: snapshotNullableString(snapshot, "shortDescription"),
           description: snapshotNullableString(snapshot, "description"),
           materialLine: snapshotNullableString(snapshot, "materialLine"),
+          hideSymbolism: Boolean(snapshot.hideSymbolism),
           symbolismLabel: snapshotNullableString(snapshot, "symbolismLabel"),
           symbolismTitle: snapshotNullableString(snapshot, "symbolismTitle"),
           symbolismBody: snapshotNullableString(snapshot, "symbolismBody"),

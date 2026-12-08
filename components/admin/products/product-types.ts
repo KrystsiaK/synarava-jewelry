@@ -47,6 +47,7 @@ export type ProductDraft = {
   seoTitle: string;
   seoDescription: string;
   materialLine: string;
+  hideSymbolism: boolean;
   symbolismLabel: string;
   symbolismTitle: string;
   symbolismBody: string;

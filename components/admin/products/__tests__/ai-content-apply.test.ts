@@ -60,6 +60,7 @@ function emptyProductDraft(): ProductDraft {
     seoTitle: "",
     seoDescription: "",
     materialLine: "",
+    hideSymbolism: false,
     symbolismLabel: "",
     symbolismTitle: "",
     symbolismBody: "",

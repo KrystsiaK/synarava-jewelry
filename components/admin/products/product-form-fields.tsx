@@ -840,16 +840,28 @@ export function ProductFormFields({
         <div>
           <p className="adm-label-row">
             <span className="adm-section-tag">[ PRODUCT SYMBOLISM ]</span>
-            <AdminHelp>If empty, the symbolism section stays hidden on the product page.</AdminHelp>
+            <AdminHelp>
+              Shown when all 4 fields are filled. Otherwise the main collection&apos;s symbolism is used, if it is complete.
+            </AdminHelp>
           </p>
         </div>
+        <AdminCheckboxControl
+          name="hideSymbolism"
+          value="1"
+          label="Hide symbolism on this product"
+          defaultChecked={draft.hideSymbolism}
+        />
         <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
           <AdminTextField
+            label="Symbolism label"
+            owner="Synarava"
             value={coreDraft.symbolismLabel}
             onChange={(event) => updateCore("symbolismLabel", event.target.value)}
             placeholder="Symbolic Language"
           />
           <AdminTextField
+            label="Symbolism title (comma-separated terms)"
+            owner="Synarava"
             value={coreDraft.symbolismTitle}
             onChange={(event) => updateCore("symbolismTitle", event.target.value)}
             placeholder="Wood, Lava, Embroidery"

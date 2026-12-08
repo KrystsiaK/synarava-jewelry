@@ -156,6 +156,7 @@ export function emptyDraft(translationLocales: AdminTranslationLocale[] = []): P
   return {
     name: "", vendor: "", productType: "", slug: "", sku: "", price: "", compareAt: "", taxable: true, cost: "", shopifyCost: "", seriesLabel: "",
     shortDescription: "", description: "", seoTitle: "", seoDescription: "", materialLine: "",
+    hideSymbolism: false,
     symbolismLabel: "", symbolismTitle: "", symbolismBody: "",
     symbolismBody2: "", shopifyCategoryId: "", shopifyCategoryName: "", collectionSlug: "",
     tags: "", workflowState: "DRAFT", imageUrl: "", stockOnHand: "0",
@@ -208,6 +209,7 @@ export function productToDraft(product: ProductRecord, translationLocales: Admin
     seoTitle: product.seoTitle ?? "",
     seoDescription: product.seoDescription ?? "",
     materialLine: product.materialLine ?? "",
+    hideSymbolism: Boolean(product.hideSymbolism),
     symbolismLabel: product.symbolismLabel ?? "",
     symbolismTitle: product.symbolismTitle ?? "",
     symbolismBody: product.symbolismBody ?? "",

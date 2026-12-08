@@ -112,6 +112,7 @@ export type SavedProductPayload = {
   seoTitle: string | null;
   seoDescription: string | null;
   materialLine: string | null;
+  hideSymbolism: boolean;
   symbolismLabel: string | null;
   symbolismTitle: string | null;
   symbolismBody: string | null;
@@ -241,6 +242,7 @@ export async function getSavedProductPayload(productId: string): Promise<SavedPr
       seoTitle: true,
       seoDescription: true,
       materialLine: true,
+      hideSymbolism: true,
       symbolismLabel: true,
       symbolismTitle: true,
       symbolismBody: true,
@@ -510,6 +512,8 @@ const saveProductFieldsSchema = z.object({
   seoTitle: z.string().trim().default(""),
   seoDescription: z.string().trim().default(""),
   materialLine: z.string().trim().default(""),
+  // Unchecked checkbox is absent from FormData — default must be off.
+  hideSymbolism: z.string().trim().default("0"),
   symbolismLabel: z.string().trim().default(""),
   symbolismTitle: z.string().trim().default(""),
   symbolismBody: z.string().trim().default(""),
@@ -570,9 +574,11 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
   }
   const {
     productId, sku, name, vendor, productType, seriesLabel, shortDescription, description, seoTitle, seoDescription, materialLine,
+    hideSymbolism: hideSymbolismRaw,
     symbolismLabel, symbolismTitle, symbolismBody, symbolismBody2,
     collectionSlug, workflowState,
   } = parsed.data;
+  const hideSymbolism = hideSymbolismRaw === "1" || hideSymbolismRaw === "on";
   const translationLocales = await getAdminTranslationLocales();
   const slug = slugify(parsed.data.slug);
   const removeImage = parsed.data.removeImage === "1";
@@ -809,6 +815,7 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
     seoTitle: seoTitle || null,
     seoDescription: rich.seoDescription || null,
     materialLine,
+    hideSymbolism,
     symbolismLabel: symbolismLabel || null,
     symbolismTitle: symbolismTitle || null,
     symbolismBody: rich.symbolismBody || null,
