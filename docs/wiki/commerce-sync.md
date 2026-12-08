@@ -146,6 +146,9 @@ Mirror Shopify Admin product header + Product organization:
   country of origin, and other non-editable Pull projections
 - Synarava-only passport (chain lengths, compliance → synarava.*) lives on
   Synarava → Passport
+- Synarava-only `hideSymbolism` (Product page) is registered like `passport` /
+  `note`: `scope: synaravaOnly`, empty `windowPaths`, apply unsupported both
+  ways — never in the commerce window and never a conflict leaf
 
 Local Save updates Prisma columns and patches `extras` (media / metafields /
 metafieldTranslations) as needed. After Save, a **one-entity** recheck refresh+compares

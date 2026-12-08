@@ -14,6 +14,7 @@ const { product } = vi.hoisted(() => ({
     shortDescription: null,
     description: null,
     materialLine: null,
+    hideSymbolism: false,
     symbolismLabel: null,
     symbolismTitle: null,
     symbolismBody: null,
