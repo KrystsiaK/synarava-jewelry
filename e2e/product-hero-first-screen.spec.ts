@@ -37,6 +37,16 @@ const ANNOUNCEMENT_STATES = [
 ] as const;
 
 const GOLDEN_ROSE_SLUG = "golden-rose-necklace";
+const GOLDEN_ROSE_TITLE = "Golden Rose Necklace";
+/**
+ * Prod /en/products/golden-rose-necklace (read-only fetch 2026-12-08):
+ * shortDescription is empty; the hero summary is truncateText(plain(description), 220).
+ * Stub the same length/content so fold e2e cannot go green on a one-line teaser.
+ */
+const GOLDEN_ROSE_SHORT_DESCRIPTION =
+  "A small gold rose rests at the centre of the collarbone, its petals folded one over another in soft layers. The light moves across the curves and settles in the folds, so the flower looks different with every turn…";
+const GOLDEN_ROSE_DESCRIPTION =
+  "<p></p>\r\n<p>A small gold rose rests at the centre of the collarbone, its petals folded one over another in soft layers. The light moves across the curves and settles in the folds, so the flower looks different with every turn of the head.</p>\r\n<p>The surface plays two notes: a velvety satin on the petals and a brighter glow along their edges. Worn every day, it becomes a personal detail that sits close to the skin and starts to feel like part of you.</p>\r\n<p>It looks natural over a white tee, a high-neck knit, a linen shirt or a simple dress, and it pairs well with the Golden Rose Stud Earrings for a quiet matching pair. The shade of the gold and the steel can look slightly different depending on the light and on screen settings, which is part of how metal naturally behaves.</p>";
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const E2E_IMAGE = "/og-default.jpg";
 const SCREENSHOT_DIR = "test-results/product-hero-first-screen";
@@ -100,26 +110,28 @@ async function upsertGoldenRoseNecklace() {
       data: {
         slug: GOLDEN_ROSE_SLUG,
         sku: "GOLDEN-ROSE-NECKLACE",
-        name: "Golden Rose Necklace",
+        name: GOLDEN_ROSE_TITLE,
         priceCents: 8900,
         status: "ACTIVE",
         visibility: "PUBLIC",
         publishedAt: new Date(),
         imageUrl: E2E_IMAGE,
-        shortDescription: "A delicate golden rose for everyday light.",
+        shortDescription: GOLDEN_ROSE_SHORT_DESCRIPTION,
+        description: GOLDEN_ROSE_DESCRIPTION,
       },
     }));
 
   await db.product.update({
     where: { id: product.id },
     data: {
-      name: "Golden Rose Necklace",
+      name: GOLDEN_ROSE_TITLE,
       status: "ACTIVE",
       visibility: "PUBLIC",
       publishedAt: product.publishedAt ?? new Date(),
       imageUrl: product.imageUrl ?? E2E_IMAGE,
-      shortDescription:
-        product.shortDescription ?? "A delicate golden rose for everyday light.",
+      // Always overwrite — a stale one-line teaser made this fold suite green on staging while prod overflowed.
+      shortDescription: GOLDEN_ROSE_SHORT_DESCRIPTION,
+      description: GOLDEN_ROSE_DESCRIPTION,
       priceCents: product.priceCents || 8900,
     },
   });
