@@ -639,7 +639,7 @@ Never put tall follow-on panels inside the same `adm-field-unit` as the absolute
 | Piece | Path | Role |
 |-------|------|------|
 | Shared types / pure helpers | `components/synarava-cms/conflict-resolver-shared.ts` | Adapter contract, fingerprints, direction helpers |
-| Headless hook | `components/synarava-cms/conflict-resolver-hook.ts` (`useConflictResolver`) | Selections, preview, confirm/apply, toasts, `guardFormBlocked`, Shopify-check busy, `enableLanguageInShopify` |
+| Headless hook | `components/synarava-cms/conflict-resolver-hook.ts` (`useConflictResolver`) | Selections, preview, confirm/apply, toasts, `guardFormBlocked`, Shopify-check busy, `enableLanguageInShopify`, confirm `progress` report |
 | View contract | `components/synarava-cms/conflict-resolver-view.ts` | `ConflictResolverView` — named presentational pieces with explicit props |
 | Classic view | `components/synarava-cms/views/classic/` | Previous admin look 1:1 (kept for comparison / fallback) |
 | Glass view (default) | `components/synarava-cms/views/glass/` | Frosted glass + gradient sync windows (`.adm-glass`, `views/glass/adm-glass.css`, also `@import` from `globals.css`) |
@@ -674,6 +674,12 @@ Guard: `components/synarava-cms/__tests__/views-isolation.guard.test.ts`. Domain
 Default view today: **glass** (wired in `conflict-resolver.tsx`). Classic remains under `views/classic/` implementing the same contract.
 
 Glass copy differs only where specified (no `[ CONFLICTS ]` / `[ PREVIEW — REQUIRED ]` tags; “needs a decision”; shorter apply/preview explanations). Structure, button labels for Take/Keep/Apply/Confirm, and write logic stay identical.
+
+### Glass: Affects the site + confirm progress
+
+- Every `SyncFieldDef` in `lib/sync/field-registry.ts` declares required `affectsSite: boolean` (storefront / content read, or fills storefront projection data). Lookup: `affectsSiteForConflictField`.
+- Glass groups fields under a continuous 3px stripe (gradient = Affects the site; gray = Shopify only) and shows a legend in the entity header. Publications values render as channel names (`formatPublicationsDisplay`), not raw JSON.
+- Confirm footer reads `model.progress` (`done` / `total` / `currentEntityTitle` / `failedCount` / `status`). Steps = `(field-level batch ? 1 : 0) + whole-record entries` via `countConflictApplySteps` — no invented percentages. Button fill tracks steps (“Applying 2 of 5” → “✓ Applied” / “… failed”).
 
 ## Out of library (for now)
 

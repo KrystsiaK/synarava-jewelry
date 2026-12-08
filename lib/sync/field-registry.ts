@@ -47,6 +47,11 @@ export type SyncFieldDef = {
   applyToShopify: ApplyCapability;
   /** True when both apply directions support field-by-field Apply. */
   scopedApply: boolean;
+  /**
+   * True when the storefront (or content projection that fills storefront data)
+   * reads this field. Required on every registry entry.
+   */
+  affectsSite: boolean;
 };
 
 function field(
@@ -66,177 +71,210 @@ export const PRODUCT_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
     key: "title", label: "Name", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["title"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "handle", label: "Handle", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "handle",
     windowPaths: ["handle"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "descriptionHtml", label: "Description", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "html", normalizerId: "sanitize-html",
     windowPaths: ["descriptionHtml"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "vendor", label: "Vendor", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["vendor"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "productType", label: "Product type", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["productType"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "tags", label: "Tags", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "list", normalizerId: "sorted-string-list",
     windowPaths: ["tags"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "status", label: "Status", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "enum", normalizerId: "product-status",
     windowPaths: ["status"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "seoTitle", label: "SEO title", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["seo.title"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "seoDescription", label: "SEO description", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["seo.description"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "category", label: "Product category", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "identity", normalizerId: "category-id",
     windowPaths: ["category", "category.id"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "media", label: "Media gallery", scope: "base", section: "media",
     ownership: "shopify", valueType: "list", normalizerId: "media-gallery",
     // Whole-gallery adopt path; identity leaves use media.* keys below.
     windowPaths: ["media"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "mediaRemoved", contractKey: "media.removed", label: "Removed photo",
     scope: "base", section: "media", ownership: "shopify", valueType: "identity",
     normalizerId: "media-gallery-identity", windowPaths: [],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "mediaAdded", contractKey: "media.added", label: "New photo",
     scope: "base", section: "media", ownership: "shopify", valueType: "identity",
     normalizerId: "media-gallery-identity", windowPaths: [],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "mediaMoved", contractKey: "media.moved", label: "Photo order",
     scope: "base", section: "media", ownership: "shopify", valueType: "list",
     normalizerId: "media-gallery-identity", windowPaths: [],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "mediaAlt", contractKey: "media.alt", label: "Photo alt",
     scope: "base", section: "media", ownership: "shopify", valueType: "string",
     normalizerId: "media-gallery-identity", windowPaths: [],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "publications", label: "Publications", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "list", normalizerId: "publications",
     windowPaths: ["publications"], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    affectsSite: true,
   }),
   field({
     key: "options", label: "Options", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "list", normalizerId: "product-options",
     windowPaths: ["options"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "collections", label: "Collections", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "list", normalizerId: "collection-membership",
     windowPaths: ["collections"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "metafields", label: "Metafields", scope: "base", section: "metafields",
     ownership: "shopify", valueType: "json", normalizerId: "metafield-map",
     windowPaths: ["metafields"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "sku", label: "Variant SKU", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["variants[].sku"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "price", label: "Price", scope: "base", section: "price",
     ownership: "shopify", valueType: "money", normalizerId: "money-amount",
     windowPaths: ["variants[].price"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "compareAtPrice", label: "Compare-at price", scope: "base", section: "price",
     ownership: "shopify", valueType: "money", normalizerId: "money-amount",
     windowPaths: ["variants[].compareAtPrice"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "taxable", label: "Charge tax", scope: "base", section: "price",
     ownership: "shopify", valueType: "boolean", normalizerId: "boolean",
     windowPaths: ["variants[].taxable"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: false,
   }),
   field({
     key: "inventoryQuantity", label: "Available quantity", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "number", normalizerId: "integer",
     windowPaths: ["variants[].inventoryQuantity", "totalInventory"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "barcode", label: "Barcode", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["variants[].barcode"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "inventoryPolicy", label: "Inventory policy", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "enum", normalizerId: "inventory-policy",
     windowPaths: ["variants[].inventoryPolicy"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "selectedOptions", label: "Selected options", scope: "base", section: "essentials",
     ownership: "shopify", valueType: "list", normalizerId: "selected-options",
     windowPaths: ["variants[].selectedOptions"], applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "inventoryItemId", label: "Inventory item", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "identity", normalizerId: "gid",
     windowPaths: ["variants[].inventoryItem.id"], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    affectsSite: false,
   }),
   field({
     key: "requiresShipping", label: "Requires shipping", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "boolean", normalizerId: "boolean",
     windowPaths: ["variants[].inventoryItem.requiresShipping"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: false,
   }),
   field({
     key: "tracked", label: "Track quantity", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "boolean", normalizerId: "boolean",
     windowPaths: ["variants[].inventoryItem.tracked"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "unitCost", label: "Cost", scope: "base", section: "price",
     ownership: "shopify", valueType: "money", normalizerId: "money-object",
     windowPaths: ["variants[].inventoryItem.unitCost"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: false,
   }),
   field({
     key: "countryCodeOfOrigin", label: "Country of origin", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "string", normalizerId: "country-code",
     windowPaths: ["variants[].inventoryItem.countryCodeOfOrigin"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   field({
     key: "harmonizedSystemCode", label: "HS code", scope: "base", section: "inventory",
     ownership: "shopify", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["variants[].inventoryItem.harmonizedSystemCode"],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: false,
   }),
   field({
     key: "measurementWeight", label: "Weight", scope: "base", section: "inventory",
@@ -246,22 +284,27 @@ export const PRODUCT_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
       "variants[].inventoryItem.measurement.weight",
     ],
     applyToSynarava: "whole-record-only", applyToShopify: "whole-record-only",
+    affectsSite: true,
   }),
   // synaravaOnly — never in commerce window / never conflicts
   field({
     key: "passport", label: "Synarava Passport", scope: "synaravaOnly", section: "passport",
     ownership: "synarava", valueType: "json", normalizerId: "passthrough",
     windowPaths: [], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    affectsSite: true,
   }),
   field({
     key: "hideSymbolism", label: "Hide symbolism", scope: "synaravaOnly", section: "details",
     ownership: "synarava", valueType: "boolean", normalizerId: "passthrough",
     windowPaths: [], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    // Storefront: resolveProductSymbolism → empty symbolism section when true.
+    affectsSite: true,
   }),
   field({
     key: "note", label: "Note", scope: "synaravaOnly", section: "details",
     ownership: "synarava", valueType: "string", normalizerId: "passthrough",
     windowPaths: [], applyToSynarava: "unsupported", applyToShopify: "unsupported",
+    affectsSite: false,
   }),
 ] as const;
 
@@ -270,28 +313,33 @@ export const COLLECTION_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
     key: "title", contractKey: "collection.title", label: "Name", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["title"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "handle", contractKey: "collection.handle", label: "Handle", scope: "locale", section: "essentials",
     ownership: "shared", valueType: "string", normalizerId: "handle",
     windowPaths: ["handle"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "descriptionHtml", contractKey: "collection.descriptionHtml", label: "Description",
     scope: "locale", section: "essentials", ownership: "shared", valueType: "html",
     normalizerId: "sanitize-html", windowPaths: ["descriptionHtml"],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "seoTitle", contractKey: "collection.seoTitle", label: "SEO title", scope: "locale",
     section: "essentials", ownership: "shared", valueType: "string", normalizerId: "trim-string",
     windowPaths: ["seo.title"], applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
   field({
     key: "seoDescription", contractKey: "collection.seoDescription", label: "SEO description",
     scope: "locale", section: "essentials", ownership: "shared", valueType: "string",
     normalizerId: "trim-string", windowPaths: ["seo.description"],
     applyToSynarava: "scoped", applyToShopify: "scoped",
+    affectsSite: true,
   }),
 ] as const;
 
@@ -317,6 +365,7 @@ export const SHOP_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
     ],
     applyToSynarava: "scoped",
     applyToShopify: "unsupported",
+    affectsSite: true,
   }),
 ] as const;
 
@@ -435,6 +484,51 @@ export function lookupContractByKey(contractKey: string): SyncFieldDef | null {
     ?? COLLECTION_COMMERCE_FIELDS.find((f) => f.contractKey === contractKey)
     ?? SHOP_COMMERCE_FIELDS.find((f) => f.contractKey === contractKey)
     ?? null;
+}
+
+const ALL_COMMERCE_FIELDS: readonly SyncFieldDef[] = [
+  ...PRODUCT_COMMERCE_FIELDS,
+  ...COLLECTION_COMMERCE_FIELDS,
+  ...SHOP_COMMERCE_FIELDS,
+];
+
+const AFFECTS_SITE_BY_LABEL = new Map(
+  ALL_COMMERCE_FIELDS.map((field) => [field.label, field.affectsSite] as const),
+);
+
+/**
+ * Whether a conflict row affects the storefront.
+ * Prefer contractKey / path lookup; fall back to label; presence → true;
+ * unknown commerce → true (safer: show under “Affects the site”).
+ */
+export function affectsSiteForConflictField(field: {
+  origin?: string;
+  contractKey?: string | null;
+  path?: string | null;
+  label: string;
+  fieldKey?: string;
+}): boolean {
+  if (field.origin === "PRESENCE") return true;
+  if (field.contractKey) {
+    const byKey = lookupContractByKey(field.contractKey);
+    if (byKey) return byKey.affectsSite;
+  }
+  if (field.path) {
+    for (const resource of ["PRODUCT", "COLLECTION", "SHOP"] as const) {
+      const byPath = lookupContractForPath(field.path, resource);
+      if (byPath) return byPath.affectsSite;
+    }
+  }
+  const byLabel = AFFECTS_SITE_BY_LABEL.get(field.label);
+  if (typeof byLabel === "boolean") return byLabel;
+  // Translation leaves share commerce surfaces (title/handle/seo…).
+  if (field.origin === "TRANSLATION" && field.fieldKey) {
+    const leaf = field.fieldKey.split(":").at(-1) ?? "";
+    const meta = lookupTranslationContractMeta(leaf, "PRODUCT");
+    const byTranslation = lookupContractByKey(meta.contractKey);
+    if (byTranslation) return byTranslation.affectsSite;
+  }
+  return true;
 }
 
 /**

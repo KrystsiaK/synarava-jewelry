@@ -78,6 +78,65 @@ export type ConflictApplyOutcome = {
   results: Array<{ entityId: string; ok: boolean; message?: string | null }>;
 };
 
+/** Confirm-cycle progress reported to the view (no invented percentages). */
+export type ConflictApplyProgress = {
+  done: number;
+  total: number;
+  currentEntityTitle: string | null;
+  failedCount: number;
+  status: "idle" | "applying" | "done" | "error";
+};
+
+/**
+ * Steps = one field-level batch (if any) + one step per whole-record entry.
+ * Matches the confirm() loop in useConflictResolver.
+ */
+export function countConflictApplySteps(
+  entries: ReadonlyArray<Pick<ConflictPreviewEntry, "wholeRecord">>,
+): number {
+  const hasFieldLevel = entries.some((entry) => !entry.wholeRecord);
+  const wholeCount = entries.filter((entry) => entry.wholeRecord).length;
+  return (hasFieldLevel ? 1 : 0) + wholeCount;
+}
+
+/**
+ * Format publications conflict values as channel names
+ * ("GraphiQL App · Facebook & Instagram") instead of raw JSON.
+ */
+export function formatPublicationsDisplay(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "—" || trimmed.startsWith("— ")) return raw;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    const names = extractPublicationNames(parsed);
+    if (names.length > 0) return names.join(" · ");
+  } catch {
+    // not JSON — keep as-is
+  }
+  return raw;
+}
+
+function extractPublicationNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names: string[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const publication = record.publication;
+    if (publication && typeof publication === "object") {
+      const name = (publication as { name?: unknown }).name;
+      if (typeof name === "string" && name.trim()) {
+        names.push(name.trim());
+        continue;
+      }
+    }
+    if (typeof record.name === "string" && record.name.trim()) {
+      names.push(record.name.trim());
+    }
+  }
+  return names;
+}
+
 export type ConflictResolverAdapter = {
   entityNoun: string;
   entityNounPlural: string;
@@ -191,6 +250,22 @@ export function displaySideValue(field: CatalogConflictField, side: "shopify" | 
     }
   }
   return raw || "— empty —";
+}
+
+/** Glass view: publications as channel names; other fields via displaySideValue. */
+export function displayGlassSideValue(
+  field: CatalogConflictField,
+  side: "shopify" | "synarava",
+): string {
+  const base = displaySideValue(field, side);
+  if (
+    field.label === "Publications"
+    || field.contractKey === "publications"
+    || field.fieldKey.includes("publications")
+  ) {
+    return formatPublicationsDisplay(base);
+  }
+  return base;
 }
 
 export type ConflictResolverProps = {

@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { ConflictResolver, type ConflictResolverAdapter } from "@/components/synarava-cms/conflict-resolver";
+import { GlassConfirmFooter } from "@/components/synarava-cms/views/glass/parts";
+import "@/components/synarava-cms/views/glass/adm-glass.css";
 import type { CatalogConflictField } from "@/lib/shopify/catalog-conflict";
 
 const titleField: CatalogConflictField = {
@@ -294,5 +296,184 @@ export const ConfirmReducedMotion: Story = {
     await expect(within(preview).getByRole("heading", { name: "Title: Synarava → Shopify" })).toBeInTheDocument();
     await expect(within(preview).getByText("All languages")).toBeInTheDocument();
     await expect(within(preview).getByText("PT · Português")).toBeInTheDocument();
+  },
+};
+
+const unitCostField: CatalogConflictField = {
+  fieldKey: "commerce:unitCost",
+  label: "Cost",
+  scope: { kind: "SHARED" },
+  origin: "COMMERCE",
+  targetKind: "NATIVE",
+  synaravaValue: "40.00 EUR",
+  shopifyValue: "42.00 EUR",
+  localFingerprint: "local-cost",
+  shopifyFingerprint: "shopify-cost",
+  allowedDirections: ["SHOPIFY_TO_SYNARAVA", "SYNARAVA_TO_SHOPIFY"],
+  blockedReason: null,
+  contractKey: "unitCost",
+};
+
+const publicationsField: CatalogConflictField = {
+  fieldKey: "commerce:publications",
+  label: "Publications",
+  scope: { kind: "SHARED" },
+  origin: "COMMERCE",
+  targetKind: "NATIVE",
+  synaravaValue: JSON.stringify([
+    { isPublished: true, publication: { id: "1", name: "GraphiQL App" } },
+    { isPublished: true, publication: { id: "2", name: "Facebook & Instagram" } },
+  ]),
+  shopifyValue: JSON.stringify([
+    { isPublished: true, publication: { id: "1", name: "Online Store" } },
+  ]),
+  localFingerprint: "local-pub",
+  shopifyFingerprint: "shopify-pub",
+  allowedDirections: [],
+  blockedReason: "Publications are Shopify-owned.",
+  contractKey: "publications",
+};
+
+const legendAdapter: ConflictResolverAdapter = {
+  entityNoun: "product",
+  entityNounPlural: "products",
+  ariaLabel: "Product conflicts",
+  loadEntityFields: async () => ({ fields: [priceField, unitCostField, publicationsField] }),
+  previewSelections: async () => ({ preview: { truncated: false, excluded: [], entries: [] } }),
+  applySelections: async () => ({
+    outcome: { appliedCount: 0, failedCount: 0, results: [] },
+  }),
+};
+
+/** Legend + Affects the site / Shopify only groups + publications channel names. */
+export const GlassAffectsLegend: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: legendAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await canvas.findByText("Affects the site");
+    await expect(canvas.getByText("Shopify only")).toBeInTheDocument();
+    await expect(canvas.getByText("GraphiQL App · Facebook & Instagram")).toBeInTheDocument();
+    await expect(canvas.getByText("Online Store")).toBeInTheDocument();
+  },
+};
+
+function ProgressFooterStory({
+  progress,
+}: {
+  progress: {
+    done: number;
+    total: number;
+    currentEntityTitle: string | null;
+    failedCount: number;
+    status: "idle" | "applying" | "done" | "error";
+  };
+}) {
+  return (
+    <div className="adm-glass-root p-8">
+      <div className="adm-glass adm-glass__panel mx-[initial] max-w-3xl overflow-hidden">
+        <GlassConfirmFooter
+          directionSummary="0 changes to Shopify · 5 changes to Synarava"
+          hasClears={false}
+          clearAckLabel=""
+          acknowledgeClears={false}
+          onAcknowledgeChange={() => undefined}
+          applying={progress.status === "applying"}
+          canConfirm
+          onClose={() => undefined}
+          onConfirm={() => undefined}
+          progress={progress}
+        />
+      </div>
+    </div>
+  );
+}
+
+export const GlassProgressApplying: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
+  render: () => (
+    <ProgressFooterStory
+      progress={{
+        done: 1,
+        total: 5,
+        currentEntityTitle: "Lava Ring",
+        failedCount: 0,
+        status: "applying",
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Lava Ring")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Applying 2 of 5" })).toBeInTheDocument();
+  },
+};
+
+export const GlassProgressDone: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
+  render: () => (
+    <ProgressFooterStory
+      progress={{
+        done: 5,
+        total: 5,
+        currentEntityTitle: "Lava Ring",
+        failedCount: 0,
+        status: "done",
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "✓ Applied" })).toBeInTheDocument();
+  },
+};
+
+export const GlassProgressError: Story = {
+  args: {
+    open: true,
+    onClose: () => undefined,
+    adapter: productAdapter,
+    entityIds: ["p1"],
+    entities: [{ id: "p1", name: "Lava Ring", detail: "SKU LAVA-1" }],
+    focusedEntityId: "p1",
+    onToast: () => undefined,
+  },
+  render: () => (
+    <ProgressFooterStory
+      progress={{
+        done: 3,
+        total: 5,
+        currentEntityTitle: "Lava Ring",
+        failedCount: 1,
+        status: "error",
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "3 of 5 applied · 1 failed" })).toBeInTheDocument();
   },
 };

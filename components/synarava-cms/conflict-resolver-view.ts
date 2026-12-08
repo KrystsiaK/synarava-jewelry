@@ -10,6 +10,7 @@
 import type { ComponentType, ReactNode, Ref } from "react";
 
 import type {
+  ConflictApplyProgress,
   ConflictEntitySummary,
   ConflictPreviewEntry,
   ConflictPreviewModel,
@@ -38,6 +39,8 @@ export type ConflictDialogProps = {
 export type ConflictEntityHeaderProps = {
   summary: ConflictConfirmEntity;
   entityNoun: string;
+  /** Glass: show Affects the site / Shopify only legend. */
+  showAffectsLegend?: boolean;
 };
 
 export type ConflictValueRowProps = {
@@ -85,6 +88,7 @@ export type ConflictConfirmDialogProps = {
   resultMessage: string | null;
   onClose: () => void;
   onConfirm: (acknowledgeClears: boolean) => void;
+  progress?: ConflictApplyProgress | null;
 };
 
 export type ConflictConfirmFooterProps = {
@@ -97,6 +101,7 @@ export type ConflictConfirmFooterProps = {
   canConfirm: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  progress?: ConflictApplyProgress | null;
 };
 
 export type ConflictBusyOverlayProps = {

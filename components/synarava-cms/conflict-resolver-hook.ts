@@ -12,6 +12,7 @@ import { useAdminShopifyCheckRunning } from "@/components/admin/translations/adm
 import {
   CONFLICT_DIRECTIONS,
   MAX_LOAD_ENTITIES,
+  countConflictApplySteps,
   effectiveDirections,
   isSelectableField,
   isWholeRecordField,
@@ -19,6 +20,7 @@ import {
   pluralFields,
   selectionKey,
   type ConflictApplyOutcome,
+  type ConflictApplyProgress,
   type ConflictEntitySummary,
   type ConflictPreviewEntry,
   type ConflictPreviewModel,
@@ -56,6 +58,8 @@ export type ConflictResolverModel = {
   truncatedLoad: boolean;
   titleText: string;
   focusedRef: RefObject<HTMLElement | null>;
+  /** Confirm-cycle step report for the view (null when idle). */
+  progress: ConflictApplyProgress | null;
 };
 
 export type ConflictResolverActions = {
@@ -119,6 +123,7 @@ export function useConflictResolver(
   const [selections, setSelections] = useState<Record<string, CatalogConflictDirection>>({});
   const [preview, setPreview] = useState<ConflictPreviewModel | null>(null);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
+  const [progress, setProgress] = useState<ConflictApplyProgress | null>(null);
   const focusedRef = useRef<HTMLElement>(null);
   const checkRunning = useAdminShopifyCheckRunning();
   const supportsWholeRecord = Boolean(adapter.supportsWholeRecord && adapter.applyWholeRecord);
@@ -224,6 +229,7 @@ export function useConflictResolver(
     setPreview(null);
     setSelections({});
     setResultMessage(null);
+    setProgress(null);
     onClose();
   }
 
@@ -231,6 +237,7 @@ export function useConflictResolver(
     if (applying) return;
     setPreview(null);
     setResultMessage(null);
+    setProgress(null);
   }
 
   function runApplyPreview() {
@@ -309,10 +316,24 @@ export function useConflictResolver(
       let failedCount = 0;
       const results: ConflictApplyOutcome["results"] = [];
       const successNotes: string[] = [];
+      const fieldEntries = submitted.entries.filter((entry) => !entry.wholeRecord);
+      const wholeEntries = submitted.entries.filter((entry) => entry.wholeRecord);
+      const total = countConflictApplySteps(submitted.entries);
+      let done = 0;
+      const titleFor = (entityId: string) => entitiesById.get(entityId)?.name ?? entityId;
+      const firstTitle = fieldEntries[0]
+        ? titleFor(fieldEntries[0].entityId)
+        : wholeEntries[0]
+          ? titleFor(wholeEntries[0].entityId)
+          : null;
+      setProgress({
+        done: 0,
+        total,
+        currentEntityTitle: firstTitle,
+        failedCount: 0,
+        status: "applying",
+      });
       try {
-        const fieldEntries = submitted.entries.filter((entry) => !entry.wholeRecord);
-        const wholeEntries = submitted.entries.filter((entry) => entry.wholeRecord);
-
         if (fieldEntries.length > 0) {
           const result = await adapter.applySelections({
             acknowledgeClears,
@@ -328,6 +349,13 @@ export function useConflictResolver(
             const message = result.error ?? "Could not apply the changes.";
             setResultMessage(message);
             onToast(message, "error");
+            setProgress({
+              done,
+              total,
+              currentEntityTitle: firstTitle,
+              failedCount: 1,
+              status: "error",
+            });
             return;
           }
           appliedCount += result.outcome.appliedCount;
@@ -336,9 +364,24 @@ export function useConflictResolver(
           if (result.success) successNotes.push(result.success);
           if (result.error) onToast(result.error, result.outcome.appliedCount > 0 ? "info" : "error");
           if (result.warning) onToast(result.warning, "info");
+          done += 1;
+          setProgress({
+            done,
+            total,
+            currentEntityTitle: wholeEntries[0] ? titleFor(wholeEntries[0].entityId) : firstTitle,
+            failedCount,
+            status: "applying",
+          });
         }
 
         for (const entry of wholeEntries) {
+          setProgress({
+            done,
+            total,
+            currentEntityTitle: titleFor(entry.entityId),
+            failedCount,
+            status: "applying",
+          });
           try {
             // One aggregate leaf → one fingerprint expectation → one whole-record call.
             const whole = await adapter.applyWholeRecord?.(entry.entityId, entry.direction, [{
@@ -351,6 +394,14 @@ export function useConflictResolver(
               const message = whole?.error ?? "Whole-item sync failed.";
               results.push({ entityId: entry.entityId, ok: false, message });
               onToast(message, "error");
+              done += 1;
+              setProgress({
+                done,
+                total,
+                currentEntityTitle: titleFor(entry.entityId),
+                failedCount,
+                status: "applying",
+              });
               continue;
             }
             appliedCount += 1;
@@ -363,6 +414,14 @@ export function useConflictResolver(
             results.push({ entityId: entry.entityId, ok: false, message });
             onToast(message, "error");
           }
+          done += 1;
+          setProgress({
+            done,
+            total,
+            currentEntityTitle: titleFor(entry.entityId),
+            failedCount,
+            status: "applying",
+          });
         }
 
         const outcome: ConflictApplyOutcome = { appliedCount, failedCount, results };
@@ -378,6 +437,13 @@ export function useConflictResolver(
           onToast(message, "error");
         }
         setSelections({});
+        setProgress({
+          done: total,
+          total,
+          currentEntityTitle: firstTitle,
+          failedCount,
+          status: failedCount > 0 ? "error" : "done",
+        });
         if (outcome.appliedCount > 0) {
           const ids = [...new Set(outcome.results.filter((item) => item.ok).map((item) => item.entityId))];
           onApplied?.({ entityIds: ids, appliedCount: outcome.appliedCount });
@@ -387,6 +453,13 @@ export function useConflictResolver(
         const message = error instanceof Error ? error.message : "Could not apply the changes.";
         setResultMessage(message);
         onToast(message, appliedCount > 0 ? "info" : "error");
+        setProgress({
+          done,
+          total,
+          currentEntityTitle: firstTitle,
+          failedCount: failedCount + (appliedCount === 0 ? 1 : 0),
+          status: "error",
+        });
         // Audit ~846-905: field writes already done — still notify when appliedCount > 0.
         if (appliedCount > 0) {
           const ids = [...new Set(results.filter((item) => item.ok).map((item) => item.entityId))];
@@ -429,6 +502,7 @@ export function useConflictResolver(
     truncatedLoad,
     titleText,
     focusedRef,
+    progress,
   };
 
   const actions: ConflictResolverActions = {

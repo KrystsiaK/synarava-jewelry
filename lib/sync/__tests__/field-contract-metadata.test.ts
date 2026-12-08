@@ -55,6 +55,7 @@ describe("field contract completeness (PR-6)", () => {
         expect(field.normalizerId.length).toBeGreaterThan(0);
         expect(["scoped", "whole-record-only", "unsupported"]).toContain(field.applyToSynarava);
         expect(["scoped", "whole-record-only", "unsupported"]).toContain(field.applyToShopify);
+        expect(typeof field.affectsSite).toBe("boolean");
         expect(field.scopedApply).toBe(
           field.applyToSynarava === "scoped" && field.applyToShopify === "scoped",
         );

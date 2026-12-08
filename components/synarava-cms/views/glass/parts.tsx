@@ -23,11 +23,12 @@ import {
   CONFLICT_DIRECTIONS,
   CONFLICT_UI_COPY,
   MAX_LOAD_ENTITIES,
-  displaySideValue,
+  displayGlassSideValue,
   effectiveDirections,
   isLocaleScope,
   isWholeRecordField,
   pluralFields,
+  type ConflictApplyProgress,
 } from "@/components/synarava-cms/conflict-resolver-shared";
 import type {
   ConflictBusyOverlayProps,
@@ -42,6 +43,7 @@ import type {
   ConflictValueRowProps,
 } from "@/components/synarava-cms/conflict-resolver-view";
 import { AnimatedModal } from "@/components/ui/animated-modal";
+import { affectsSiteForConflictField } from "@/lib/sync/field-registry";
 
 type GlassButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost";
@@ -105,17 +107,47 @@ export function GlassLocaleMark({ field }: ConflictLocaleMarkProps) {
   );
 }
 
+export function GlassAffectsLegend() {
+  return (
+    <ul className="adm-glass__legend" aria-label="Field impact legend">
+      <li className="adm-glass__legend-item">
+        <span className="adm-glass__legend-swatch adm-glass__legend-swatch--site" aria-hidden="true" />
+        Affects the site
+      </li>
+      <li className="adm-glass__legend-item">
+        <span className="adm-glass__legend-swatch adm-glass__legend-swatch--shopify" aria-hidden="true" />
+        Shopify only
+      </li>
+    </ul>
+  );
+}
+
 export function GlassEntityHeader({
   summary,
   entityNoun,
+  showAffectsLegend = false,
 }: ConflictEntityHeaderProps) {
   return (
     <div className="adm-glass__entity-head">
       <h3 className="adm-glass__section-title truncate">
         {formatConflictEntityHeader(summary, entityNoun)}
       </h3>
+      {showAffectsLegend ? <GlassAffectsLegend /> : null}
     </div>
   );
+}
+
+type GlassConflictField = ConflictFieldCardProps["field"];
+
+/** Split conflict fields into storefront-affecting vs Shopify-only groups. */
+export function partitionFieldsByAffectsSite(fields: GlassConflictField[]) {
+  const site: GlassConflictField[] = [];
+  const shopifyOnly: GlassConflictField[] = [];
+  for (const field of fields) {
+    if (affectsSiteForConflictField(field)) site.push(field);
+    else shopifyOnly.push(field);
+  }
+  return { site, shopifyOnly };
 }
 
 export function GlassValueRow({
@@ -202,9 +234,12 @@ export function GlassFieldCard({
   const selected =
     selectedDirection === CONFLICT_DIRECTIONS.SHOPIFY_TO_SYNARAVA
     || selectedDirection === CONFLICT_DIRECTIONS.SYNARAVA_TO_SHOPIFY;
+  const shopifyOnly = !affectsSiteForConflictField(field);
 
   return (
-    <section className={`adm-glass__card${selected ? " adm-glass__card--selected" : ""}`}>
+    <section
+      className={`adm-glass__card${selected ? " adm-glass__card--selected" : ""}${shopifyOnly ? " adm-glass__card--shopify-only" : ""}`}
+    >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <GlassLocaleMark field={field} />
         <h3 className="adm-glass__section-title">{field.label}</h3>
@@ -216,7 +251,7 @@ export function GlassFieldCard({
         {canTakeShopify ? (
           <GlassValueRow
             label="Shopify"
-            value={displaySideValue(field, "shopify")}
+            value={displayGlassSideValue(field, "shopify")}
             previewUrl={field.previewUrl}
             selected={selectedDirection === CONFLICT_DIRECTIONS.SHOPIFY_TO_SYNARAVA}
             disabled={busy}
@@ -226,14 +261,14 @@ export function GlassFieldCard({
         ) : (
           <GlassValueRow
             label="Shopify"
-            value={displaySideValue(field, "shopify")}
+            value={displayGlassSideValue(field, "shopify")}
             previewUrl={field.previewUrl}
           />
         )}
         {canKeepOurs ? (
           <GlassValueRow
             label="Synarava (ours)"
-            value={displaySideValue(field, "synarava")}
+            value={displayGlassSideValue(field, "synarava")}
             previewUrl={field.previewUrl}
             selected={selectedDirection === CONFLICT_DIRECTIONS.SYNARAVA_TO_SHOPIFY}
             disabled={busy}
@@ -243,7 +278,7 @@ export function GlassFieldCard({
         ) : (
           <GlassValueRow
             label="Synarava (ours)"
-            value={displaySideValue(field, "synarava")}
+            value={displayGlassSideValue(field, "synarava")}
             previewUrl={field.previewUrl}
           />
         )}
@@ -335,6 +370,16 @@ function GlassConfirmChangeRow({
   );
 }
 
+function confirmProgressLabel(progress: ConflictApplyProgress | null | undefined): string {
+  if (!progress || progress.status === "idle") return "Confirm changes";
+  if (progress.status === "done" && progress.failedCount === 0) return "✓ Applied";
+  if (progress.status === "error" || progress.failedCount > 0) {
+    return `${progress.done} of ${progress.total} applied · ${progress.failedCount} failed`;
+  }
+  const shown = Math.min(progress.total, Math.max(1, progress.done + 1));
+  return `Applying ${shown} of ${progress.total}`;
+}
+
 export function GlassConfirmFooter({
   directionSummary,
   hasClears,
@@ -345,10 +390,35 @@ export function GlassConfirmFooter({
   canConfirm,
   onClose,
   onConfirm,
+  progress = null,
 }: ConflictConfirmFooterProps) {
+  const label = confirmProgressLabel(progress);
+  const ratio = progress && progress.total > 0
+    ? Math.min(1, progress.done / progress.total)
+    : applying
+      ? 0
+      : 0;
+  const fillStyle = progress && (progress.status === "applying" || progress.status === "done" || progress.status === "error")
+    ? {
+        ["--adm-glass-progress" as string]: `${Math.round(ratio * 100)}%`,
+      }
+    : undefined;
+  const progressTone = progress?.status === "error" || (progress && progress.failedCount > 0)
+    ? "adm-glass__btn--progress-error"
+    : progress?.status === "done"
+      ? "adm-glass__btn--progress-done"
+      : progress
+        ? "adm-glass__btn--progress"
+        : "";
+
   return (
     <footer className="adm-glass__footer">
       <div className="min-w-0 space-y-2">
+        {progress?.currentEntityTitle ? (
+          <p className="adm-glass__caption font-semibold" aria-live="polite">
+            {progress.currentEntityTitle}
+          </p>
+        ) : null}
         <p className="adm-glass__caption font-semibold" role="status">{directionSummary}</p>
         {hasClears ? (
           <label className="adm-glass__caption flex max-w-xl items-start gap-2">
@@ -357,6 +427,7 @@ export function GlassConfirmFooter({
               checked={acknowledgeClears}
               onChange={(event) => onAcknowledgeChange(event.target.checked)}
               className="mt-0.5"
+              disabled={applying}
             />
             <span>{clearAckLabel}</span>
           </label>
@@ -370,10 +441,13 @@ export function GlassConfirmFooter({
         </GlassButton>
         <GlassButton
           variant="primary"
+          className={progressTone}
+          style={fillStyle}
           onClick={onConfirm}
           disabled={applying || !canConfirm}
+          aria-live="polite"
         >
-          {applying ? "Applying…" : "Confirm changes"}
+          {label}
         </GlassButton>
       </div>
     </footer>
@@ -388,6 +462,7 @@ export function GlassConfirmDialog({
   resultMessage,
   onClose,
   onConfirm,
+  progress = null,
 }: ConflictConfirmDialogProps) {
   const [acknowledgeClears, setAcknowledgeClears] = useState(false);
   const hasClears = preview.entries.some((entry) => entry.willClearNonEmptyValue);
@@ -498,6 +573,7 @@ export function GlassConfirmDialog({
         canConfirm={preview.entries.length > 0 && !(hasClears && !acknowledgeClears)}
         onClose={onClose}
         onConfirm={() => onConfirm(acknowledgeClears)}
+        progress={progress}
       />
     </AnimatedModal>
   );
