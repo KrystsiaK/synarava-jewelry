@@ -27,11 +27,14 @@ export type ProductReviewField =
   | "title"
   | "body"
   | "authorName"
-  | "authorEmail";
+  | "authorEmail"
+  | "photos"
+  | "photosConsent"
+  | "formTiming";
 
 export type ProductReviewActionState = {
   notice?: ProductReviewNotice;
-  fieldErrors?: Partial<Record<ProductReviewField, ProductReviewField>>;
+  fieldErrors?: Partial<Record<ProductReviewField, string>>;
   average?: number | null;
   count?: number;
   reviews?: PublicProductReview[];

@@ -12,6 +12,7 @@ import {
   updateProductReviewOriginal,
   upsertProductReviewTranslation,
 } from "@/lib/reviews/mutations";
+import { deleteReviewPhotoObject } from "@/lib/reviews/photo-storage";
 import { productReviewStatusSchema } from "@/lib/reviews/schema";
 import {
   setProductReviewsSettings,
@@ -65,6 +66,21 @@ export async function moderateProductReviewsAction(
     return { error: "Select at least one review." };
   }
 
+  if (statusParsed.data === "PUBLISHED") {
+    const confirmSuspect = formData.get("confirmSuspect") === "true";
+    const flagged = await db.reviewUploadEvent.findMany({
+      where: { reviewId: { in: ids } },
+      select: { reviewId: true },
+      distinct: ["reviewId"],
+    });
+    if (flagged.length > 0 && !confirmSuspect) {
+      return {
+        error:
+          "One or more reviews have upload risk signals. Confirm publish after a manual check.",
+      };
+    }
+  }
+
   try {
     const updated = await setProductReviewStatus({
       ids,
@@ -85,6 +101,45 @@ export async function moderateProductReviewsAction(
     }
     throw error;
   }
+}
+
+export async function deleteProductReviewPhotoAction(
+  formData: FormData,
+): Promise<AdminReviewsActionState> {
+  await requireAdminSession("/admin/reviews");
+  const photoId = String(formData.get("photoId") ?? "").trim();
+  if (!photoId) return { error: "Photo id is required." };
+
+  const photo = await db.productReviewPhoto.findUnique({
+    where: { id: photoId },
+    select: { id: true, storageKey: true, reviewId: true },
+  });
+  if (!photo) return { error: "Photo not found." };
+
+  await db.productReviewPhoto.delete({ where: { id: photo.id } });
+  await deleteReviewPhotoObject(photo.storageKey);
+  await revalidateReviewedProducts([photo.reviewId]);
+  revalidatePath("/admin/reviews");
+  return { success: "Photo deleted." };
+}
+
+/** Hard-delete a review and its S3 photo objects (DB cascade cleans rows). */
+export async function deleteProductReviewAction(
+  formData: FormData,
+): Promise<AdminReviewsActionState> {
+  await requireAdminSession("/admin/reviews");
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { error: "Review id is required." };
+
+  const photos = await db.productReviewPhoto.findMany({
+    where: { reviewId: id },
+    select: { storageKey: true },
+  });
+  await db.productReview.delete({ where: { id } });
+  await Promise.all(photos.map((photo) => deleteReviewPhotoObject(photo.storageKey)));
+  revalidatePath("/admin/reviews");
+  revalidatePath("/admin");
+  return { success: "Review deleted." };
 }
 
 export async function saveProductReviewsSettingsAction(

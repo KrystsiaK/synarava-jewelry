@@ -3,6 +3,7 @@
 import { Star } from "@phosphor-icons/react/ssr";
 
 import type { ProductReviewActionState } from "@/app/actions/product-reviews";
+import { ReviewPhotoField } from "@/components/reviews/review-photo-field";
 import { ArtifactButton } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/locales";
@@ -15,6 +16,7 @@ export function ReviewForm({
   pending,
   selectedRating,
   onSelectRating,
+  formTimingToken,
 }: {
   productSlug: string;
   locale: Locale;
@@ -23,6 +25,7 @@ export function ReviewForm({
   pending: boolean;
   selectedRating: number;
   onSelectRating: (rating: number) => void;
+  formTimingToken: string;
 }) {
   const { t, plural } = useTranslations();
   const notice = state.notice ? t(`reviews.form.${state.notice}`) : null;
@@ -36,8 +39,9 @@ export function ReviewForm({
       <form action={formAction} className="mt-5 grid gap-5">
         <input type="hidden" name="productSlug" value={productSlug} />
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="formTiming" value={formTimingToken} />
         {/* Honeypot — leave empty */}
-        <div className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+        <div className="absolute left-[-10000px] top-0 h-px w-px overflow-hidden" aria-hidden="true">
           <label>
             Company
             <input type="text" name="company" tabIndex={-1} autoComplete="off" />
@@ -159,6 +163,13 @@ export function ReviewForm({
             </span>
           ) : null}
         </label>
+
+        <ReviewPhotoField
+          disabled={pending}
+          error={state.fieldErrors?.photos}
+          consentError={Boolean(state.fieldErrors?.photosConsent)}
+        />
+
         {notice && noticeIsError ? (
           <p role="alert" className="text-sm text-couture-red">
             {notice}

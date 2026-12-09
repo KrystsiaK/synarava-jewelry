@@ -6,23 +6,26 @@ import { useRouter } from "next/navigation";
 import { EyeOff, RotateCcw, Upload } from "lucide-react";
 
 import {
+  deleteProductReviewPhotoAction,
   moderateProductReviewsAction,
   type AdminReviewsActionState,
 } from "@/app/admin/actions/reviews";
 import { ReviewTranslationCard } from "@/components/admin/reviews/review-translation-card";
-import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import type { AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminAlert,
   AdminButton,
+  AdminConfirmModal,
   AdminEntityList,
   AdminIconButton,
   AdminListWorkspace,
   AdminSelectField,
+  AdminSignalChip,
   AdminStatusBadge,
   AdminTextField,
 } from "@/components/synarava-cms";
+import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
 import { listStateToSearchString } from "@/lib/list-state";
 import {
   ADMIN_REVIEW_LOCALE_OPTIONS,
@@ -59,6 +62,7 @@ export function ReviewsCms({
   const [queryDraft, setQueryDraft] = useState(initialListState.q);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [hideConfirmIds, setHideConfirmIds] = useState<string[] | null>(null);
+  const [suspectPublishIds, setSuspectPublishIds] = useState<string[] | null>(null);
   const [actionState, setActionState] = useState<AdminReviewsActionState>({});
   const [isPending, startTransition] = useTransition();
 
@@ -86,11 +90,27 @@ export function ReviewsCms({
     });
   }
 
-  function runModerate(ids: string[], status: "PUBLISHED" | "HIDDEN" | "PENDING") {
+  function requestPublish(ids: string[]) {
+    const suspects = page.items.filter(
+      (item) => ids.includes(item.id) && (item.signals?.length ?? 0) > 0,
+    );
+    if (suspects.length > 0) {
+      setSuspectPublishIds(ids);
+      return;
+    }
+    runModerate(ids, "PUBLISHED");
+  }
+
+  function runModerate(
+    ids: string[],
+    status: "PUBLISHED" | "HIDDEN" | "PENDING",
+    confirmSuspect = false,
+  ) {
     if (ids.length === 0) return;
     startTransition(async () => {
       const formData = new FormData();
       formData.set("status", status);
+      if (confirmSuspect) formData.set("confirmSuspect", "true");
       for (const id of ids) formData.append("ids", id);
       const result = await moderateProductReviewsAction(formData);
       setActionState(result);
@@ -107,6 +127,28 @@ export function ReviewsCms({
         router.refresh();
       }
       setHideConfirmIds(null);
+      setSuspectPublishIds(null);
+    });
+  }
+
+  function removePhoto(reviewId: string, photoId: string) {
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("photoId", photoId);
+      const result = await deleteProductReviewPhotoAction(formData);
+      if (result.error) pushToast({ message: result.error, tone: "error" });
+      if (result.success) {
+        pushToast({ message: result.success, tone: "success" });
+        setPage((current) => ({
+          ...current,
+          items: current.items.map((item) =>
+            item.id === reviewId
+              ? { ...item, photos: item.photos.filter((photo) => photo.id !== photoId) }
+              : item,
+          ),
+        }));
+        router.refresh();
+      }
     });
   }
 
@@ -123,7 +165,7 @@ export function ReviewsCms({
               <AdminButton
                 variant="secondary"
                 disabled={selected.size === 0 || isPending}
-                onClick={() => runModerate([...selected], "PUBLISHED")}
+                onClick={() => requestPublish([...selected])}
               >
                 Publish
               </AdminButton>
@@ -296,9 +338,10 @@ export function ReviewsCms({
                   selected={selected.has(item.id)}
                   onToggle={() => toggleId(item.id)}
                   pending={isPending}
-                  onPublish={() => runModerate([item.id], "PUBLISHED")}
+                  onPublish={() => requestPublish([item.id])}
                   onPending={() => runModerate([item.id], "PENDING")}
                   onHide={() => setHideConfirmIds([item.id])}
+                  onRemovePhoto={(photoId) => removePhoto(item.id, photoId)}
                   onItemChange={(next) =>
                     setPage((current) => ({
                       ...current,
@@ -351,6 +394,18 @@ export function ReviewsCms({
           if (hideConfirmIds) runModerate(hideConfirmIds, "HIDDEN");
         }}
       />
+      <AdminConfirmModal
+        open={Boolean(suspectPublishIds)}
+        title="Publish flagged review?"
+        description="One or more selected reviews have upload risk signals (duplicate image, rate pressure, etc.). Confirm only after a manual check."
+        confirmLabel="Publish anyway"
+        tone="danger"
+        pending={isPending}
+        onCancel={() => setSuspectPublishIds(null)}
+        onConfirm={() => {
+          if (suspectPublishIds) runModerate(suspectPublishIds, "PUBLISHED", true);
+        }}
+      />
     </div>
   );
 }
@@ -364,6 +419,7 @@ function ReviewRow({
   onPublish,
   onPending,
   onHide,
+  onRemovePhoto,
   onItemChange,
 }: {
   item: AdminReviewListItem;
@@ -374,6 +430,7 @@ function ReviewRow({
   onPublish: () => void;
   onPending: () => void;
   onHide: () => void;
+  onRemovePhoto: (photoId: string) => void;
   onItemChange: (next: AdminReviewListItem) => void;
 }) {
   const tone =
@@ -424,6 +481,51 @@ function ReviewRow({
               Fill translations: {missing.map((code) => code.toUpperCase()).join(", ")}
             </p>
           ) : null}
+          {(item.signals?.length ?? 0) > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {[...new Set(item.signals.map((signal) => signal.signal))].map((signal) => {
+                const meta =
+                  REVIEW_UPLOAD_SIGNAL_LABELS[
+                    signal as keyof typeof REVIEW_UPLOAD_SIGNAL_LABELS
+                  ];
+                return (
+                  <AdminSignalChip
+                    key={signal}
+                    label={meta?.en ?? signal}
+                    tooltip={meta?.en ?? signal}
+                    tone="warn"
+                    icon={<span aria-hidden="true">!</span>}
+                    value={meta?.short ?? signal}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+          {(item.photos?.length ?? 0) > 0 ? (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {item.photos.map((photo) => (
+                <li key={photo.id} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/media/review-photo/${encodeURIComponent(photo.id)}`}
+                    alt=""
+                    width={64}
+                    height={64}
+                    className="size-16 object-cover"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-0 top-0 bg-background/90 px-1 text-[10px]"
+                    onClick={() => onRemovePhoto(photo.id)}
+                    disabled={pending}
+                    aria-label={`Remove photo ${photo.position + 1}`}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
           <AdminIconButton
@@ -431,7 +533,9 @@ function ReviewRow({
             tooltip={
               publishBlocked
                 ? `Fill translations: ${missing.map((code) => code.toUpperCase()).join(", ")}`
-                : "Publish to storefront"
+                : (item.signals?.length ?? 0) > 0
+                  ? "Flagged upload — confirm before publish"
+                  : "Publish to storefront"
             }
             onClick={onPublish}
             disabled={pending || publishBlocked}

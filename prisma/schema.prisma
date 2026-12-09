@@ -269,6 +269,8 @@ model ProductReview {
   updatedAt        DateTime                   @updatedAt
   product          Product                    @relation(fields: [productId], references: [id], onDelete: Cascade)
   translations     ProductReviewTranslation[]
+  photos           ProductReviewPhoto[]
+  uploadEvents     ReviewUploadEvent[]
 
   @@unique([productId, authorEmail])
   @@index([status, createdAt])
@@ -276,6 +278,39 @@ model ProductReview {
   @@index([locale, status])
   @@index([rating, status])
   @@index([authorEmail])
+}
+
+/// Buyer-submitted review photos. Max 3 per review (CHECK + unique position).
+/// Served only via /media/review-photo/<id> — never open /media/<key>.
+model ProductReviewPhoto {
+  id         String        @id @default(cuid())
+  reviewId   String
+  position   Int
+  storageKey String        @unique
+  width      Int
+  height     Int
+  bytes      Int
+  sha256     String
+  createdAt  DateTime      @default(now())
+  review     ProductReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, position])
+  @@index([sha256])
+  @@index([reviewId])
+}
+
+/// Deterministic upload risk signals (no third-party scanners). IP is salted hash only.
+model ReviewUploadEvent {
+  id        String         @id @default(cuid())
+  ipHash    String
+  signal    String
+  reviewId  String?
+  createdAt DateTime       @default(now())
+  review    ProductReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  @@index([ipHash, createdAt])
+  @@index([reviewId])
+  @@index([signal, createdAt])
 }
 
 /// Admin-prepared storefront copy for a review. No row for ProductReview.locale.

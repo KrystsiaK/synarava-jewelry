@@ -16,7 +16,7 @@ const meta = {
   args: {
     productSlug: "lava-ring",
     locale: "en",
-    submitAction: async () => ({}),
+    formTimingToken: "0.placeholder",
     data: {
       average: 4.7,
       count: 3,

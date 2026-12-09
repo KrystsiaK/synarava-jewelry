@@ -12,6 +12,8 @@ vi.mock("@/components/admin/shared/admin-toast", () => ({
 
 vi.mock("@/app/admin/actions/reviews", () => ({
   moderateProductReviewsAction: vi.fn(async () => ({ success: "ok", updated: 1 })),
+  deleteProductReviewPhotoAction: vi.fn(async () => ({ success: "ok" })),
+  deleteProductReviewAction: vi.fn(async () => ({ success: "ok" })),
   saveProductReviewOriginalAction: vi.fn(async () => ({ success: "ok" })),
   saveProductReviewTranslationAction: vi.fn(async () => ({ success: "ok" })),
   generateProductReviewTranslationAction: vi.fn(async () => ({
@@ -58,6 +60,8 @@ const samplePage = {
         { locale: "pt", title: "Bela", body: "Adoro" },
         { locale: "ru", title: "Красиво", body: "Люблю" },
       ],
+      photos: [],
+      signals: [],
     },
   ],
   total: 1,

@@ -1,6 +1,13 @@
 /**
  * Storefront / JSON-LD review shape. Never includes authorEmail.
+ * Photo URLs are derived as /media/review-photo/<id> — never raw storage keys.
  */
+export type PublicReviewPhoto = {
+  id: string;
+  width: number;
+  height: number;
+};
+
 export type PublicProductReview = {
   id: string;
   rating: number;
@@ -11,6 +18,8 @@ export type PublicProductReview = {
   verificationStatus: "verified_buyer" | "unverified";
   merchantReply: string;
   merchantRepliedAt: string | null;
+  /** Present on storefront display payload; omit/empty for JSON-LD. */
+  photos?: PublicReviewPhoto[];
 };
 
 export type ProductReviewsData = {

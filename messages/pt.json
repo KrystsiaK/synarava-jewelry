@@ -662,9 +662,22 @@
         "title": "Mantenha o título abaixo de 120 caracteres.",
         "body": "Escreva pelo menos 10 caracteres, ou deixe em branco.",
         "authorName": "Introduza o seu nome.",
-        "authorEmail": "Introduza um email válido."
+        "authorEmail": "Introduza um email válido.",
+        "photos": {
+          "tooMany": "Pode adicionar até 3 fotos.",
+          "tooLarge": "Cada foto deve ter no máximo 5 MB.",
+          "tooLargeTotal": "As fotos no total devem ter no máximo 12 MB.",
+          "badFormat": "Use uma foto JPEG, PNG ou WebP.",
+          "invalid": "Não foi possível usar essa foto. Tente outra imagem."
+        },
+        "photosConsent": {
+          "required": "Confirme o consentimento das fotos para enviar fotos."
+        }
       }
-    }
+    },
+    "photosLabel": "Fotos",
+    "photosRemove": "Remover foto {index}",
+    "photosConsent": "A nossa equipa verá as fotos após verificação e, se a avaliação for publicada, os visitantes do site também. Não carregue fotos de pessoas sem o consentimento delas."
   },
   "service": {
     "contactTitle": "Precisa de uma resposta específica?",

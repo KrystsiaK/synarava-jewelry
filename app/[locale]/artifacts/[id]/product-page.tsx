@@ -18,7 +18,7 @@ import { buildProductJsonLd } from "@/lib/seo/product-json-ld";
 import { getPublicSiteUrl } from "@/lib/seo/site-url";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
 import { getProductReviewsBundle } from "@/lib/content/product-reviews";
-import { submitProductReviewAction } from "@/app/actions/product-reviews";
+import { createReviewFormTimingToken } from "@/lib/reviews/photo-security";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
 import { shouldRedirectLocalizedHandle } from "@/lib/content/handle-localization";
 import {
@@ -115,7 +115,7 @@ export default async function ProductDetailPage({ params }: Props) {
         fitVideoSrc={hasFitFilm() ? videos.braceletFilm : undefined}
         reviews={reviews}
         isSignedIn={isSignedIn}
-        submitReviewAction={submitProductReviewAction}
+        formTimingToken={createReviewFormTimingToken()}
         relatedProducts={relatedProducts}
         pairingPartners={pairingPartners}
       />
