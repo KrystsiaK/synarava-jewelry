@@ -20,6 +20,7 @@ describe("toProductReviewsData", () => {
         status: "PUBLISHED",
         verifiedPurchase: false,
         createdAt: new Date("2026-11-15T12:00:00Z"),
+        locale: "en",
       },
       {
         id: "2",
@@ -30,6 +31,7 @@ describe("toProductReviewsData", () => {
         status: "PENDING",
         verifiedPurchase: false,
         createdAt: new Date("2026-11-15T12:00:00Z"),
+        locale: "en",
       },
     ]);
     expect(data.count).toBe(1);
@@ -39,6 +41,39 @@ describe("toProductReviewsData", () => {
     expect(data.reviews[0]?.title).not.toContain("&amp;");
     expect(data.reviews[0]?.title).not.toContain("&lt;");
     expect(JSON.stringify(data)).not.toMatch(/authorEmail/i);
+  });
+
+  it("localizes title/body for the visitor and falls back to the original", () => {
+    const rows = [
+      {
+        id: "1",
+        rating: 5,
+        title: "Loved it",
+        body: "Beautiful work.",
+        authorName: "Ana S.",
+        status: "PUBLISHED" as const,
+        verifiedPurchase: false,
+        createdAt: new Date("2026-11-15T12:00:00Z"),
+        locale: "en",
+        translations: [
+          { locale: "pt", title: "Adorei", body: "Trabalho belo." },
+        ],
+      },
+    ];
+
+    const pt = toProductReviewsData(rows, "pt");
+    expect(pt.reviews[0]?.title).toBe("Adorei");
+    expect(pt.reviews[0]?.body).toBe("Trabalho belo.");
+
+    const ru = toProductReviewsData(rows, "ru");
+    expect(ru.reviews[0]?.title).toBe("Loved it");
+    expect(ru.reviews[0]?.body).toBe("Beautiful work.");
+
+    // JSON-LD / no visitor locale keeps the original.
+    const original = toProductReviewsData(rows);
+    expect(original.reviews[0]?.title).toBe("Loved it");
+    expect(JSON.stringify(pt)).not.toMatch(/authorEmail/i);
+    expect(() => assertNoAuthorEmail(pt)).not.toThrow();
   });
 });
 

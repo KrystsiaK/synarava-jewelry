@@ -12,6 +12,10 @@ curated groups; `/[locale]/products/[slug]` contains the product gallery, varian
 selector and purchase controls. Buyer-facing reviews are temporarily hidden behind
 `STOREFRONT_REVIEWS_VISIBLE` in `lib/features/storefront-reviews.ts` (PDP section,
 account Reviews tab, review JSON-LD) — components stay; flip the flag to restore.
+Local `ProductReview` rows keep the visitor’s original title/body; admin prepares
+`ProductReviewTranslation` rows for the other product content locales (same EN/PT/RU
+set as product editors) before publish. The storefront shows the visitor locale with
+fallback to the original; JSON-LD always uses the original.
 `/[locale]/profile` shows Shopify-owned customer data and orders. `/[locale]/about`, `/[locale]/about/manifesto`, service
 pages, and CMS pages provide editorial content. `/admin` is the separate CMS and
 commerce console.

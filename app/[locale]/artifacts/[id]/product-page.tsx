@@ -17,7 +17,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { buildProductJsonLd } from "@/lib/seo/product-json-ld";
 import { getPublicSiteUrl } from "@/lib/seo/site-url";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
-import { getProductReviewsBySlug } from "@/lib/content/product-reviews";
+import { getProductReviewsBundle } from "@/lib/content/product-reviews";
 import { submitProductReviewAction } from "@/app/actions/product-reviews";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
 import { shouldRedirectLocalizedHandle } from "@/lib/content/handle-localization";
@@ -74,15 +74,15 @@ export default async function ProductDetailPage({ params }: Props) {
 
   if (!product) notFound();
   if (shouldRedirectLocalizedHandle(locale, key, product.slug)) redirect(localePath(locale, `/products/${product.slug}`));
-  const reviews = await getProductReviewsBySlug(product.sourceSlug);
-
   const relatedIds = product.shopifyProductId
     ? await getShopifyRelatedProductIds(product.shopifyProductId).catch(() => [])
     : [];
-  const [rankedProducts, categoryProducts] = await Promise.all([
+  const [reviewBundle, rankedProducts, categoryProducts] = await Promise.all([
+    getProductReviewsBundle(product.sourceSlug, locale),
     relatedIds.length ? listShopProducts({}, { shopifyProductIds: relatedIds, limit: relatedIds.length, locale }) : Promise.resolve([]),
     product.categorySlug ? listShopProducts({ category: product.categorySlug }, { limit: 9, locale }) : Promise.resolve([]),
   ]);
+  const reviews = reviewBundle.display;
   const relatedProducts = pickRelatedProducts(product, [...rankedProducts, ...categoryProducts], relatedIds);
 
   const productId = await getProductIdBySourceSlug(product.sourceSlug);
@@ -91,7 +91,7 @@ export default async function ProductDetailPage({ params }: Props) {
     : [];
 
   const siteUrl = getPublicSiteUrl();
-  const productJsonLd = buildProductJsonLd(product, siteUrl, reviews, locale);
+  const productJsonLd = buildProductJsonLd(product, siteUrl, reviewBundle.jsonLd, locale);
 
   const { t } = await getServerTranslations();
   const breadcrumbs = getProductBreadcrumbs(product, t);

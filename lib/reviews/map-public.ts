@@ -2,6 +2,13 @@ import type { ProductReview, ProductReviewStatus } from "@prisma/client";
 
 import { aggregatePublishedReviews } from "@/lib/reviews/aggregate";
 import type { ProductReviewsData, PublicProductReview } from "@/lib/reviews/public";
+import { resolveReviewPublicCopy } from "@/lib/reviews/translations";
+
+type ReviewTranslationRow = {
+  locale: string;
+  title: string;
+  body: string;
+};
 
 type ReviewRow = Pick<
   ProductReview,
@@ -13,15 +20,29 @@ type ReviewRow = Pick<
   | "status"
   | "verifiedPurchase"
   | "createdAt"
->;
+  | "locale"
+> & {
+  translations?: ReviewTranslationRow[];
+};
 
-function toPublicReview(row: ReviewRow): PublicProductReview {
+function toPublicReview(
+  row: ReviewRow,
+  visitorLocale?: string | null,
+): PublicProductReview {
+  const copy = visitorLocale
+    ? resolveReviewPublicCopy(
+        { locale: row.locale, title: row.title, body: row.body },
+        row.translations ?? [],
+        visitorLocale,
+      )
+    : { title: row.title, body: row.body };
+
   // Keep raw text — React escapes on render; JSON-LD uses safeJsonLd (\\u003c).
   return {
     id: row.id,
     rating: row.rating,
-    title: row.title,
-    body: row.body,
+    title: copy.title,
+    body: copy.body,
     authorDisplayName: row.authorName,
     submittedAt: row.createdAt.toISOString(),
     verificationStatus: row.verifiedPurchase ? "verified_buyer" : "unverified",
@@ -30,14 +51,19 @@ function toPublicReview(row: ReviewRow): PublicProductReview {
   };
 }
 
-/** Map DB rows → storefront payload. Only PUBLISHED reviews are listed. */
+/**
+ * Map DB rows → storefront payload. Only PUBLISHED reviews are listed.
+ * Pass `visitorLocale` for localized title/body (fallback to original).
+ * Omit it (JSON-LD) to keep the original copy.
+ */
 export function toProductReviewsData(
   rows: Array<ReviewRow & { status: ProductReviewStatus }>,
+  visitorLocale?: string | null,
 ): ProductReviewsData {
   const { average, count } = aggregatePublishedReviews(rows);
   const reviews = rows
     .filter((row) => row.status === "PUBLISHED")
-    .map(toPublicReview);
+    .map((row) => toPublicReview(row, visitorLocale));
   return { reviews, average, count };
 }
 

@@ -1,7 +1,11 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { getPublishedProductReviewsBySlug, getCustomerLocalReviews } from "@/lib/reviews/queries";
+import {
+  getCustomerLocalReviews,
+  getPublishedProductReviewsBundle,
+  getPublishedProductReviewsBySlug,
+} from "@/lib/reviews/queries";
 import type { ProductReviewsData } from "@/lib/reviews/public";
 import { localePath } from "@/lib/i18n/routing";
 import type { Locale } from "@/lib/i18n/locales";
@@ -12,15 +16,24 @@ import {
 
 export async function getProductReviewsBySlug(
   slug: string,
+  visitorLocale?: string | null,
 ): Promise<ProductReviewsData> {
-  return getPublishedProductReviewsBySlug(slug);
+  return getPublishedProductReviewsBySlug(slug, visitorLocale);
+}
+
+export async function getProductReviewsBundle(
+  slug: string,
+  visitorLocale: string,
+): Promise<{ display: ProductReviewsData; jsonLd: ProductReviewsData }> {
+  return getPublishedProductReviewsBundle(slug, visitorLocale);
 }
 
 export async function getCustomerProductReviews(
   email: string | null | undefined,
   locale: Locale,
 ): Promise<AccountReviewRow[]> {
-  const rows = await getCustomerLocalReviews(email);
+  const authorEmail = email;
+  const rows = await getCustomerLocalReviews(authorEmail);
   return toAccountReviewRows(
     rows.map((row) => ({
       id: row.id,

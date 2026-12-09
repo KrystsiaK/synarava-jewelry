@@ -655,7 +655,7 @@
       "productNotReady": "This product is not ready for reviews yet.",
       "rateLimited": "Too many reviews from this email today. Please try again tomorrow.",
       "publishFailed": "Could not save the review. Please try again later.",
-      "pendingModeration": "Thanks — your review was submitted and will appear after moderation.",
+      "pendingModeration": "Thank you for your review! It will appear on the page shortly, after our team has checked it. We review every comment before publishing to keep the site safe and the reviews genuine.",
       "success": "Your review is now published.",
       "field": {
         "rating": "Choose a rating from 1 to 5.",
