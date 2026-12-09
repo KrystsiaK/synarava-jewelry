@@ -32,11 +32,11 @@ export function isReviewTranslationFilled(copy: ReviewTranslationCopy): boolean 
  */
 export function missingReviewTranslationLocales(
   original: ReviewOriginalCopy,
-  translations: readonly ReviewTranslationCopy[],
+  translations: readonly ReviewTranslationCopy[] | null | undefined,
   siteLocales: readonly string[] = REVIEW_SITE_LOCALES,
 ): string[] {
   const byLocale = new Map(
-    translations.map((row) => [row.locale.toLowerCase(), row] as const),
+    (translations ?? []).map((row) => [row.locale.toLowerCase(), row] as const),
   );
   const originalCode = original.locale.trim().toLowerCase();
   return siteLocales
@@ -57,14 +57,14 @@ export function formatMissingReviewTranslationsError(missingLocales: readonly st
 /** Visitor copy: prefer filled translation for locale, else original. */
 export function resolveReviewPublicCopy(
   original: ReviewOriginalCopy,
-  translations: readonly ReviewTranslationCopy[],
+  translations: readonly ReviewTranslationCopy[] | null | undefined,
   visitorLocale: string | null | undefined,
 ): { title: string; body: string } {
   const code = visitorLocale?.trim().toLowerCase();
   if (!code || code === original.locale.trim().toLowerCase()) {
     return { title: original.title, body: original.body };
   }
-  const match = translations.find((row) => row.locale.toLowerCase() === code);
+  const match = (translations ?? []).find((row) => row.locale.toLowerCase() === code);
   if (match && isReviewTranslationFilled(match)) {
     return { title: match.title, body: match.body };
   }

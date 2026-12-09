@@ -382,9 +382,10 @@ function ReviewRow({
       : item.status === "HIDDEN"
         ? "archived"
         : "pending";
+  const translations = item.translations ?? [];
   const missing = missingReviewTranslationLocales(
     { locale: item.locale, title: item.title, body: item.body },
-    item.translations,
+    translations,
   );
   const publishBlocked = missing.length > 0;
 
@@ -447,7 +448,7 @@ function ReviewRow({
       </AdminEntityList.Row>
       <div className="adm-inset-x pb-4">
         <ReviewTranslationCard
-          item={item}
+          item={{ ...item, translations }}
           localeTabs={localeTabs}
           onItemChange={onItemChange}
         />
