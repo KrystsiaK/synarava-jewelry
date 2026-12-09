@@ -225,10 +225,10 @@ export function ReviewForm({
         </label>
 
         <ReviewPhotoField
+          key={photoResetToken}
           disabled={pending}
           error={state.fieldErrors?.photos}
           consentError={Boolean(state.fieldErrors?.photosConsent)}
-          resetToken={photoResetToken}
           onFilesChange={onFilesChange}
         />
 

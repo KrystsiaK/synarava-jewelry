@@ -33,7 +33,7 @@ test.describe("review form draft UX", () => {
     await expect(page.getByTestId("review-photo-count")).toHaveText("2/3");
     await expect(page.getByTestId("review-photo-previews").locator("img")).toHaveCount(2);
     await expect(page.getByRole("checkbox")).toBeVisible();
-    await expect(page.getByRole("checkbox")).toBeRequired();
+    await expect(page.getByRole("checkbox")).toHaveAttribute("required", "");
   });
 
   test("photo counter stays in sync at 1280 after remove", async ({ page }) => {

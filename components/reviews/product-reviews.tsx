@@ -67,6 +67,8 @@ export function ProductReviews({
       photos: draft.thumbs.map((src) => ({ src })),
       visibility: "device" as const,
     }));
+    // Client-only localStorage hydrate; publishedIds derived from displayedReviews.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is unavailable during SSR
     setDeviceDrafts(local);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- published id set from reviews only
   }, [productSlug, displayedReviews]);
