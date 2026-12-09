@@ -126,5 +126,10 @@
   },
   "cart": {
     "wornTogetherWith": "Se porte avec {titles}"
+  },
+  "reviews": {
+    "form": {
+      "pendingModeration": "Merci pour votre avis ! Il apparaîtra bientôt sur la page, après vérification par notre équipe. Nous examinons chaque commentaire avant publication pour garder le site sûr et les avis authentiques."
+    }
   }
 }

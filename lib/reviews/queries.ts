@@ -7,31 +7,55 @@ import { toProductReviewsData } from "@/lib/reviews/map-public";
 import { EMPTY_PRODUCT_REVIEWS, type ProductReviewsData } from "@/lib/reviews/public";
 import { normalizeReviewEmail } from "@/lib/reviews/author";
 
-export async function getPublishedProductReviewsBySlug(
-  slug: string,
-): Promise<ProductReviewsData> {
-  const product = await db.product.findUnique({
+const publishedReviewSelect = {
+  id: true,
+  rating: true,
+  title: true,
+  body: true,
+  authorName: true,
+  status: true,
+  verifiedPurchase: true,
+  createdAt: true,
+  locale: true,
+  translations: { select: { locale: true, title: true, body: true } },
+} as const;
+
+async function loadPublishedReviewRows(slug: string) {
+  return db.product.findUnique({
     where: { slug },
     select: {
       id: true,
       reviews: {
         where: { status: "PUBLISHED" },
         orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          rating: true,
-          title: true,
-          body: true,
-          authorName: true,
-          status: true,
-          verifiedPurchase: true,
-          createdAt: true,
-        },
+        select: publishedReviewSelect,
       },
     },
   });
+}
+
+export async function getPublishedProductReviewsBySlug(
+  slug: string,
+  visitorLocale?: string | null,
+): Promise<ProductReviewsData> {
+  const product = await loadPublishedReviewRows(slug);
   if (!product) return EMPTY_PRODUCT_REVIEWS;
-  return toProductReviewsData(product.reviews);
+  return toProductReviewsData(product.reviews, visitorLocale);
+}
+
+/** Localized UI payload + original-copy JSON-LD payload from one DB read. */
+export async function getPublishedProductReviewsBundle(
+  slug: string,
+  visitorLocale: string,
+): Promise<{ display: ProductReviewsData; jsonLd: ProductReviewsData }> {
+  const product = await loadPublishedReviewRows(slug);
+  if (!product) {
+    return { display: EMPTY_PRODUCT_REVIEWS, jsonLd: EMPTY_PRODUCT_REVIEWS };
+  }
+  return {
+    display: toProductReviewsData(product.reviews, visitorLocale),
+    jsonLd: toProductReviewsData(product.reviews),
+  };
 }
 
 export async function countPendingProductReviews(): Promise<number> {
@@ -51,6 +75,12 @@ export type AdminReviewListFilters = {
   pageSize?: number;
 };
 
+export type AdminReviewTranslationItem = {
+  locale: string;
+  title: string;
+  body: string;
+};
+
 export type AdminReviewListItem = {
   id: string;
   productId: string;
@@ -67,6 +97,7 @@ export type AdminReviewListItem = {
   createdAt: string;
   moderatedAt: string | null;
   moderatedBy: string | null;
+  translations: AdminReviewTranslationItem[];
 };
 
 export type AdminReviewListPage = {
@@ -134,6 +165,7 @@ export async function listAdminProductReviews(
       take: pageSize,
       include: {
         product: { select: { id: true, slug: true, name: true } },
+        translations: { select: { locale: true, title: true, body: true } },
       },
     }),
   ]);
@@ -158,6 +190,11 @@ export async function listAdminProductReviews(
       createdAt: row.createdAt.toISOString(),
       moderatedAt: row.moderatedAt?.toISOString() ?? null,
       moderatedBy: row.moderatedBy,
+      translations: row.translations.map((translation) => ({
+        locale: translation.locale,
+        title: translation.title,
+        body: translation.body,
+      })),
     })),
   };
 }

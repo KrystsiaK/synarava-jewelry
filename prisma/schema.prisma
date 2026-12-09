@@ -251,23 +251,24 @@ enum ProductReviewStatus {
 }
 
 model ProductReview {
-  id               String              @id @default(cuid())
+  id               String                     @id @default(cuid())
   productId        String
   locale           String
   rating           Int
-  title            String              @default("")
-  body             String              @default("")
+  title            String                     @default("")
+  body             String                     @default("")
   /// Public display: first name + last initial.
   authorName       String
   /// Private — never expose on storefront or JSON-LD. Stored lowercased.
   authorEmail      String
-  status           ProductReviewStatus @default(PENDING)
-  verifiedPurchase Boolean             @default(false)
+  status           ProductReviewStatus        @default(PENDING)
+  verifiedPurchase Boolean                    @default(false)
   moderatedAt      DateTime?
   moderatedBy      String?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  product          Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  product          Product                    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  translations     ProductReviewTranslation[]
 
   @@unique([productId, authorEmail])
   @@index([status, createdAt])
@@ -275,6 +276,21 @@ model ProductReview {
   @@index([locale, status])
   @@index([rating, status])
   @@index([authorEmail])
+}
+
+/// Admin-prepared storefront copy for a review. No row for ProductReview.locale.
+model ProductReviewTranslation {
+  id        String        @id @default(cuid())
+  reviewId  String
+  locale    String
+  title     String        @default("")
+  body      String        @default("")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  review    ProductReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, locale])
+  @@index([locale])
 }
 
 model ProductIncomingUpdate {

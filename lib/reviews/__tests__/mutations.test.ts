@@ -69,6 +69,7 @@ describe("upsertLocalProductReview", () => {
         rating: 4,
         title: "Ok",
         body: "Fine enough.",
+        locale: "en",
         authorName: "Ana S.",
         status: "PUBLISHED",
         verifiedPurchase: false,
@@ -88,7 +89,10 @@ describe("upsertLocalProductReview", () => {
 
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: "PUBLISHED" }),
+        data: expect.objectContaining({
+          status: "PUBLISHED",
+          moderatedBy: "auto", // pragma: allowlist secret
+        }),
       }),
     );
     expect(mocks.upsert).not.toHaveBeenCalled();
@@ -137,6 +141,7 @@ describe("upsertLocalProductReview", () => {
         rating: 5,
         title: "Original title",
         body: "Original body that must stay.",
+        locale: "en",
         authorName: "Victim V.",
         status: "PUBLISHED",
         verifiedPurchase: false,

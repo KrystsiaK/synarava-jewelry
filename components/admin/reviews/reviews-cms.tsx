@@ -9,7 +9,9 @@ import {
   moderateProductReviewsAction,
   type AdminReviewsActionState,
 } from "@/app/admin/actions/reviews";
+import { ReviewTranslationCard } from "@/components/admin/reviews/review-translation-card";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
+import type { AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminAlert,
@@ -31,6 +33,7 @@ import {
   type AdminReviewsListState,
 } from "@/lib/admin/reviews-list-state";
 import type { AdminReviewListItem, AdminReviewListPage } from "@/lib/reviews/queries";
+import { missingReviewTranslationLocales } from "@/lib/reviews/translations";
 
 const REVIEW_GRID =
   "xl:grid-cols-[2rem_minmax(0,1.2fr)_4.5rem_5rem_5rem_minmax(0,1.4fr)_8rem]";
@@ -41,10 +44,13 @@ export function ReviewsCms({
   initialPage,
   initialListState,
   products,
+  localeTabs,
 }: {
   initialPage: AdminReviewListPage;
   initialListState: AdminReviewsListState;
   products: ProductOption[];
+  /** Same EN + translation tabs as product editors. */
+  localeTabs: AdminLocaleTab[];
 }) {
   const router = useRouter();
   const { pushToast } = useAdminToast();
@@ -286,12 +292,21 @@ export function ReviewsCms({
                 <ReviewRow
                   key={item.id}
                   item={item}
+                  localeTabs={localeTabs}
                   selected={selected.has(item.id)}
                   onToggle={() => toggleId(item.id)}
                   pending={isPending}
                   onPublish={() => runModerate([item.id], "PUBLISHED")}
                   onPending={() => runModerate([item.id], "PENDING")}
                   onHide={() => setHideConfirmIds([item.id])}
+                  onItemChange={(next) =>
+                    setPage((current) => ({
+                      ...current,
+                      items: current.items.map((row) =>
+                        row.id === next.id ? next : row,
+                      ),
+                    }))
+                  }
                 />
               ))
             )}
@@ -342,20 +357,24 @@ export function ReviewsCms({
 
 function ReviewRow({
   item,
+  localeTabs,
   selected,
   onToggle,
   pending,
   onPublish,
   onPending,
   onHide,
+  onItemChange,
 }: {
   item: AdminReviewListItem;
+  localeTabs: AdminLocaleTab[];
   selected: boolean;
   onToggle: () => void;
   pending: boolean;
   onPublish: () => void;
   onPending: () => void;
   onHide: () => void;
+  onItemChange: (next: AdminReviewListItem) => void;
 }) {
   const tone =
     item.status === "PUBLISHED"
@@ -363,48 +382,77 @@ function ReviewRow({
       : item.status === "HIDDEN"
         ? "archived"
         : "pending";
+  const translations = item.translations ?? [];
+  const missing = missingReviewTranslationLocales(
+    { locale: item.locale, title: item.title, body: item.body },
+    translations,
+  );
+  const publishBlocked = missing.length > 0;
 
   return (
-    <AdminEntityList.Row gridClassName={REVIEW_GRID}>
-      <input
-        type="checkbox"
-        aria-label={`Select review by ${item.authorName}`}
-        checked={selected}
-        onChange={onToggle}
-      />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
-          {item.productName}
-        </p>
-        <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
-          /{item.productSlug}
-        </p>
+    <div className="border-b" style={{ borderColor: "var(--adm-border)" }}>
+      <AdminEntityList.Row gridClassName={REVIEW_GRID}>
+        <input
+          type="checkbox"
+          aria-label={`Select review by ${item.authorName}`}
+          checked={selected}
+          onChange={onToggle}
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
+            {item.productName}
+          </p>
+          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
+            /{item.productSlug}
+          </p>
+        </div>
+        <span className="text-sm tabular-nums">{item.rating}★</span>
+        <span className="text-xs uppercase">{item.locale}</span>
+        <AdminStatusBadge tone={tone}>{item.status}</AdminStatusBadge>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium" style={{ color: "var(--adm-ink)" }}>
+            {item.title || "(no title)"}
+          </p>
+          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
+            {item.authorName} · {item.authorEmail}
+          </p>
+          <p className="mt-1 line-clamp-2 text-xs" style={{ color: "var(--adm-muted)" }}>
+            {item.body || "—"}
+          </p>
+          {publishBlocked ? (
+            <p className="mt-1 text-xs" style={{ color: "var(--adm-danger-ink)" }}>
+              Fill translations: {missing.map((code) => code.toUpperCase()).join(", ")}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
+          <AdminIconButton
+            label="Publish"
+            tooltip={
+              publishBlocked
+                ? `Fill translations: ${missing.map((code) => code.toUpperCase()).join(", ")}`
+                : "Publish to storefront"
+            }
+            onClick={onPublish}
+            disabled={pending || publishBlocked}
+          >
+            <Upload className="size-3.5" aria-hidden="true" />
+          </AdminIconButton>
+          <AdminIconButton label="Pending" tooltip="Return to pending" onClick={onPending} disabled={pending}>
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+          </AdminIconButton>
+          <AdminIconButton label="Hide" tooltip="Hide from storefront" onClick={onHide} disabled={pending}>
+            <EyeOff className="size-3.5" aria-hidden="true" />
+          </AdminIconButton>
+        </div>
+      </AdminEntityList.Row>
+      <div className="adm-inset-x pb-4">
+        <ReviewTranslationCard
+          item={{ ...item, translations }}
+          localeTabs={localeTabs}
+          onItemChange={onItemChange}
+        />
       </div>
-      <span className="text-sm tabular-nums">{item.rating}★</span>
-      <span className="text-xs uppercase">{item.locale}</span>
-      <AdminStatusBadge tone={tone}>{item.status}</AdminStatusBadge>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium" style={{ color: "var(--adm-ink)" }}>
-          {item.title || "(no title)"}
-        </p>
-        <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
-          {item.authorName} · {item.authorEmail}
-        </p>
-        <p className="mt-1 line-clamp-2 text-xs" style={{ color: "var(--adm-muted)" }}>
-          {item.body || "—"}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
-        <AdminIconButton label="Publish" tooltip="Publish to storefront" onClick={onPublish} disabled={pending}>
-          <Upload className="size-3.5" aria-hidden="true" />
-        </AdminIconButton>
-        <AdminIconButton label="Pending" tooltip="Return to pending" onClick={onPending} disabled={pending}>
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-        </AdminIconButton>
-        <AdminIconButton label="Hide" tooltip="Hide from storefront" onClick={onHide} disabled={pending}>
-          <EyeOff className="size-3.5" aria-hidden="true" />
-        </AdminIconButton>
-      </div>
-    </AdminEntityList.Row>
+    </div>
   );
 }

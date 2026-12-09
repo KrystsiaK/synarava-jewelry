@@ -12,9 +12,22 @@ vi.mock("@/components/admin/shared/admin-toast", () => ({
 
 vi.mock("@/app/admin/actions/reviews", () => ({
   moderateProductReviewsAction: vi.fn(async () => ({ success: "ok", updated: 1 })),
+  saveProductReviewOriginalAction: vi.fn(async () => ({ success: "ok" })),
+  saveProductReviewTranslationAction: vi.fn(async () => ({ success: "ok" })),
+  generateProductReviewTranslationAction: vi.fn(async () => ({
+    success: "ok",
+    title: "T",
+    body: "B",
+  })),
 }));
 
 import { ReviewsCms } from "../reviews-cms";
+
+const localeTabs = [
+  { code: "en", label: "English" },
+  { code: "pt", label: "Português" },
+  { code: "ru", label: "Русский" },
+];
 
 const emptyPage = {
   items: [],
@@ -41,6 +54,10 @@ const samplePage = {
       createdAt: "2026-11-15T00:00:00.000Z",
       moderatedAt: null,
       moderatedBy: null,
+      translations: [
+        { locale: "pt", title: "Bela", body: "Adoro" },
+        { locale: "ru", title: "Красиво", body: "Люблю" },
+      ],
     },
   ],
   total: 1,
@@ -67,6 +84,7 @@ describe("ReviewsCms", () => {
         initialPage={emptyPage}
         initialListState={initialListState}
         products={[]}
+        localeTabs={localeTabs}
       />,
     );
     expect(screen.getByText(/No reviews match these filters/i)).toBeInTheDocument();
@@ -79,6 +97,7 @@ describe("ReviewsCms", () => {
         initialPage={samplePage}
         initialListState={initialListState}
         products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
+        localeTabs={localeTabs}
       />,
     );
     // Prefer the row icon action (aria-label), not the disabled bulk button.
@@ -92,6 +111,7 @@ describe("ReviewsCms", () => {
         initialPage={samplePage}
         initialListState={initialListState}
         products={[]}
+        localeTabs={localeTabs}
       />,
     );
     expect(screen.getByLabelText("Status")).toBeInTheDocument();

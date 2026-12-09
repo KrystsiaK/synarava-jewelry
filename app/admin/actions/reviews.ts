@@ -3,20 +3,34 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdminSession } from "@/lib/auth/admin-session";
-import { setProductReviewStatus } from "@/lib/reviews/mutations";
+import { revalidateStorefrontPath } from "@/lib/content/revalidate-storefront";
+import { db } from "@/lib/db";
+import { generateReviewTranslation } from "@/lib/reviews/ai-generate";
+import {
+  ReviewPublishTranslationsError,
+  setProductReviewStatus,
+  updateProductReviewOriginal,
+  upsertProductReviewTranslation,
+} from "@/lib/reviews/mutations";
 import { productReviewStatusSchema } from "@/lib/reviews/schema";
 import {
   setProductReviewsSettings,
   type ProductReviewsSettings,
 } from "@/lib/reviews/settings";
 import { PRODUCT_REVIEWS_SETTINGS_FIELD_DEFS } from "@/lib/reviews/settings-fields";
-import { revalidateStorefrontPath } from "@/lib/content/revalidate-storefront";
-import { db } from "@/lib/db";
+import { REVIEW_SITE_LOCALES } from "@/lib/reviews/translations";
 
 export type AdminReviewsActionState = {
   error?: string;
   success?: string;
   updated?: number;
+};
+
+export type AdminReviewTranslationActionState = {
+  error?: string;
+  success?: string;
+  title?: string;
+  body?: string;
 };
 
 function parseIds(formData: FormData): string[] {
@@ -51,19 +65,26 @@ export async function moderateProductReviewsAction(
     return { error: "Select at least one review." };
   }
 
-  const updated = await setProductReviewStatus({
-    ids,
-    status: statusParsed.data,
-    moderatedBy: session.username,
-  });
-  await revalidateReviewedProducts(ids);
-  revalidatePath("/admin/reviews");
-  revalidatePath("/admin");
+  try {
+    const updated = await setProductReviewStatus({
+      ids,
+      status: statusParsed.data,
+      moderatedBy: session.username,
+    });
+    await revalidateReviewedProducts(ids);
+    revalidatePath("/admin/reviews");
+    revalidatePath("/admin");
 
-  return {
-    success: `Updated ${updated} review${updated === 1 ? "" : "s"} to ${statusParsed.data}.`,
-    updated,
-  };
+    return {
+      success: `Updated ${updated} review${updated === 1 ? "" : "s"} to ${statusParsed.data}.`,
+      updated,
+    };
+  } catch (error) {
+    if (error instanceof ReviewPublishTranslationsError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
 }
 
 export async function saveProductReviewsSettingsAction(
@@ -79,4 +100,78 @@ export async function saveProductReviewsSettingsAction(
   await setProductReviewsSettings(updates);
   revalidatePath("/admin/reviews");
   return { success: "Review settings saved." };
+}
+
+export async function saveProductReviewOriginalAction(
+  formData: FormData,
+): Promise<AdminReviewsActionState> {
+  await requireAdminSession("/admin/reviews");
+  const id = String(formData.get("id") ?? "").trim();
+  const title = String(formData.get("title") ?? "");
+  const body = String(formData.get("body") ?? "");
+  if (!id) return { error: "Review id is required." };
+
+  await updateProductReviewOriginal({ id, title, body });
+  await revalidateReviewedProducts([id]);
+  revalidatePath("/admin/reviews");
+  return {
+    success: "Original review saved. Translations were cleared — regenerate them before publish.",
+  };
+}
+
+export async function saveProductReviewTranslationAction(
+  formData: FormData,
+): Promise<AdminReviewsActionState> {
+  await requireAdminSession("/admin/reviews");
+  const reviewId = String(formData.get("reviewId") ?? "").trim();
+  const locale = String(formData.get("locale") ?? "").trim().toLowerCase();
+  const title = String(formData.get("title") ?? "");
+  const body = String(formData.get("body") ?? "");
+  if (!reviewId) return { error: "Review id is required." };
+  if (!REVIEW_SITE_LOCALES.includes(locale)) {
+    return { error: "Choose a supported locale." };
+  }
+
+  try {
+    await upsertProductReviewTranslation({ reviewId, locale, title, body });
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not save translation.",
+    };
+  }
+
+  revalidatePath("/admin/reviews");
+  return { success: `Saved ${locale.toUpperCase()} translation.` };
+}
+
+export async function generateProductReviewTranslationAction(
+  reviewId: string,
+  targetLocale: string,
+): Promise<AdminReviewTranslationActionState> {
+  let session: { username: string; sessionId: string };
+  try {
+    session = await requireAdminSession("/admin/reviews");
+  } catch {
+    return { error: "Admin session required" };
+  }
+
+  if (!reviewId || typeof reviewId !== "string") {
+    return { error: "Review not found." };
+  }
+
+  const result = await generateReviewTranslation({
+    reviewId,
+    targetLocale,
+    actor: { username: session.username, sessionId: session.sessionId },
+  });
+
+  if (!result.ok) {
+    return { error: result.message };
+  }
+
+  return {
+    success: "Draft generated — review and save.",
+    title: result.title,
+    body: result.body,
+  };
 }

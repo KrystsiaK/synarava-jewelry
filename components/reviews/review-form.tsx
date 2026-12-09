@@ -165,7 +165,15 @@ export function ReviewForm({
           </p>
         ) : null}
         {notice && !noticeIsError ? (
-          <p role="status" className="text-sm text-foreground/72">
+          <p
+            role="status"
+            data-testid="review-thanks"
+            className={
+              state.notice === "pendingModeration" || state.notice === "success"
+                ? "border border-foreground/12 bg-foreground/[0.04] px-4 py-4 font-serif text-base leading-7 text-foreground"
+                : "text-sm text-foreground/72"
+            }
+          >
             {notice}
           </p>
         ) : null}
