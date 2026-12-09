@@ -68,7 +68,7 @@ export function ReviewForm({
           role="status"
           tabIndex={-1}
           data-testid="review-thanks"
-          className="mt-5 scroll-mt-24 border border-couture-red/25 bg-couture-red/10 px-5 py-5 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-couture-red"
+          className="mt-5 scroll-mt-24 border border-couture-red/25 bg-couture-red/10 px-5 py-5 outline-none focus:outline focus:outline-2 focus:outline-offset-4 focus:outline-couture-red"
         >
           <div className="flex items-start gap-3">
             <CheckCircle

@@ -86,7 +86,7 @@ export function ReviewDraftCard({
         {onHide ? (
           <button
             type="button"
-            className="min-h-11 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-couture-red"
+            className="min-h-11 underline-offset-4 hover:underline"
             onClick={onHide}
             aria-label={t("reviews.draft.hideAria")}
           >

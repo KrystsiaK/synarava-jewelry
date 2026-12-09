@@ -188,7 +188,7 @@ export function ReviewPhotoField({
       {hasPhotos ? (
         <label
           htmlFor={consentId}
-          className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-foreground/70"
+          className="group flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-foreground/70"
         >
           <span className="relative grid size-11 shrink-0 place-items-center">
             <input
@@ -203,7 +203,7 @@ export function ReviewPhotoField({
             />
             <span
               aria-hidden="true"
-              className="grid size-5 place-items-center border border-foreground/40 bg-background transition-colors peer-checked:border-couture-red peer-checked:[&_svg]:opacity-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-couture-red peer-disabled:opacity-50 motion-reduce:transition-none"
+              className="grid size-5 place-items-center border border-foreground/40 bg-background transition-colors group-focus-within:outline group-focus-within:outline-2 group-focus-within:outline-offset-4 group-focus-within:outline-couture-red peer-checked:border-couture-red peer-checked:[&_svg]:opacity-100 peer-disabled:opacity-50 motion-reduce:transition-none"
             >
               <Check
                 weight="bold"
