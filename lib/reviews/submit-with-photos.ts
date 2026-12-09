@@ -206,15 +206,16 @@ export async function submitProductReviewWithPhotos(input: {
         fieldErrors: { photosConsent: "required" },
       };
     }
+  }
 
-    const timing = verifyReviewFormTimingToken(input.fields.formTiming);
-    if (!timing.ok) {
-      await noteReject(ipHash, timing.reason === "too_fast" ? ["too_fast"] : ["invalid_image"]);
-      return {
-        notice: "checkFields",
-        fieldErrors: { formTiming: timing.reason },
-      };
-    }
+  // Timing token on every submit through /api/reviews (text-only included).
+  const timing = verifyReviewFormTimingToken(input.fields.formTiming);
+  if (!timing.ok) {
+    await noteReject(ipHash, timing.reason === "too_fast" ? ["too_fast"] : ["invalid_image"]);
+    return {
+      notice: "checkFields",
+      fieldErrors: { formTiming: timing.reason },
+    };
   }
 
   const product = await db.product.findUnique({
@@ -320,6 +321,25 @@ export async function submitProductReviewWithPhotos(input: {
   const status: ProductReviewStatus =
     processed.length > 0 ? "PENDING" : settings.moderationBeforePublish ? "PENDING" : "PUBLISHED";
 
+  // Approx daily storage budget: one rate-limit token per ~100 KiB encoded (before S3).
+  if (processed.length > 0) {
+    const encodedTotal = processed.reduce((sum, photo) => sum + photo.bytes, 0);
+    const tokens = Math.max(1, Math.ceil(encodedTotal / (100 * 1024)));
+    for (let i = 0; i < tokens; i += 1) {
+      const storageLimit = await checkRateLimit("review-photo-storage-bytes", "all", {
+        max: Math.max(
+          1,
+          Math.ceil(REVIEW_PHOTO_RATE_LIMITS.globalStorageBytesMax / (100 * 1024)),
+        ),
+        windowMs: REVIEW_PHOTO_RATE_LIMITS.globalStorageWindowMs,
+      });
+      if (!storageLimit.ok) {
+        await recordSignals({ ipHash, signals: ["rate_limited"] });
+        return { notice: "rateLimited" };
+      }
+    }
+  }
+
   const uploadedKeys: string[] = [];
   // Pre-generate review id so storage keys can include it before the DB write.
   const reviewId = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
@@ -336,21 +356,6 @@ export async function submitProductReviewWithPhotos(input: {
         select: { id: true },
       });
       if (duplicate) allSignals.push("duplicate_sha256");
-    }
-
-    // Storage budget (approx): count encoded bytes toward a daily bucket.
-    if (processed.length > 0) {
-      const encodedTotal = processed.reduce((sum, photo) => sum + photo.bytes, 0);
-      const storageLimit = await checkRateLimit("review-photo-storage-bytes", "all", {
-        max: Math.max(
-          1,
-          Math.ceil(REVIEW_PHOTO_RATE_LIMITS.globalStorageBytesMax / (100 * 1024)),
-        ),
-        windowMs: REVIEW_PHOTO_RATE_LIMITS.globalStorageWindowMs,
-      });
-      // Soft signal only when over — hard reject would need byte-accurate buckets.
-      void encodedTotal;
-      void storageLimit;
     }
 
     await db.$transaction(async (tx) => {
@@ -382,7 +387,14 @@ export async function submitProductReviewWithPhotos(input: {
       });
     });
   } catch (error) {
-    await deleteReviewPhotoObjects(uploadedKeys);
+    try {
+      await deleteReviewPhotoObjects(uploadedKeys);
+    } catch (cleanupError) {
+      console.error(
+        "[product-reviews] S3 compensation failed:",
+        cleanupError instanceof Error ? cleanupError.message : "unknown",
+      );
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const reviews = await listPublishedReviews(product.id, parsed.data.locale);
       return {

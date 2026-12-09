@@ -55,3 +55,9 @@ Flagged reviews cannot be published in one click — admin must confirm.
 ## Privacy
 
 Consent copy ships in `messages/{en,pt,ru,de,fr,pl}.json`. Photos stay in our S3; no external NSFW/AI scanners.
+
+## Secrets
+
+Prefer `REVIEW_PHOTO_HMAC_SECRET` (≥32 chars) for timing tokens + IP hashing.
+Falls back to `ADMIN_SESSION_SECRET` so staging can ship before a dedicated secret is set.
+Staging needs the usual `S3_*` bucket vars (see `docs/runbooks/deploy.md`); upload credentials must be present on the Railway service — Cursor agent environments often lack write keys by design.

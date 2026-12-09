@@ -117,7 +117,13 @@ export async function deleteProductReviewPhotoAction(
   if (!photo) return { error: "Photo not found." };
 
   await db.productReviewPhoto.delete({ where: { id: photo.id } });
-  await deleteReviewPhotoObject(photo.storageKey);
+  try {
+    await deleteReviewPhotoObject(photo.storageKey);
+  } catch {
+    return {
+      error: "Photo row deleted, but the storage object could not be removed. Contact support.",
+    };
+  }
   await revalidateReviewedProducts([photo.reviewId]);
   revalidatePath("/admin/reviews");
   return { success: "Photo deleted." };
@@ -136,7 +142,13 @@ export async function deleteProductReviewAction(
     select: { storageKey: true },
   });
   await db.productReview.delete({ where: { id } });
-  await Promise.all(photos.map((photo) => deleteReviewPhotoObject(photo.storageKey)));
+  try {
+    await Promise.all(photos.map((photo) => deleteReviewPhotoObject(photo.storageKey)));
+  } catch {
+    return {
+      error: "Review deleted, but one or more photo files could not be removed from storage.",
+    };
+  }
   revalidatePath("/admin/reviews");
   revalidatePath("/admin");
   return { success: "Review deleted." };

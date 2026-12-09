@@ -17,7 +17,33 @@ export const runtime = "nodejs";
  * Does NOT raise global serverActions.bodySizeLimit (still 12mb).
  * @see REVIEW_PHOTO_TRANSPORT
  */
+function isAllowedReviewOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const referer = request.headers.get("referer");
+  const host = request.headers.get("host");
+  if (!host) return false;
+  const allowed = new Set<string>([
+    `https://${host}`,
+    `http://${host}`,
+  ]);
+  if (origin) return allowed.has(origin);
+  if (referer) {
+    try {
+      const url = new URL(referer);
+      return allowed.has(url.origin);
+    } catch {
+      return false;
+    }
+  }
+  // Same-origin navigations without Origin (rare); require Referer or Origin.
+  return false;
+}
+
 export async function POST(request: Request) {
+  if (!isAllowedReviewOrigin(request)) {
+    return Response.json({ notice: "checkFields" }, { status: 403 });
+  }
+
   const contentLengthHeader = request.headers.get("content-length");
   const contentLength = contentLengthHeader ? Number(contentLengthHeader) : null;
   if (

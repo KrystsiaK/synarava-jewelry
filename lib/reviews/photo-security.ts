@@ -6,11 +6,19 @@ import {
   type ReviewUploadSignalType,
 } from "@/lib/reviews/photo-config";
 
+/**
+ * Prefer a dedicated review-photo secret so admin-session rotation does not
+ * forge timing tokens or re-identify IP hashes. Falls back to ADMIN_SESSION_SECRET.
+ */
 function uploadSecret(): string {
+  const dedicated = process.env.REVIEW_PHOTO_HMAC_SECRET?.trim();
+  if (dedicated && dedicated.length >= 32) return dedicated;
   const secret = env.ADMIN_SESSION_SECRET;
   if (secret) return secret;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("ADMIN_SESSION_SECRET must be set for review photo signing.");
+    throw new Error(
+      "REVIEW_PHOTO_HMAC_SECRET or ADMIN_SESSION_SECRET must be set for review photo signing.",
+    );
   }
   return "synarava-dev-review-upload-secret-do-not-use-in-prod";
 }
