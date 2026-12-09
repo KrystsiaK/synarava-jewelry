@@ -27,14 +27,19 @@ export type ProductReviewField =
   | "title"
   | "body"
   | "authorName"
-  | "authorEmail";
+  | "authorEmail"
+  | "photos"
+  | "photosConsent"
+  | "formTiming";
 
 export type ProductReviewActionState = {
   notice?: ProductReviewNotice;
-  fieldErrors?: Partial<Record<ProductReviewField, ProductReviewField>>;
+  fieldErrors?: Partial<Record<ProductReviewField, string>>;
   average?: number | null;
   count?: number;
   reviews?: PublicProductReview[];
+  /** Client-only hint after create; not a public data grant. */
+  reviewId?: string;
 };
 
 const REVIEW_RATE_WINDOW_MS = 24 * 60 * 60 * 1_000;

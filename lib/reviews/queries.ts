@@ -18,6 +18,10 @@ const publishedReviewSelect = {
   createdAt: true,
   locale: true,
   translations: { select: { locale: true, title: true, body: true } },
+  photos: {
+    orderBy: { position: "asc" as const },
+    select: { id: true, width: true, height: true },
+  },
 } as const;
 
 async function loadPublishedReviewRows(slug: string) {
@@ -81,6 +85,18 @@ export type AdminReviewTranslationItem = {
   body: string;
 };
 
+export type AdminReviewPhotoItem = {
+  id: string;
+  position: number;
+  width: number;
+  height: number;
+};
+
+export type AdminReviewSignalItem = {
+  signal: string;
+  createdAt: string;
+};
+
 export type AdminReviewListItem = {
   id: string;
   productId: string;
@@ -98,6 +114,8 @@ export type AdminReviewListItem = {
   moderatedAt: string | null;
   moderatedBy: string | null;
   translations: AdminReviewTranslationItem[];
+  photos: AdminReviewPhotoItem[];
+  signals: AdminReviewSignalItem[];
 };
 
 export type AdminReviewListPage = {
@@ -166,6 +184,15 @@ export async function listAdminProductReviews(
       include: {
         product: { select: { id: true, slug: true, name: true } },
         translations: { select: { locale: true, title: true, body: true } },
+        photos: {
+          orderBy: { position: "asc" },
+          select: { id: true, position: true, width: true, height: true },
+        },
+        uploadEvents: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          select: { signal: true, createdAt: true },
+        },
       },
     }),
   ]);
@@ -195,6 +222,16 @@ export async function listAdminProductReviews(
         title: translation.title,
         body: translation.body,
       })),
+      photos: row.photos.map((photo) => ({
+        id: photo.id,
+        position: photo.position,
+        width: photo.width,
+        height: photo.height,
+      })),
+      signals: row.uploadEvents.map((event) => ({
+        signal: event.signal,
+        createdAt: event.createdAt.toISOString(),
+      })),
     })),
   };
 }
@@ -207,6 +244,35 @@ export async function getCustomerLocalReviews(email: string | null | undefined) 
     orderBy: { createdAt: "desc" },
     include: {
       product: { select: { id: true, slug: true, name: true } },
+    },
+  });
+}
+
+/** Signed-in buyer drafts for one product. PENDING only — never HIDDEN. */
+export async function getCustomerPendingReviewsForProduct(
+  email: string | null | undefined,
+  productId: string,
+) {
+  if (!email?.trim() || !productId.trim()) return [];
+  const authorEmail = normalizeReviewEmail(email);
+  return db.productReview.findMany({
+    where: {
+      authorEmail,
+      status: "PENDING",
+      productId,
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      rating: true,
+      title: true,
+      body: true,
+      authorName: true,
+      createdAt: true,
+      photos: {
+        orderBy: { position: "asc" },
+        select: { id: true, width: true, height: true },
+      },
     },
   });
 }

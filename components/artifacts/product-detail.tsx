@@ -45,9 +45,7 @@ import { ProductReviews } from "@/components/reviews/product-reviews";
 import { WishlistHeartButton } from "@/components/commerce/wishlist-heart-button";
 import { truncateText } from "@/lib/text/truncate";
 import { useCanHover } from "@/lib/hooks/use-can-hover";
-import type { ProductReviewsData } from "@/lib/reviews/public";
-import type { ProductReviewActionState } from "@/app/actions/product-reviews";
-
+import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ─── Share ──────────────────────────────────────────────────────── */
@@ -993,20 +991,20 @@ export function ProductDetail({
   fitVideoSrc,
   reviews,
   isSignedIn = false,
-  submitReviewAction,
+  formTimingToken,
   relatedProducts = [],
   pairingPartners = [],
+  viewerPendingDrafts = [],
 }: {
   product: ProductSummary;
   fitVideoSrc?: string;
   reviews?: ProductReviewsData | null;
   isSignedIn?: boolean;
-  submitReviewAction?: (
-    state: ProductReviewActionState,
-    formData: FormData,
-  ) => Promise<ProductReviewActionState>;
+  /** Signed form-open token for photo timing checks (server-generated). */
+  formTimingToken?: string;
   relatedProducts?: ProductSummary[];
   pairingPartners?: ProductPairingPartner[];
+  viewerPendingDrafts?: ViewerPendingDraft[];
 }) {
   const trackedProduct = useRef<string | null>(null);
   const { locale } = useTranslations();
@@ -1053,12 +1051,13 @@ export function ProductDetail({
       <CraftSection product={product} fitVideoSrc={fitVideoSrc} />
       <LookbookSection product={product} />
       <RelatedProductsSection products={relatedProducts} />
-      {reviews && submitReviewAction ? (
+      {reviews && formTimingToken ? (
         <ProductReviews
           productSlug={product.slug}
           locale={locale}
           data={reviews}
-          submitAction={submitReviewAction}
+          formTimingToken={formTimingToken}
+          viewerPendingDrafts={viewerPendingDrafts}
         />
       ) : null}
       <ProductFooter product={product} />

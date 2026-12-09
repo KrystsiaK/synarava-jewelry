@@ -74,6 +74,17 @@ describe("toProductReviewsData", () => {
     expect(original.reviews[0]?.title).toBe("Loved it");
     expect(JSON.stringify(pt)).not.toMatch(/authorEmail/i);
     expect(() => assertNoAuthorEmail(pt)).not.toThrow();
+    expect(() =>
+      assertNoAuthorEmail({
+        id: "pending-1",
+        rating: 5,
+        title: "Draft",
+        body: "Hi",
+        authorName: "Ana",
+        photos: [{ id: "p1", width: 1, height: 1 }],
+        authorEmail: "secret@example.com",
+      }),
+    ).toThrow(/authorEmail/);
   });
 });
 
@@ -113,7 +124,6 @@ describe("JSON-LD email guard + script safety", () => {
           title: RAW_TITLE,
           body: RAW_BODY,
           authorDisplayName: "Ana S.",
-          submittedAt: "2026-09-10T12:00:00Z",
           verificationStatus: "unverified",
           merchantReply: "",
           merchantRepliedAt: null,

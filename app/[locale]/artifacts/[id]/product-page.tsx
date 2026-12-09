@@ -17,9 +17,16 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { buildProductJsonLd } from "@/lib/seo/product-json-ld";
 import { getPublicSiteUrl } from "@/lib/seo/site-url";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
-import { getProductReviewsBundle } from "@/lib/content/product-reviews";
-import { submitProductReviewAction } from "@/app/actions/product-reviews";
-import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
+import {
+  getProductReviewsBundle,
+  getViewerPendingDraftsForProduct,
+} from "@/lib/content/product-reviews";
+import { createReviewFormTimingToken } from "@/lib/reviews/photo-security";
+import { getShopifyCustomerProfile } from "@/lib/shopify/customer-account/api";
+import {
+  getShopifyCustomerSession,
+  hasShopifyCustomerSession,
+} from "@/lib/shopify/customer-account/session";
 import { shouldRedirectLocalizedHandle } from "@/lib/content/handle-localization";
 import {
   getProductIdBySourceSlug,
@@ -90,6 +97,18 @@ export default async function ProductDetailPage({ params }: Props) {
     ? await listStorefrontPairingPartners(productId, locale)
     : [];
 
+  // Same customer resolution as /profile: session → Shopify profile → emailAddress.
+  let viewerPendingDrafts: Awaited<ReturnType<typeof getViewerPendingDraftsForProduct>> = [];
+  if (isSignedIn && productId) {
+    const session = await getShopifyCustomerSession();
+    const customer = session ? await getShopifyCustomerProfile(session) : null;
+    const customerEmail = customer?.emailAddress?.emailAddress ?? null;
+    viewerPendingDrafts = await getViewerPendingDraftsForProduct(
+      customerEmail,
+      productId,
+    );
+  }
+
   const siteUrl = getPublicSiteUrl();
   const productJsonLd = buildProductJsonLd(product, siteUrl, reviewBundle.jsonLd, locale);
 
@@ -115,9 +134,10 @@ export default async function ProductDetailPage({ params }: Props) {
         fitVideoSrc={hasFitFilm() ? videos.braceletFilm : undefined}
         reviews={reviews}
         isSignedIn={isSignedIn}
-        submitReviewAction={submitProductReviewAction}
+        formTimingToken={createReviewFormTimingToken(product.slug)}
         relatedProducts={relatedProducts}
         pairingPartners={pairingPartners}
+        viewerPendingDrafts={viewerPendingDrafts}
       />
     </>
   );

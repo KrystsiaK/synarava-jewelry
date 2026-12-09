@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   setProductReviewStatus: vi.fn(),
   setProductReviewsSettings: vi.fn(),
   findMany: vi.fn(),
+  reviewUploadEventFindMany: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateStorefrontPath: vi.fn(),
 }));
@@ -31,7 +32,10 @@ vi.mock("@/lib/reviews/settings", () => ({
   setProductReviewsSettings: mocks.setProductReviewsSettings,
 }));
 vi.mock("@/lib/db", () => ({
-  db: { productReview: { findMany: mocks.findMany } },
+  db: {
+    productReview: { findMany: mocks.findMany },
+    reviewUploadEvent: { findMany: mocks.reviewUploadEventFindMany },
+  },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/content/revalidate-storefront", () => ({
@@ -49,6 +53,7 @@ describe("admin review actions", () => {
     mocks.requireAdminSession.mockResolvedValue({ username: "admin" });
     mocks.setProductReviewStatus.mockResolvedValue(1);
     mocks.findMany.mockResolvedValue([{ product: { slug: "lava-ring" } }]);
+    mocks.reviewUploadEventFindMany.mockResolvedValue([]);
     mocks.setProductReviewsSettings.mockResolvedValue({ moderationBeforePublish: true });
   });
 

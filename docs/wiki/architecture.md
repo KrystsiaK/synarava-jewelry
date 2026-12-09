@@ -16,6 +16,11 @@ Local `ProductReview` rows keep the visitor’s original title/body; admin prepa
 `ProductReviewTranslation` rows for the other product content locales (same EN/PT/RU
 set as product editors) before publish. The storefront shows the visitor locale with
 fallback to the original; JSON-LD always uses the original.
+Anonymous buyers may attach up to three photos (`ProductReviewPhoto`) via
+`POST /api/reviews` (not Server Actions — keeps the global 12mb SA body limit).
+Images are re-encoded to WebP in S3 under `reviews/<reviewId>/<uuid>.webp` and
+served through `/media/review-photo/<photoId>` (PUBLISHED only) and
+`/admin/api/review-photo/<photoId>` (admin session, any status). See [review-photos.md](./review-photos.md).
 `/[locale]/profile` shows Shopify-owned customer data and orders. `/[locale]/about`, `/[locale]/about/manifesto`, service
 pages, and CMS pages provide editorial content. `/admin` is the separate CMS and
 commerce console.

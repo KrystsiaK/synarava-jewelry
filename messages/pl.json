@@ -129,7 +129,31 @@
   },
   "reviews": {
     "form": {
-      "pendingModeration": "Dziękujemy za opinię! Pojawi się na stronie wkrótce, po sprawdzeniu przez nasz zespół. Sprawdzamy każdy komentarz przed publikacją, aby strona była bezpieczna, a opinie autentyczne."
+      "thanksTitle": "Dziękujemy!",
+      "pendingModeration": "Dziękujemy za opinię! Pojawi się na stronie wkrótce, po sprawdzeniu przez nasz zespół. Sprawdzamy każdy komentarz przed publikacją, aby strona była bezpieczna, a opinie autentyczne.",
+      "field": {
+        "body": "Napisz co najmniej 3 znaki albo zostaw to pole puste.",
+        "photos": {
+          "tooMany": "Możesz dodać maksymalnie 3 zdjęcia.",
+          "tooLarge": "Każde zdjęcie może mieć najwyżej 5 MB.",
+          "tooLargeTotal": "Łączny rozmiar zdjęć nie może przekroczyć 12 MB.",
+          "badFormat": "Użyj zdjęcia JPEG, PNG lub WebP.",
+          "invalid": "Nie udało się użyć tego zdjęcia. Wybierz inny obraz."
+        },
+        "photosConsent": {
+          "required": "Zaznacz zgodę na zdjęcia, aby je przesłać."
+        }
+      }
+    },
+    "photosLabel": "Zdjęcia",
+    "photosRemove": "Usuń zdjęcie {index}",
+    "photosConsent": "Nasz zespół sprawdzi zdjęcia. Po publikacji zobaczą je też odwiedzający. Nie przesyłaj zdjęć osób bez zgody.",
+    "draft": {
+      "pendingBadge": "W weryfikacji",
+      "visibilityAccount": "Widzisz tylko Ty. Pojawi się dla wszystkich po zatwierdzeniu.",
+      "visibilityDevice": "Widoczne tylko na tym urządzeniu.",
+      "hide": "Ukryj na tym urządzeniu",
+      "hideAria": "Ukryj tę opinię oczekującą na tym urządzeniu"
     }
   }
 }

@@ -10,6 +10,12 @@ type ReviewTranslationRow = {
   body: string;
 };
 
+type ReviewPhotoRow = {
+  id: string;
+  width: number;
+  height: number;
+};
+
 type ReviewRow = Pick<
   ProductReview,
   | "id"
@@ -23,6 +29,7 @@ type ReviewRow = Pick<
   | "locale"
 > & {
   translations?: ReviewTranslationRow[];
+  photos?: ReviewPhotoRow[];
 };
 
 function toPublicReview(
@@ -38,16 +45,23 @@ function toPublicReview(
     : { title: row.title, body: row.body };
 
   // Keep raw text — React escapes on render; JSON-LD uses safeJsonLd (\\u003c).
+  // Photos: public id only (served via /media/review-photo/<id>); never storage keys or filenames.
+  const photos = (row.photos ?? []).map((photo) => ({
+    id: photo.id,
+    width: photo.width,
+    height: photo.height,
+  }));
+
   return {
     id: row.id,
     rating: row.rating,
     title: copy.title,
     body: copy.body,
     authorDisplayName: row.authorName,
-    submittedAt: row.createdAt.toISOString(),
     verificationStatus: row.verifiedPurchase ? "verified_buyer" : "unverified",
     merchantReply: "",
     merchantRepliedAt: null,
+    photos,
   };
 }
 

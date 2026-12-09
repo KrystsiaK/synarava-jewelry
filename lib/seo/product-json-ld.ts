@@ -52,7 +52,6 @@ export function buildProductJsonLd(
         "@type": "Review",
         ...(review.title ? { name: review.title } : {}),
         ...(review.body ? { reviewBody: review.body } : {}),
-        datePublished: review.submittedAt,
         reviewRating: {
           "@type": "Rating",
           ratingValue: review.rating,

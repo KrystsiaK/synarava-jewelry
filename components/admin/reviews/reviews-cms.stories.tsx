@@ -49,6 +49,8 @@ const samplePage = {
         { locale: "pt", title: "Discretamente bela", body: "O acabamento é ainda melhor ao vivo." },
         { locale: "ru", title: "Сдержанная красота", body: "Отделка вживую ещё лучше." },
       ],
+      photos: [{ id: "ph1", position: 0, width: 800, height: 800 }],
+      signals: [{ signal: "duplicate_sha256", createdAt: "2026-11-15T12:01:00.000Z" }],
     },
     {
       id: "r2",
@@ -70,6 +72,8 @@ const samplePage = {
         { locale: "en", title: "A considered piece", body: "Careful packaging and comfortable every day." },
         { locale: "ru", title: "Продуманная вещь", body: "Аккуратная упаковка и комфорт каждый день." },
       ],
+      photos: [],
+      signals: [],
     },
   ],
   total: 2,

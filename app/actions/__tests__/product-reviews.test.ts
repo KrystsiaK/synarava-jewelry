@@ -100,7 +100,6 @@ describe("submitProductReviewAction", () => {
             title: "Beautiful",
             body: "Even better in person.",
             authorDisplayName: "Ana S.",
-            submittedAt: "2026-11-15T00:00:00.000Z",
             verificationStatus: "unverified",
             merchantReply: "",
             merchantRepliedAt: null,
@@ -219,7 +218,7 @@ describe("submitProductReviewAction", () => {
 
   it("validates fields before writing", async () => {
     await expect(
-      submitProductReviewAction({}, reviewFormData({ rating: "9", body: "short" })),
+      submitProductReviewAction({}, reviewFormData({ rating: "9", body: "ab" })),
     ).resolves.toMatchObject({
       notice: "checkFields",
       fieldErrors: expect.objectContaining({ rating: "rating", body: "body" }),
