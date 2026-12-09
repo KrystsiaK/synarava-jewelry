@@ -58,7 +58,6 @@ function toPublicReview(
     title: copy.title,
     body: copy.body,
     authorDisplayName: row.authorName,
-    submittedAt: row.createdAt.toISOString(),
     verificationStatus: row.verifiedPurchase ? "verified_buyer" : "unverified",
     merchantReply: "",
     merchantRepliedAt: null,

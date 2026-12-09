@@ -11,7 +11,6 @@ const reviews = [
     title: "A lasting piece",
     body: "Beautifully made and thoughtfully presented.",
     authorDisplayName: "Ana",
-    submittedAt: "2026-09-10T12:00:00Z",
     verificationStatus: "verified_buyer" as const,
     merchantReply: "Thank you, Ana.",
     merchantRepliedAt: "2026-09-11T12:00:00Z",
@@ -73,7 +72,6 @@ describe("ProductReviews", () => {
             title: "Waiting",
             body: "Mine",
             authorName: "Ana",
-            createdAt: "2026-12-09T12:00:00.000Z",
             photos: [{ id: "photo-pending", width: 200, height: 200 }],
           },
         ]}

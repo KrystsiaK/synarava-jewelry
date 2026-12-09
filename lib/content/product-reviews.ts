@@ -71,7 +71,6 @@ export async function getViewerPendingDraftsForProduct(
     title: row.title,
     body: row.body,
     authorName: row.authorName,
-    createdAt: row.createdAt.toISOString(),
     photos: row.photos,
   }));
 }
