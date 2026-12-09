@@ -38,6 +38,8 @@ export type ProductReviewActionState = {
   average?: number | null;
   count?: number;
   reviews?: PublicProductReview[];
+  /** Client-only hint after create; not a public data grant. */
+  reviewId?: string;
 };
 
 const REVIEW_RATE_WINDOW_MS = 24 * 60 * 60 * 1_000;

@@ -28,6 +28,17 @@ export type ProductReviewsData = {
   count: number;
 };
 
+/** Signed-in buyer's PENDING review for a product page draft card. No email. */
+export type ViewerPendingDraft = {
+  id: string;
+  rating: number;
+  title: string;
+  body: string;
+  authorName: string;
+  createdAt: string;
+  photos: PublicReviewPhoto[];
+};
+
 export const EMPTY_PRODUCT_REVIEWS: ProductReviewsData = {
   reviews: [],
   average: null,

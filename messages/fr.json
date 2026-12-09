@@ -129,8 +129,10 @@
   },
   "reviews": {
     "form": {
+      "thanksTitle": "Merci !",
       "pendingModeration": "Merci pour votre avis ! Il apparaîtra bientôt sur la page, après vérification par notre équipe. Nous examinons chaque commentaire avant publication pour garder le site sûr et les avis authentiques.",
       "field": {
+        "body": "Écrivez au moins 3 caractères, ou laissez ce champ vide.",
         "photos": {
           "tooMany": "Vous pouvez ajouter jusqu’à 3 photos.",
           "tooLarge": "Chaque photo doit faire 5 Mo maximum.",
@@ -145,6 +147,13 @@
     },
     "photosLabel": "Photos",
     "photosRemove": "Supprimer la photo {index}",
-    "photosConsent": "Notre équipe verra vos photos après vérification et, si l’avis est publié, les visiteurs du site aussi. N’envoyez pas de photos de personnes sans leur consentement."
+    "photosConsent": "Notre équipe vérifie vos photos. Si l’avis est publié, les visiteurs les voient aussi. N’envoyez pas de photos de personnes sans consentement.",
+    "draft": {
+      "pendingBadge": "En vérification",
+      "visibilityAccount": "Vous seul voyez ceci. Il apparaîtra pour tous après validation.",
+      "visibilityDevice": "Visible uniquement sur cet appareil.",
+      "hide": "Masquer sur cet appareil",
+      "hideAria": "Masquer cet avis en attente sur cet appareil"
+    }
   }
 }

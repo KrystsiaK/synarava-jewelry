@@ -129,8 +129,10 @@
   },
   "reviews": {
     "form": {
+      "thanksTitle": "Danke!",
       "pendingModeration": "Vielen Dank für Ihre Bewertung! Sie erscheint in Kürze auf der Seite, nachdem unser Team sie geprüft hat. Wir prüfen jeden Kommentar vor der Veröffentlichung, damit die Seite sicher bleibt und die Bewertungen echt sind.",
       "field": {
+        "body": "Schreiben Sie mindestens 3 Zeichen oder lassen Sie das Feld leer.",
         "photos": {
           "tooMany": "Sie können bis zu 3 Fotos hinzufügen.",
           "tooLarge": "Jedes Foto darf höchstens 5 MB groß sein.",
@@ -145,6 +147,13 @@
     },
     "photosLabel": "Fotos",
     "photosRemove": "Foto {index} entfernen",
-    "photosConsent": "Unser Team sieht Ihre Fotos nach der Prüfung. Wenn die Bewertung veröffentlicht wird, sehen sie auch Website-Besucher. Laden Sie keine Fotos von Personen ohne deren Zustimmung hoch."
+    "photosConsent": "Unser Team prüft Ihre Fotos. Nach Veröffentlichung sehen sie auch Besucher. Laden Sie keine Fotos von Personen ohne Zustimmung hoch.",
+    "draft": {
+      "pendingBadge": "In Prüfung",
+      "visibilityAccount": "Nur Sie sehen das. Nach Freigabe erscheint es für alle.",
+      "visibilityDevice": "Nur auf diesem Gerät sichtbar.",
+      "hide": "Auf diesem Gerät ausblenden",
+      "hideAria": "Diese ausstehende Bewertung auf diesem Gerät ausblenden"
+    }
   }
 }

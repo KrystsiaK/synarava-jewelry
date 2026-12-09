@@ -74,6 +74,18 @@ describe("toProductReviewsData", () => {
     expect(original.reviews[0]?.title).toBe("Loved it");
     expect(JSON.stringify(pt)).not.toMatch(/authorEmail/i);
     expect(() => assertNoAuthorEmail(pt)).not.toThrow();
+    expect(() =>
+      assertNoAuthorEmail({
+        id: "pending-1",
+        rating: 5,
+        title: "Draft",
+        body: "Hi",
+        authorName: "Ana",
+        createdAt: "2026-12-09T12:00:00.000Z",
+        photos: [{ id: "p1", width: 1, height: 1 }],
+        authorEmail: "secret@example.com",
+      }),
+    ).toThrow(/authorEmail/);
   });
 });
 

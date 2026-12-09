@@ -18,8 +18,8 @@ export const productReviewSubmitSchema = z.object({
     .trim()
     .max(2_000, "Keep the review under 2,000 characters.")
     .refine(
-      (value) => value.length === 0 || value.length >= 10,
-      "Write at least 10 characters, or leave this blank.",
+      (value) => value.length === 0 || value.length >= 3,
+      "Write at least 3 characters, or leave this blank.",
     )
     .default(""),
   locale: z.enum(["en", "pt", "ru"]).default("en"),

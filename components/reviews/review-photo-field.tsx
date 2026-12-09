@@ -1,8 +1,13 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { Check } from "@phosphor-icons/react/ssr";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { REVIEW_PHOTO_LIMITS } from "@/lib/reviews/photo-config";
+import {
+  mergeReviewPhotoSelection,
+  removeReviewPhotoAt,
+} from "@/lib/reviews/photo-selection";
 import { useTranslations } from "@/lib/i18n/context";
 
 export type ReviewPhotoFieldError =
@@ -14,79 +19,73 @@ export type ReviewPhotoFieldError =
   | "required"
   | undefined;
 
-type Preview = {
-  id: string;
-  file: File;
-  url: string;
-};
-
+/**
+ * File[] is the single source of truth for previews, counter, consent, and submit.
+ * The visible picker has no `name` — parent appends files from onFilesChange into FormData.
+ */
 export function ReviewPhotoField({
   error,
   consentError,
   disabled,
+  resetToken = 0,
+  onFilesChange,
 }: {
   error?: ReviewPhotoFieldError | string;
   consentError?: boolean;
   disabled?: boolean;
+  /** Bump after successful submit to clear photos + consent. */
+  resetToken?: number;
+  onFilesChange?: (files: File[]) => void;
 }) {
   const { t } = useTranslations();
   const inputId = useId();
   const consentId = useId();
   const liveId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<Preview[]>([]);
+  const onFilesChangeRef = useRef(onFilesChange);
+  onFilesChangeRef.current = onFilesChange;
+  const [files, setFiles] = useState<File[]>([]);
+  const [pickerKey, setPickerKey] = useState(0);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  function syncInput(next: Preview[]) {
-    if (!inputRef.current) return;
-    const transfer = new DataTransfer();
-    for (const item of next) transfer.items.add(item.file);
-    inputRef.current.files = transfer.files;
+  useEffect(() => {
+    if (resetToken === 0) return;
+    setFiles([]);
+    setLocalError(null);
+    setPickerKey((key) => key + 1);
+  }, [resetToken]);
+
+  useEffect(() => {
+    const canCreate =
+      typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
+    const urls = files.map((file, index) =>
+      canCreate
+        ? URL.createObjectURL(file)
+        : `blob:preview-${index}-${file.name}-${file.size}`,
+    );
+    setPreviewUrls(urls);
+    onFilesChangeRef.current?.(files);
+    return () => {
+      if (!canCreate) return;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [files]);
+
+  function onPick(list: FileList | null) {
+    if (!list) return;
+    const result = mergeReviewPhotoSelection(files, Array.from(list));
+    if (result.error) {
+      setLocalError(t(`reviews.form.field.photos.${result.error}`));
+    } else {
+      setLocalError(null);
+    }
+    if (result.files !== files) setFiles(result.files);
+    // Remount picker so the same file can be re-selected after removal.
+    setPickerKey((key) => key + 1);
   }
 
-  function onPick(files: FileList | null) {
-    if (!files) return;
-    const incoming = Array.from(files);
-    // Count every part including empties — mirror server rule.
-    if (previews.length + incoming.length > REVIEW_PHOTO_LIMITS.maxFiles) {
-      setLocalError(t("reviews.form.field.photos.tooMany"));
-      return;
-    }
-    let total = previews.reduce((sum, item) => sum + item.file.size, 0);
-    const accepted: Preview[] = [];
-    for (const file of incoming) {
-      if (file.size > REVIEW_PHOTO_LIMITS.maxBytesPerFile) {
-        setLocalError(t("reviews.form.field.photos.tooLarge"));
-        continue;
-      }
-      total += file.size;
-      if (total > REVIEW_PHOTO_LIMITS.maxBytesTotal) {
-        setLocalError(t("reviews.form.field.photos.tooLargeTotal"));
-        break;
-      }
-      accepted.push({
-        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`,
-        file,
-        url: URL.createObjectURL(file),
-      });
-    }
-    if (accepted.length === 0) return;
-    setPreviews((current) => {
-      const next = [...current, ...accepted].slice(0, REVIEW_PHOTO_LIMITS.maxFiles);
-      syncInput(next);
-      return next;
-    });
-    if (!localError) setLocalError(null);
-  }
-
-  function removeAt(id: string) {
-    setPreviews((current) => {
-      const target = current.find((item) => item.id === id);
-      if (target) URL.revokeObjectURL(target.url);
-      const next = current.filter((item) => item.id !== id);
-      syncInput(next);
-      return next;
-    });
+  function removeAt(index: number) {
+    setFiles((current) => removeReviewPhotoAt(current, index));
     setLocalError(null);
   }
 
@@ -95,6 +94,7 @@ export function ReviewPhotoField({
       ? t(`reviews.form.field.photos.${error}` as "reviews.form.field.photos.tooMany")
       : null;
   const message = serverError || localError;
+  const hasPhotos = files.length > 0;
 
   return (
     <div className="grid gap-3" data-component="ReviewPhotoField">
@@ -108,36 +108,39 @@ export function ReviewPhotoField({
             ({t("reviews.optional")})
           </span>
         </label>
-        <span className="text-xs tabular-nums text-foreground/45" aria-live="polite">
-          {previews.length}/{REVIEW_PHOTO_LIMITS.maxFiles}
+        <span
+          className="text-xs tabular-nums text-foreground/45"
+          aria-live="polite"
+          data-testid="review-photo-count"
+        >
+          {files.length}/{REVIEW_PHOTO_LIMITS.maxFiles}
         </span>
       </div>
 
       <input
-        ref={inputRef}
+        key={pickerKey}
         id={inputId}
-        name="photos"
         type="file"
         accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         multiple
         disabled={disabled}
         className="block w-full text-sm file:mr-3 file:border file:border-foreground/16 file:bg-background file:px-3 file:py-2 file:text-xs file:font-semibold file:uppercase file:tracking-[0.08em]"
-        onChange={(event) => {
-          onPick(event.target.files);
-          // Allow re-selecting the same file after removal.
-          event.currentTarget.value = "";
-        }}
+        onChange={(event) => onPick(event.target.files)}
         aria-describedby={message ? liveId : undefined}
         aria-invalid={Boolean(message)}
+        data-testid="review-photo-picker"
       />
 
-      {previews.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-3 sm:max-w-md">
-          {previews.map((item, index) => (
-            <li key={item.id} className="relative">
+      {hasPhotos ? (
+        <ul className="grid grid-cols-3 gap-3 sm:max-w-md" data-testid="review-photo-previews">
+          {previewUrls.map((url, index) => (
+            <li
+              key={`${files[index]?.name}-${files[index]?.lastModified}-${index}`}
+              className="relative"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview only */}
               <img
-                src={item.url}
+                src={url}
                 alt=""
                 width={120}
                 height={120}
@@ -145,8 +148,8 @@ export function ReviewPhotoField({
               />
               <button
                 type="button"
-                className="absolute right-1 top-1 bg-background/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
-                onClick={() => removeAt(item.id)}
+                className="absolute right-1 top-1 min-h-11 min-w-11 bg-background/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
+                onClick={() => removeAt(index)}
                 aria-label={t("reviews.photosRemove", { index: index + 1 })}
               >
                 ×
@@ -160,19 +163,33 @@ export function ReviewPhotoField({
         {message}
       </div>
 
-      <label htmlFor={consentId} className="flex gap-3 text-sm leading-6 text-foreground/70">
-        <input
-          id={consentId}
-          name="photosConsent"
-          type="checkbox"
-          value="on"
-          disabled={disabled}
-          className="mt-1 size-4 shrink-0"
-          aria-invalid={consentError}
-        />
-        <span>{t("reviews.photosConsent")}</span>
-      </label>
-      {consentError ? (
+      {hasPhotos ? (
+        <label
+          htmlFor={consentId}
+          className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-foreground/70"
+        >
+          <span className="relative grid size-11 shrink-0 place-items-center">
+            <input
+              id={consentId}
+              name="photosConsent"
+              type="checkbox"
+              value="on"
+              required
+              disabled={disabled}
+              className="peer sr-only"
+              aria-invalid={consentError}
+            />
+            <span
+              aria-hidden="true"
+              className="grid size-5 place-items-center border border-foreground/40 bg-background transition-colors peer-checked:border-couture-red peer-checked:[&_svg]:opacity-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-couture-red peer-disabled:opacity-50 motion-reduce:transition-none"
+            >
+              <Check weight="bold" className="size-3.5 text-couture-red opacity-0 transition-opacity motion-reduce:transition-none" />
+            </span>
+          </span>
+          <span className="pt-2">{t("reviews.photosConsent")}</span>
+        </label>
+      ) : null}
+      {hasPhotos && consentError ? (
         <p className="text-sm text-couture-red">{t("reviews.form.field.photosConsent.required")}</p>
       ) : null}
     </div>
