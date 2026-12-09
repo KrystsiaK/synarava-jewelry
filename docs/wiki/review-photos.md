@@ -29,6 +29,7 @@ Anonymous product-review photo uploads (max 3). Highest-sensitivity public write
 - `/media/review-photo/<photoId>` — lookup by id; never concatenate user path segments.
 - Anonymous: 200 only when review is `PUBLISHED`; else 404.
 - Admin session: any status; `Cache-Control: private, no-store` when not published.
+- Admin session cookie path is `/` (not `/admin`) so `/media/review-photo/*` receives it; logout also clears the legacy `/admin` path.
 - Headers: `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`, `CSP: default-src 'none'; sandbox`.
 
 Open `/media/<key>` remains for admin product uploads under `uploads/` only (`isSafeUploadKey`).
