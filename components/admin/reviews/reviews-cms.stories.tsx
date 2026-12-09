@@ -45,6 +45,10 @@ const samplePage = {
       createdAt: "2026-11-15T12:00:00.000Z",
       moderatedAt: null,
       moderatedBy: null,
+      translations: [
+        { locale: "pt", title: "Discretamente bela", body: "O acabamento é ainda melhor ao vivo." },
+        { locale: "ru", title: "Сдержанная красота", body: "Отделка вживую ещё лучше." },
+      ],
     },
     {
       id: "r2",
@@ -62,12 +66,22 @@ const samplePage = {
       createdAt: "2026-11-10T09:30:00.000Z",
       moderatedAt: "2026-11-11T10:00:00.000Z",
       moderatedBy: "admin@synarava.com",
+      translations: [
+        { locale: "en", title: "A considered piece", body: "Careful packaging and comfortable every day." },
+        { locale: "ru", title: "Продуманная вещь", body: "Аккуратная упаковка и комфорт каждый день." },
+      ],
     },
   ],
   total: 2,
   page: 1,
   pageSize: 25,
 };
+
+const localeTabs = [
+  { code: "en", label: "English" },
+  { code: "pt", label: "Português" },
+  { code: "ru", label: "Русский" },
+];
 
 const initialListState = {
   q: "",
@@ -95,6 +109,7 @@ export const ModerationTable: StoryObj = {
         initialPage={samplePage}
         initialListState={initialListState}
         products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
+        localeTabs={localeTabs}
       />
     </ThemeFrame>
   ),

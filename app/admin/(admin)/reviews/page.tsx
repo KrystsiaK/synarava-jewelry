@@ -6,6 +6,7 @@ import {
 } from "@/lib/admin/reviews-list-state";
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { listReviewProductOptions } from "@/lib/content/product-reviews";
+import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
 import { listAdminProductReviews } from "@/lib/reviews/queries";
 import { getProductReviewsSettings } from "@/lib/reviews/settings";
 
@@ -19,11 +20,18 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   const listState = parseAdminReviewsListState(rawParams);
   const filters = toAdminReviewListFilters(listState);
 
-  const [initialPage, products, settings] = await Promise.all([
+  const [initialPage, products, settings, translationLocales] = await Promise.all([
     listAdminProductReviews(filters),
     listReviewProductOptions(),
     getProductReviewsSettings(),
+    getAdminTranslationLocales(),
   ]);
+
+  // Same tab set as product editors: English source + registry translation locales.
+  const localeTabs = [
+    { code: "en", label: "English" },
+    ...translationLocales.map((locale) => ({ code: locale.code, label: locale.label })),
+  ];
 
   return (
     <div className="space-y-8">
@@ -31,8 +39,8 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         <p className="adm-section-tag mb-3">[ SYN-ADM // REV ]</p>
         <h1 className="adm-page-title">Reviews</h1>
         <p className="adm-page-subtitle">
-          Moderate local buyer reviews. Email stays private — never shown on the storefront or in
-          JSON-LD.
+          Moderate local buyer reviews and prepare translations before publish. Email stays
+          private — never shown on the storefront or in JSON-LD.
         </p>
       </div>
 
@@ -41,6 +49,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         initialPage={initialPage}
         initialListState={listState}
         products={products}
+        localeTabs={localeTabs}
       />
 
       <ReviewsSettingsEditor settings={settings} />

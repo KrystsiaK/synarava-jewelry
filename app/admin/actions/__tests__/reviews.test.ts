@@ -14,6 +14,18 @@ vi.mock("@/lib/auth/admin-session", () => ({
 }));
 vi.mock("@/lib/reviews/mutations", () => ({
   setProductReviewStatus: mocks.setProductReviewStatus,
+  ReviewPublishTranslationsError: class ReviewPublishTranslationsError extends Error {
+    missingLocales: string[];
+    constructor(missingLocales: string[]) {
+      super(`Fill translations: ${missingLocales.map((c) => c.toUpperCase()).join(", ")}`);
+      this.missingLocales = missingLocales;
+    }
+  },
+  updateProductReviewOriginal: vi.fn(),
+  upsertProductReviewTranslation: vi.fn(),
+}));
+vi.mock("@/lib/reviews/ai-generate", () => ({
+  generateReviewTranslation: vi.fn(),
 }));
 vi.mock("@/lib/reviews/settings", () => ({
   setProductReviewsSettings: mocks.setProductReviewsSettings,
@@ -72,6 +84,19 @@ describe("admin review actions", () => {
     });
     expect(mocks.setProductReviewsSettings).toHaveBeenCalledWith({
       moderationBeforePublish: false,
+    });
+  });
+
+  it("surfaces Fill translations errors from the publish gate", async () => {
+    const { ReviewPublishTranslationsError } = await import("@/lib/reviews/mutations");
+    mocks.setProductReviewStatus.mockRejectedValue(
+      new ReviewPublishTranslationsError(["pt", "ru"]),
+    );
+    const formData = new FormData();
+    formData.set("status", "PUBLISHED");
+    formData.append("ids", "r1");
+    await expect(moderateProductReviewsAction(formData)).resolves.toMatchObject({
+      error: "Fill translations: PT, RU",
     });
   });
 });
