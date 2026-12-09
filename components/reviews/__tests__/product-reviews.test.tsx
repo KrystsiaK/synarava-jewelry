@@ -19,7 +19,7 @@ const reviews = [
   },
 ];
 
-const token = createReviewFormTimingToken(Date.now() - 5_000);
+const token = createReviewFormTimingToken("test-product", Date.now() - 5_000);
 
 describe("ProductReviews", () => {
   it("shows published reviews and a public submit form", () => {

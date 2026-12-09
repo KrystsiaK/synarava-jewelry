@@ -115,7 +115,7 @@ export default async function ProductDetailPage({ params }: Props) {
         fitVideoSrc={hasFitFilm() ? videos.braceletFilm : undefined}
         reviews={reviews}
         isSignedIn={isSignedIn}
-        formTimingToken={createReviewFormTimingToken()}
+        formTimingToken={createReviewFormTimingToken(product.slug)}
         relatedProducts={relatedProducts}
         pairingPartners={pairingPartners}
       />

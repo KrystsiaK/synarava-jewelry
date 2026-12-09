@@ -1,9 +1,8 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 
-import { getCurrentAdminSession } from "@/lib/auth/admin-session";
 import { db } from "@/lib/db";
-import { getS3, getS3Bucket } from "@/lib/s3";
 import { isSafeReviewPhotoKey } from "@/lib/reviews/photo-storage";
+import { getS3, getS3Bucket } from "@/lib/s3";
 
 export const runtime = "nodejs";
 
@@ -13,6 +12,7 @@ type Props = {
 
 const PHOTO_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/;
 
+/** Public storefront photos — PUBLISHED only. No admin-session branch. */
 export async function GET(_request: Request, { params }: Props) {
   const { photoId } = await params;
   if (!photoId || !PHOTO_ID_RE.test(photoId)) {
@@ -30,12 +30,8 @@ export async function GET(_request: Request, { params }: Props) {
     return new Response("Not found", { status: 404 });
   }
 
-  const isPublished = photo.review.status === "PUBLISHED";
-  if (!isPublished) {
-    const admin = await getCurrentAdminSession();
-    if (!admin) {
-      return new Response("Not found", { status: 404 });
-    }
+  if (photo.review.status !== "PUBLISHED") {
+    return new Response("Not found", { status: 404 });
   }
 
   try {
@@ -53,9 +49,7 @@ export async function GET(_request: Request, { params }: Props) {
       "Content-Type": "image/webp",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; sandbox",
-      "Cache-Control": isPublished
-        ? "public, max-age=86400, stale-while-revalidate=604800"
-        : "private, no-store",
+      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
     });
     if (object.ContentLength != null) {
       headers.set("Content-Length", String(object.ContentLength));

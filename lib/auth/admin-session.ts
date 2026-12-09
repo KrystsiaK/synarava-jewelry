@@ -21,10 +21,6 @@ export {
 
 export const ADMIN_SESSION_COOKIE = "synarava-admin-session";
 const ADMIN_SESSION_MAX_AGE = 60 * 60 * 8;
-/** Root path so gated routes outside `/admin` (e.g. `/media/review-photo`) receive the cookie. */
-const ADMIN_SESSION_COOKIE_PATH = "/";
-/** Legacy path — cleared on logout so older sessions do not linger. */
-const ADMIN_SESSION_COOKIE_PATH_LEGACY = "/admin";
 
 export type AdminSession = {
   username: string;
@@ -149,7 +145,7 @@ export async function createAdminSession(metadata?: { ipAddress?: string; userAg
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    path: ADMIN_SESSION_COOKIE_PATH,
+    path: "/admin",
     maxAge: ADMIN_SESSION_MAX_AGE,
     expires: expiresAt,
   });
@@ -160,21 +156,13 @@ export async function clearAdminSession() {
   const parsed = parseAdminCookie(cookieStore.get(ADMIN_SESSION_COOKIE)?.value ?? "");
   if (parsed) await db.adminSession.deleteMany({ where: { id: parsed.sessionId } });
 
-  const clearOpts = {
+  cookieStore.set(ADMIN_SESSION_COOKIE, "", {
     httpOnly: true,
-    sameSite: "lax" as const,
+    sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
+    path: "/admin",
     maxAge: 0,
     expires: new Date(0),
-  };
-  cookieStore.set(ADMIN_SESSION_COOKIE, "", {
-    ...clearOpts,
-    path: ADMIN_SESSION_COOKIE_PATH,
-  });
-  // Drop legacy `/admin`-scoped cookies from earlier releases.
-  cookieStore.set(ADMIN_SESSION_COOKIE, "", {
-    ...clearOpts,
-    path: ADMIN_SESSION_COOKIE_PATH_LEGACY,
   });
 }
 

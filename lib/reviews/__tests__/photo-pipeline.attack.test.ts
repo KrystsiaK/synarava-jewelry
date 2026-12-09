@@ -101,7 +101,7 @@ describe("review photo pipeline — attack cases", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("JPEG with zip tail (polyglot): reject + flag; never keep zip bytes", async () => {
+  it("JPEG with zip tail (polyglot): accept + signal; storage WebP has no tail", async () => {
     const jpeg = await solidJpeg(128, 128);
     const polyglot = Buffer.concat([jpeg, Buffer.from("PK\x03\x04evil-zip-payload")]);
     expect(detectTrailingPayload(polyglot, "jpeg")).toBe(true);
@@ -109,10 +109,31 @@ describe("review photo pipeline — attack cases", () => {
       filename: "photo.jpg",
       claimedMime: "image/jpeg",
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.code).toBe("polyglot");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
       expect(result.signals).toContain("polyglot_or_bomb");
+      const meta = await sharp(result.buffer).metadata();
+      expect(meta.format).toBe("webp");
+      expect(detectTrailingPayload(result.buffer, "webp")).toBe(false);
+      expect(result.buffer.includes(Buffer.from("PK\x03\x04"))).toBe(false);
+    }
+  });
+
+  it("JPEG with 5 KiB trailing data: accepted, clean WebP, polyglot_or_bomb signal", async () => {
+    const jpeg = await solidJpeg(128, 128);
+    const tail = Buffer.alloc(5 * 1024, 0x41);
+    const polyglot = Buffer.concat([jpeg, tail]);
+    expect(detectTrailingPayload(polyglot, "jpeg")).toBe(true);
+    const result = await processReviewPhotoBuffer(polyglot, {
+      filename: "photo.jpg",
+      claimedMime: "image/jpeg",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.signals).toContain("polyglot_or_bomb");
+      const meta = await sharp(result.buffer).metadata();
+      expect(meta.format).toBe("webp");
+      expect(detectTrailingPayload(result.buffer, "webp")).toBe(false);
     }
   });
 

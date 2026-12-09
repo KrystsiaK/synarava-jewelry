@@ -52,6 +52,20 @@ describe("GET /media/review-photo/[photoId]", () => {
     expect(res.status).toBe(404);
   });
 
+  it("returns 404 for PENDING even when an admin session mock is present (no admin branch)", async () => {
+    mocks.getAdmin.mockResolvedValue({ username: "admin" });
+    mocks.findUnique.mockResolvedValue({
+      storageKey: "reviews/rev1/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.webp",
+      review: { status: "PENDING" },
+    });
+    const res = await GET(new Request("http://localhost/media/review-photo/clxxxxxxxx"), {
+      params: Promise.resolve({ photoId: "clxxxxxxxx" }),
+    });
+    expect(res.status).toBe(404);
+    expect(mocks.s3Send).not.toHaveBeenCalled();
+    expect(mocks.getAdmin).not.toHaveBeenCalled();
+  });
+
   it("returns 200 image/webp + nosniff for PUBLISHED", async () => {
     mocks.findUnique.mockResolvedValue({
       storageKey: "reviews/rev1/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.webp",
@@ -65,18 +79,5 @@ describe("GET /media/review-photo/[photoId]", () => {
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(res.headers.get("Content-Security-Policy")).toContain("sandbox");
     expect(res.headers.get("Cache-Control")).toMatch(/public/);
-  });
-
-  it("allows admin to fetch PENDING with private cache", async () => {
-    mocks.getAdmin.mockResolvedValue({ username: "admin" });
-    mocks.findUnique.mockResolvedValue({
-      storageKey: "reviews/rev1/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.webp",
-      review: { status: "PENDING" },
-    });
-    const res = await GET(new Request("http://localhost/media/review-photo/clxxxxxxxx"), {
-      params: Promise.resolve({ photoId: "clxxxxxxxx" }),
-    });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toMatch(/private/);
   });
 });

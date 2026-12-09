@@ -33,6 +33,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+// upsertLocalProductReview is the single create path — keep real impl with mocked db.
+
 vi.mock("@/lib/auth/rate-limit", () => ({
   checkRateLimit: mocks.checkRateLimit,
 }));
@@ -97,7 +99,7 @@ function baseFields(extra: Record<string, string> = {}) {
     authorEmail: "ada@example.com",
     company: "",
     photosConsent: "on",
-    formTiming: createReviewFormTimingToken(Date.now() - 5_000),
+    formTiming: createReviewFormTimingToken("ring", Date.now() - 5_000),
     ...extra,
   };
 }
@@ -131,22 +133,7 @@ describe("submitProductReviewWithPhotos — attack cases", () => {
     mocks.putObject.mockResolvedValue(undefined);
     mocks.deleteObject.mockResolvedValue(undefined);
     mocks.createEvent.mockResolvedValue({});
-    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const tx = {
-        productReview: {
-          create: mocks.createReview.mockResolvedValue({
-            id: "rev_1",
-            status: "PENDING",
-          }),
-        },
-        productReviewPhoto: {
-          createMany: mocks.createPhotos.mockResolvedValue({ count: 1 }),
-          findFirst: mocks.findDuplicateSha,
-        },
-        reviewUploadEvent: { create: mocks.createEvent },
-      };
-      return fn(tx);
-    });
+    mocks.createReview.mockResolvedValue({ id: "rev_1", status: "PENDING" });
   });
 
   it("rejects Content-Length above budget before any DB/S3 work", async () => {
@@ -158,7 +145,7 @@ describe("submitProductReviewWithPhotos — attack cases", () => {
     });
     expect(result.notice).toBe("rateLimited");
     expect(mocks.putObject).not.toHaveBeenCalled();
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.createReview).not.toHaveBeenCalled();
   });
 
   it("rejects 4 photo parts without saving anything", async () => {
@@ -177,7 +164,7 @@ describe("submitProductReviewWithPhotos — attack cases", () => {
     expect(result.notice).toBe("checkFields");
     expect(result.fieldErrors?.photos).toBeTruthy();
     expect(mocks.putObject).not.toHaveBeenCalled();
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.createReview).not.toHaveBeenCalled();
   });
 
   it("rejects total photo bytes > 12 MB", async () => {
@@ -237,8 +224,8 @@ describe("submitProductReviewWithPhotos — attack cases", () => {
     expect(createArg?.data?.status ?? createArg?.status).toBe("PENDING");
   });
 
-  it("compensates: deletes S3 objects when DB transaction fails", async () => {
-    mocks.transaction.mockRejectedValue(new Error("db down"));
+  it("compensates: deletes S3 objects when DB create fails", async () => {
+    mocks.createReview.mockRejectedValue(new Error("db down"));
     const photo = await jpegFile("a.jpg");
     const result = await submitProductReviewWithPhotos({
       fields: baseFields(),

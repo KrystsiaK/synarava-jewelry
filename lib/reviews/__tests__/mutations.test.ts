@@ -91,7 +91,7 @@ describe("upsertLocalProductReview", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           status: "PUBLISHED",
-          moderatedBy: "auto", // pragma: allowlist secret
+          moderatedBy: "auto",
         }),
       }),
     );

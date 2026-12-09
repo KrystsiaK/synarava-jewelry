@@ -5,6 +5,10 @@ import {
   REVIEW_PHOTO_TRANSPORT,
 } from "@/lib/reviews/photo-config";
 import {
+  readRequestBodyLimited,
+  requestFromLimitedBytes,
+} from "@/lib/reviews/read-limited-body";
+import {
   collectReviewPhotoParts,
   submitProductReviewWithPhotos,
 } from "@/lib/reviews/submit-with-photos";
@@ -22,10 +26,7 @@ function isAllowedReviewOrigin(request: Request): boolean {
   const referer = request.headers.get("referer");
   const host = request.headers.get("host");
   if (!host) return false;
-  const allowed = new Set<string>([
-    `https://${host}`,
-    `http://${host}`,
-  ]);
+  const allowed = new Set<string>([`https://${host}`, `http://${host}`]);
   if (origin) return allowed.has(origin);
   if (referer) {
     try {
@@ -35,7 +36,6 @@ function isAllowedReviewOrigin(request: Request): boolean {
       return false;
     }
   }
-  // Same-origin navigations without Origin (rare); require Referer or Origin.
   return false;
 }
 
@@ -46,20 +46,32 @@ export async function POST(request: Request) {
 
   const contentLengthHeader = request.headers.get("content-length");
   const contentLength = contentLengthHeader ? Number(contentLengthHeader) : null;
+  // Fast reject when Content-Length is present and honest about oversize.
   if (
     contentLength != null &&
     Number.isFinite(contentLength) &&
     contentLength > REVIEW_PHOTO_LIMITS.maxRequestBodyBytes
   ) {
-    return Response.json(
-      { notice: "rateLimited" },
-      { status: 413 },
+    return Response.json({ notice: "rateLimited" }, { status: 413 });
+  }
+
+  // Always stream-cap the body so chunked / lying Content-Length cannot bypass.
+  let limited;
+  try {
+    limited = await readRequestBodyLimited(
+      request,
+      REVIEW_PHOTO_LIMITS.maxRequestBodyBytes,
     );
+  } catch {
+    return Response.json({ notice: "checkFields" }, { status: 400 });
+  }
+  if (!limited.ok) {
+    return Response.json({ notice: "rateLimited" }, { status: 413 });
   }
 
   let formData: FormData;
   try {
-    formData = await request.formData();
+    formData = await requestFromLimitedBytes(request, limited.bytes).formData();
   } catch {
     return Response.json({ notice: "checkFields" }, { status: 400 });
   }
@@ -77,7 +89,7 @@ export async function POST(request: Request) {
     fields,
     photos,
     ip,
-    contentLength,
+    contentLength: limited.bytes.byteLength,
   });
 
   const status =

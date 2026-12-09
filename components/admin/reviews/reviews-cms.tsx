@@ -507,7 +507,7 @@ function ReviewRow({
                 <li key={photo.id} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/media/review-photo/${encodeURIComponent(photo.id)}`}
+                    src={`/admin/api/review-photo/${encodeURIComponent(photo.id)}`}
                     alt=""
                     width={64}
                     height={64}

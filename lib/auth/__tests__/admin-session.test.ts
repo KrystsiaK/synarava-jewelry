@@ -153,7 +153,7 @@ describe("admin session credentials", () => {
     );
   });
 
-  it("expires the admin cookie on / and clears the legacy /admin path", async () => {
+  it("expires the admin cookie using the same /admin path used at sign-in", async () => {
     const { adminSession, cookieStore } = await loadAdminSession({
       ADMIN_USERNAME: "studio",
       ADMIN_PASSWORD_HASH: hashPassword("correct-password"),
@@ -162,15 +162,6 @@ describe("admin session credentials", () => {
 
     await adminSession.clearAdminSession();
 
-    expect(cookieStore.set).toHaveBeenCalledWith(
-      "synarava-admin-session",
-      "",
-      expect.objectContaining({
-        path: "/",
-        maxAge: 0,
-        expires: new Date(0),
-      }),
-    );
     expect(cookieStore.set).toHaveBeenCalledWith(
       "synarava-admin-session",
       "",

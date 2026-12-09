@@ -155,42 +155,28 @@ export async function processReviewPhotoBuffer(
   }
   const detectedFormat = format as "jpeg" | "png" | "webp";
 
+  // One rule: if MIME/extension claims an image type, it must match bytes.
+  const IMAGE_CLAIMS = new Set([
+    "jpeg",
+    "png",
+    "webp",
+    "gif",
+    "svg",
+    "avif",
+    "heic",
+    "tiff",
+  ]);
   const mimeClaim = claimedFormatFromMime(opts.claimedMime);
   const extClaim = claimedFormatFromExt(extensionHint(opts.filename ?? ""));
   if (
-    (mimeClaim && mimeClaim !== detectedFormat) ||
-    (extClaim &&
-      ["jpeg", "png", "webp", "gif", "svg", "avif", "heic", "tiff", "exe", "zip"].includes(
-        extClaim,
-      ) &&
-      extClaim !== detectedFormat)
+    (mimeClaim && IMAGE_CLAIMS.has(mimeClaim) && mimeClaim !== detectedFormat) ||
+    (extClaim && IMAGE_CLAIMS.has(extClaim) && extClaim !== detectedFormat)
   ) {
-    // Non-image extensions claiming to be images → mismatch + reject.
-    if (extClaim && !["jpeg", "png", "webp"].includes(extClaim)) {
-      return {
-        ok: false,
-        code: "mime_mismatch",
-        signals: [...signals, "mime_mismatch", "invalid_image"],
-      };
-    }
-    if (mimeClaim && !["jpeg", "png", "webp"].includes(mimeClaim)) {
-      return {
-        ok: false,
-        code: "mime_mismatch",
-        signals: [...signals, "mime_mismatch", "invalid_image"],
-      };
-    }
-    if (
-      (mimeClaim && mimeClaim !== detectedFormat) ||
-      (extClaim && ["jpeg", "png", "webp"].includes(extClaim) && extClaim !== detectedFormat)
-    ) {
-      signals.push("mime_mismatch");
-      return {
-        ok: false,
-        code: "mime_mismatch",
-        signals: [...signals, "invalid_image"],
-      };
-    }
+    return {
+      ok: false,
+      code: "mime_mismatch",
+      signals: [...signals, "mime_mismatch", "invalid_image"],
+    };
   }
 
   const pages = metadata.pages ?? 1;
@@ -212,12 +198,9 @@ export async function processReviewPhotoBuffer(
     return { ok: false, code: "too_small", signals: [...signals, "invalid_image"] };
   }
 
+  // Trailing bytes after a valid image → admin signal only; re-encode strips them.
   if (detectTrailingPayload(input, detectedFormat)) {
-    return {
-      ok: false,
-      code: "polyglot",
-      signals: [...signals, "polyglot_or_bomb", "invalid_image"],
-    };
+    signals.push("polyglot_or_bomb");
   }
 
   try {

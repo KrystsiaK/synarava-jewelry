@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { env } from "@/lib/env";
 import {
@@ -7,10 +7,11 @@ import {
 } from "@/lib/reviews/photo-config";
 
 /**
- * Prefer a dedicated review-photo secret so admin-session rotation does not
- * forge timing tokens or re-identify IP hashes. Falls back to ADMIN_SESSION_SECRET.
+ * Material for review-photo HMAC. Prefer REVIEW_PHOTO_HMAC_SECRET; fall back to
+ * ADMIN_SESSION_SECRET only as raw material — never sign with that secret
+ * directly. Derived key = HMAC(material, "synarava:review-photo:v1").
  */
-function uploadSecret(): string {
+function uploadSecretMaterial(): string {
   const dedicated = process.env.REVIEW_PHOTO_HMAC_SECRET?.trim();
   if (dedicated && dedicated.length >= 32) return dedicated;
   const secret = env.ADMIN_SESSION_SECRET;
@@ -23,16 +24,33 @@ function uploadSecret(): string {
   return "synarava-dev-review-upload-secret-do-not-use-in-prod";
 }
 
-/** Hash IP with a server salt — never store raw IP on ReviewUploadEvent. */
+const REVIEW_PHOTO_KEY_INFO = "synarava:review-photo:v1";
+
+/** Derived MAC key — raw ADMIN_SESSION_SECRET alone cannot forge tokens. */
+export function reviewPhotoMacKey(): Buffer {
+  return createHmac("sha256", uploadSecretMaterial()).update(REVIEW_PHOTO_KEY_INFO).digest();
+}
+
+/** Hash IP with the derived key — never store raw IP on ReviewUploadEvent. */
 export function hashReviewUploadIp(ip: string): string {
   return createHash("sha256")
-    .update(`review-upload-ip:${uploadSecret()}:${ip}`)
+    .update(`review-upload-ip:`)
+    .update(reviewPhotoMacKey())
+    .update(`:${ip}`)
     .digest("hex");
 }
 
-export function createReviewFormTimingToken(now = Date.now()): string {
-  const payload = String(now);
-  const sig = createHmac("sha256", uploadSecret()).update(payload).digest("hex");
+/**
+ * Timing token payload is `<startedAtMs>:<productSlug>` so a token cannot be
+ * reused across products. Signature uses the derived review-photo MAC key.
+ */
+export function createReviewFormTimingToken(
+  productSlug: string,
+  now = Date.now(),
+): string {
+  const slug = productSlug.trim();
+  const payload = `${now}:${slug}`;
+  const sig = createHmac("sha256", reviewPhotoMacKey()).update(payload).digest("hex");
   return `${payload}.${sig}`;
 }
 
@@ -42,19 +60,30 @@ export type TimingTokenCheck =
 
 export function verifyReviewFormTimingToken(
   token: string | null | undefined,
+  productSlug: string,
   now = Date.now(),
 ): TimingTokenCheck {
   if (!token || typeof token !== "string") return { ok: false, reason: "missing" };
-  const [payload, sig] = token.split(".");
+  const lastDot = token.lastIndexOf(".");
+  if (lastDot <= 0) return { ok: false, reason: "invalid" };
+  const payload = token.slice(0, lastDot);
+  const sig = token.slice(lastDot + 1);
   if (!payload || !sig) return { ok: false, reason: "invalid" };
-  const expected = createHmac("sha256", uploadSecret()).update(payload).digest("hex");
+
+  const expected = createHmac("sha256", reviewPhotoMacKey()).update(payload).digest("hex");
   const left = Buffer.from(sig);
   const right = Buffer.from(expected);
   if (left.length !== right.length || !timingSafeEqual(left, right)) {
     return { ok: false, reason: "invalid" };
   }
-  const startedAt = Number(payload);
-  if (!Number.isFinite(startedAt)) return { ok: false, reason: "invalid" };
+
+  const colon = payload.indexOf(":");
+  if (colon <= 0) return { ok: false, reason: "invalid" };
+  const startedAt = Number(payload.slice(0, colon));
+  const tokenSlug = payload.slice(colon + 1);
+  if (!Number.isFinite(startedAt) || !tokenSlug) return { ok: false, reason: "invalid" };
+  if (tokenSlug !== productSlug.trim()) return { ok: false, reason: "invalid" };
+
   const age = now - startedAt;
   if (age < REVIEW_PHOTO_RATE_LIMITS.minFormOpenMs) return { ok: false, reason: "too_fast" };
   if (age > REVIEW_PHOTO_RATE_LIMITS.maxFormOpenMs) return { ok: false, reason: "expired" };
@@ -65,4 +94,9 @@ export function uniqueSignals(
   signals: ReviewUploadSignalType[],
 ): ReviewUploadSignalType[] {
   return [...new Set(signals)];
+}
+
+/** cuid-compatible review id from crypto.randomUUID (not Math.random). */
+export function createReviewId(): string {
+  return `c${randomUUID().replace(/-/g, "")}`;
 }

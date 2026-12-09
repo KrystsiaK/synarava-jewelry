@@ -23,7 +23,7 @@ export const REVIEW_PHOTO_LIMITS = {
  * - next.config experimental.serverActions.bodySizeLimit = 12mb
  * - next.config experimental.proxyClientMaxBodySize = 12mb (admin SA proxy)
  * Photo submits use POST /api/reviews (route handler) so SA limit is unchanged.
- * Content-Length is rejected above maxRequestBodyBytes before body parse.
+ * Body is stream-capped at maxRequestBodyBytes (Content-Length is a fast-path only).
  */
 export const REVIEW_PHOTO_TRANSPORT = {
   path: "/api/reviews",
@@ -33,6 +33,11 @@ export const REVIEW_PHOTO_TRANSPORT = {
   rationale:
     "12 MB photo budget + multipart/text exceeds the 12mb Server Action cap; a dedicated route keeps the global SA limit unchanged.",
 } as const;
+
+/** Public storefront bytes (PUBLISHED only). */
+export const REVIEW_PHOTO_PUBLIC_PATH = "/media/review-photo" as const;
+/** Admin moderation thumbnails — under /admin so path=/admin cookies apply. */
+export const REVIEW_PHOTO_ADMIN_PATH = "/admin/api/review-photo" as const;
 
 export const REVIEW_PHOTO_RATE_LIMITS = {
   /** Uploads (with ≥1 photo) per IP per day. */
