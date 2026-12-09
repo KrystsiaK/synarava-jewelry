@@ -89,7 +89,10 @@ describe("upsertLocalProductReview", () => {
 
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: "PUBLISHED" }),
+        data: expect.objectContaining({
+          status: "PUBLISHED",
+          moderatedBy: "auto", // pragma: allowlist secret
+        }),
       }),
     );
     expect(mocks.upsert).not.toHaveBeenCalled();

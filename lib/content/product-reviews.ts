@@ -32,8 +32,7 @@ export async function getCustomerProductReviews(
   email: string | null | undefined,
   locale: Locale,
 ): Promise<AccountReviewRow[]> {
-  const authorEmail = email;
-  const rows = await getCustomerLocalReviews(authorEmail);
+  const rows = await getCustomerLocalReviews(email);
   return toAccountReviewRows(
     rows.map((row) => ({
       id: row.id,

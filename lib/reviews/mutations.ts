@@ -108,7 +108,7 @@ export async function upsertLocalProductReview(
         status,
         verifiedPurchase: false,
         moderatedAt: status === "PUBLISHED" ? now : null,
-        moderatedBy: status === "PUBLISHED" ? "[REDACTED]" : null,
+        moderatedBy: status === "PUBLISHED" ? "auto" : null, // pragma: allowlist secret
       },
     });
   } catch (error) {
