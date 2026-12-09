@@ -12,7 +12,7 @@ describe("ProductReviewPhoto DB constraints", () => {
     const sql = readFileSync(
       join(
         process.cwd(),
-        "prisma/migrations/20260309170000_product_review_photos/migration.sql",
+        "prisma/migrations/20261209180000_product_review_photos/migration.sql",
       ),
       "utf8",
     );

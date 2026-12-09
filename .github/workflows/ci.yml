@@ -147,6 +147,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/synarava_ci
       APP_URL: http://localhost:3000
+      # Disposable CI-only HMAC for review form timing tokens (PDP). Not a vault secret.
+      ADMIN_SESSION_SECRET: synarava-ci-only-admin-session-secret-32
       # GitHub Packages (@synarava/wiring-engine, shell-kit). See deploy.md.
       NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
@@ -245,6 +247,8 @@ jobs:
       # hostname only, so we TCP-forward 127.0.0.1:5432 → postgres:5432 below.
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/synarava_ci
       APP_URL: http://localhost:3000
+      # Disposable CI-only HMAC for review form timing tokens (PDP). Not a vault secret.
+      ADMIN_SESSION_SECRET: synarava-ci-only-admin-session-secret-32
       # Image ships browsers under /ms-playwright (HOME is /github/home in-container).
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
