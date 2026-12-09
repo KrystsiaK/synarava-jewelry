@@ -63,7 +63,6 @@ export function ProductReviews({
       title: draft.title,
       body: draft.body,
       authorName: draft.authorName,
-      createdAt: draft.createdAt,
       photos: draft.thumbs.map((src) => ({ src })),
       visibility: "device" as const,
     }));
@@ -81,7 +80,6 @@ export function ProductReviews({
       title: draft.title,
       body: draft.body,
       authorName: draft.authorName,
-      createdAt: draft.createdAt,
       photos: draft.photos.map((photo) => ({ id: photo.id })),
       visibility: "account" as const,
     }));
@@ -158,7 +156,6 @@ export function ProductReviews({
               title,
               body,
               authorName: authorName || "Customer",
-              createdAt: new Date().toISOString(),
               photos: thumbs.map((src) => ({ src })),
               visibility: "device",
             },
@@ -233,7 +230,6 @@ export function ProductReviews({
               <ReviewDraftCard
                 key={`draft-${draft.id}`}
                 draft={draft}
-                locale={locale}
                 onHide={
                   draft.visibility === "device"
                     ? () => {
@@ -256,20 +252,10 @@ export function ProductReviews({
             ) : (
               displayedReviews.map((review) => (
                 <article key={review.id} className="border-t border-foreground/14 py-6 first:pt-0">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <ReviewStars
-                      rating={review.rating}
-                      label={plural("reviews.star", review.rating)}
-                    />
-                    <time
-                      className="text-xs tabular-nums text-foreground/42"
-                      dateTime={review.submittedAt}
-                    >
-                      {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                        new Date(review.submittedAt),
-                      )}
-                    </time>
-                  </div>
+                  <ReviewStars
+                    rating={review.rating}
+                    label={plural("reviews.star", review.rating)}
+                  />
                   {review.title ? (
                     <h3 className="mt-4 font-serif text-2xl">{review.title}</h3>
                   ) : null}

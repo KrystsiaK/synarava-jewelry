@@ -14,7 +14,6 @@ export type PublicProductReview = {
   title: string;
   body: string;
   authorDisplayName: string;
-  submittedAt: string;
   verificationStatus: "verified_buyer" | "unverified";
   merchantReply: string;
   merchantRepliedAt: string | null;
@@ -35,7 +34,6 @@ export type ViewerPendingDraft = {
   title: string;
   body: string;
   authorName: string;
-  createdAt: string;
   photos: PublicReviewPhoto[];
 };
 

@@ -20,7 +20,6 @@ const publishedReview = {
   title: "A lasting piece",
   body: "Beautifully made.",
   authorDisplayName: "Ana",
-  submittedAt: "2026-09-10T12:00:00Z",
   verificationStatus: "verified_buyer" as const,
   merchantReply: "",
   merchantRepliedAt: null,
@@ -49,11 +48,9 @@ describe("storefront review dates removed", () => {
           title: "Waiting",
           body: "Mine",
           authorName: "Ana",
-          createdAt: "2026-12-09T12:00:00.000Z",
           photos: [],
           visibility: "account",
         }}
-        locale="en"
       />,
     );
 

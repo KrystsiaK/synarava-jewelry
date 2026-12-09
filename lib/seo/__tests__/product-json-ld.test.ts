@@ -52,7 +52,6 @@ describe("buildProductJsonLd", () => {
           title: "Beautiful",
           body: "Better in person.",
           authorDisplayName: "Ana",
-          submittedAt: "2026-09-10T12:00:00Z",
           verificationStatus: "verified_buyer",
           merchantReply: "",
           merchantRepliedAt: null,
