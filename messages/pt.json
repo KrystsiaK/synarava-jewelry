@@ -655,12 +655,13 @@
       "productNotReady": "Este produto ainda não está pronto para avaliações.",
       "rateLimited": "Demasiadas avaliações deste email hoje. Tente novamente amanhã.",
       "publishFailed": "Não foi possível guardar a avaliação. Tente novamente mais tarde.",
+      "thanksTitle": "Obrigado!",
       "pendingModeration": "Obrigado pela sua avaliação! Ela aparecerá em breve, depois de ser verificada pela nossa equipa. Verificamos todos os comentários antes de os publicar, para manter o site seguro e as avaliações autênticas.",
       "success": "A sua avaliação foi publicada.",
       "field": {
         "rating": "Escolha uma classificação de 1 a 5.",
         "title": "Mantenha o título abaixo de 120 caracteres.",
-        "body": "Escreva pelo menos 10 caracteres, ou deixe em branco.",
+        "body": "Escreva pelo menos 3 caracteres, ou deixe em branco.",
         "authorName": "Introduza o seu nome.",
         "authorEmail": "Introduza um email válido.",
         "photos": {
@@ -677,7 +678,14 @@
     },
     "photosLabel": "Fotos",
     "photosRemove": "Remover foto {index}",
-    "photosConsent": "A nossa equipa verá as fotos após verificação e, se a avaliação for publicada, os visitantes do site também. Não carregue fotos de pessoas sem o consentimento delas."
+    "photosConsent": "A nossa equipa revê as fotos. Se forem publicadas, os visitantes também as veem. Não carregue fotos de pessoas sem consentimento.",
+    "draft": {
+      "pendingBadge": "Em verificação",
+      "visibilityAccount": "Só você vê isto. Aparece para todos após aprovação.",
+      "visibilityDevice": "Visível apenas neste dispositivo.",
+      "hide": "Ocultar neste dispositivo",
+      "hideAria": "Ocultar esta avaliação pendente neste dispositivo"
+    }
   },
   "service": {
     "contactTitle": "Precisa de uma resposta específica?",

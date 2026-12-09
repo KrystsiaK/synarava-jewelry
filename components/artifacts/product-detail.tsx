@@ -45,7 +45,7 @@ import { ProductReviews } from "@/components/reviews/product-reviews";
 import { WishlistHeartButton } from "@/components/commerce/wishlist-heart-button";
 import { truncateText } from "@/lib/text/truncate";
 import { useCanHover } from "@/lib/hooks/use-can-hover";
-import type { ProductReviewsData } from "@/lib/reviews/public";
+import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ─── Share ──────────────────────────────────────────────────────── */
@@ -994,6 +994,7 @@ export function ProductDetail({
   formTimingToken,
   relatedProducts = [],
   pairingPartners = [],
+  viewerPendingDrafts = [],
 }: {
   product: ProductSummary;
   fitVideoSrc?: string;
@@ -1003,6 +1004,7 @@ export function ProductDetail({
   formTimingToken?: string;
   relatedProducts?: ProductSummary[];
   pairingPartners?: ProductPairingPartner[];
+  viewerPendingDrafts?: ViewerPendingDraft[];
 }) {
   const trackedProduct = useRef<string | null>(null);
   const { locale } = useTranslations();
@@ -1055,6 +1057,7 @@ export function ProductDetail({
           locale={locale}
           data={reviews}
           formTimingToken={formTimingToken}
+          viewerPendingDrafts={viewerPendingDrafts}
         />
       ) : null}
       <ProductFooter product={product} />

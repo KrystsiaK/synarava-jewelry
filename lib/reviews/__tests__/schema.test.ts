@@ -17,17 +17,48 @@ describe("productReviewSubmitSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects rating outside 1–5 and short body", () => {
+  it("rejects rating outside 1–5", () => {
     const result = productReviewSubmitSchema.safeParse({
       productSlug: "lava-ring",
       rating: "9",
       title: "",
-      body: "short",
+      body: "ok body text",
       locale: "en",
       authorName: "Ana",
       authorEmail: "ana@example.com",
     });
     expect(result.success).toBe(false);
+  });
+
+  it("rejects a 2-character body", () => {
+    const result = productReviewSubmitSchema.safeParse({
+      productSlug: "lava-ring",
+      rating: "5",
+      title: "",
+      body: "ab",
+      locale: "en",
+      authorName: "Ana",
+      authorEmail: "ana@example.com",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.message.includes("3 characters"))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("accepts a 3-character body", () => {
+    const result = productReviewSubmitSchema.safeParse({
+      productSlug: "lava-ring",
+      rating: "5",
+      title: "",
+      body: "abc",
+      locale: "en",
+      authorName: "Ana",
+      authorEmail: "ana@example.com",
+    });
+    expect(result.success).toBe(true);
   });
 
   it("requires name and email", () => {

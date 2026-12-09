@@ -3,10 +3,11 @@ import "server-only";
 import { db } from "@/lib/db";
 import {
   getCustomerLocalReviews,
+  getCustomerPendingReviewsForProduct,
   getPublishedProductReviewsBundle,
   getPublishedProductReviewsBySlug,
 } from "@/lib/reviews/queries";
-import type { ProductReviewsData } from "@/lib/reviews/public";
+import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
 import { localePath } from "@/lib/i18n/routing";
 import type { Locale } from "@/lib/i18n/locales";
 import {
@@ -56,4 +57,21 @@ export async function listReviewProductOptions() {
     orderBy: { name: "asc" },
     take: 500,
   });
+}
+
+export async function getViewerPendingDraftsForProduct(
+  email: string | null | undefined,
+  productId: string | null | undefined,
+): Promise<ViewerPendingDraft[]> {
+  if (!productId) return [];
+  const rows = await getCustomerPendingReviewsForProduct(email, productId);
+  return rows.map((row) => ({
+    id: row.id,
+    rating: row.rating,
+    title: row.title,
+    body: row.body,
+    authorName: row.authorName,
+    createdAt: row.createdAt.toISOString(),
+    photos: row.photos,
+  }));
 }

@@ -54,6 +54,8 @@ export type ReviewSubmitResult = {
   average?: number | null;
   count?: number;
   reviews?: ProductReviewsData["reviews"];
+  /** Present on a newly created review; never enough alone for public fetch (no IDOR). */
+  reviewId?: string;
 };
 
 /** Count ALL multipart parts for the photos field, including empty File stubs. */
@@ -348,6 +350,7 @@ export async function submitProductReviewWithPhotos(input: {
       average: outcome.reviews.average,
       count: outcome.reviews.count,
       reviews: outcome.reviews.reviews,
+      reviewId,
     };
   } catch (error) {
     try {

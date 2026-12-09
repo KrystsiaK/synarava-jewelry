@@ -36,6 +36,8 @@ export const REVIEW_PHOTO_TRANSPORT = {
 
 /** Public storefront bytes (PUBLISHED only). */
 export const REVIEW_PHOTO_PUBLIC_PATH = "/media/review-photo" as const;
+/** Signed-in author draft thumbs — customer session required; never public. */
+export const REVIEW_PHOTO_ACCOUNT_PATH = "/account/review-photo" as const;
 /** Admin moderation thumbnails — under /admin so path=/admin cookies apply. */
 export const REVIEW_PHOTO_ADMIN_PATH = "/admin/api/review-photo" as const;
 

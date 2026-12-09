@@ -247,3 +247,32 @@ export async function getCustomerLocalReviews(email: string | null | undefined) 
     },
   });
 }
+
+/** Signed-in buyer drafts for one product. PENDING only — never HIDDEN. */
+export async function getCustomerPendingReviewsForProduct(
+  email: string | null | undefined,
+  productId: string,
+) {
+  if (!email?.trim() || !productId.trim()) return [];
+  const authorEmail = normalizeReviewEmail(email);
+  return db.productReview.findMany({
+    where: {
+      authorEmail,
+      status: "PENDING",
+      productId,
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      rating: true,
+      title: true,
+      body: true,
+      authorName: true,
+      createdAt: true,
+      photos: {
+        orderBy: { position: "asc" },
+        select: { id: true, width: true, height: true },
+      },
+    },
+  });
+}

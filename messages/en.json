@@ -655,12 +655,13 @@
       "productNotReady": "This product is not ready for reviews yet.",
       "rateLimited": "Too many reviews from this email today. Please try again tomorrow.",
       "publishFailed": "Could not save the review. Please try again later.",
+      "thanksTitle": "Thank you!",
       "pendingModeration": "Thank you for your review! It will appear on the page shortly, after our team has checked it. We review every comment before publishing to keep the site safe and the reviews genuine.",
       "success": "Your review is now published.",
       "field": {
         "rating": "Choose a rating from 1 to 5.",
         "title": "Keep the title under 120 characters.",
-        "body": "Write at least 10 characters, or leave this blank.",
+        "body": "Write at least 3 characters, or leave this blank.",
         "authorName": "Enter your name.",
         "authorEmail": "Enter a valid email.",
         "photos": {
@@ -677,7 +678,14 @@
     },
     "photosLabel": "Photos",
     "photosRemove": "Remove photo {index}",
-    "photosConsent": "Our team will see your photos after review. If the review is published, site visitors will see them too. Do not upload photos of people without their consent."
+    "photosConsent": "Our team reviews your photos. If published, visitors see them too. Do not upload photos of people without consent.",
+    "draft": {
+      "pendingBadge": "Pending review",
+      "visibilityAccount": "Only you can see this. It appears for everyone after approval.",
+      "visibilityDevice": "Visible only on this device.",
+      "hide": "Hide on this device",
+      "hideAria": "Hide this pending review on this device"
+    }
   },
   "service": {
     "contactTitle": "Need a specific answer?",

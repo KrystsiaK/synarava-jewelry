@@ -53,8 +53,35 @@ describe("ProductReviews", () => {
     expect(screen.getByRole("radiogroup", { name: "Your rating" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "5 stars" })).toBeInTheDocument();
     expect(screen.getByLabelText("Review (optional)")).toHaveAttribute("maxlength", "2000");
+    expect(screen.getByLabelText("Review (optional)")).toHaveAttribute("minlength", "3");
     expect(screen.getByLabelText(/^Photos/i)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit review" })).toBeInTheDocument();
+  });
+
+  it("renders a signed-in pending draft card above published reviews", () => {
+    render(
+      <ProductReviews
+        productSlug="lava-ring"
+        locale="en"
+        formTimingToken={token}
+        data={{ reviews, average: 5, count: 1 }}
+        viewerPendingDrafts={[
+          {
+            id: "pending-1",
+            rating: 4,
+            title: "Waiting",
+            body: "Mine",
+            authorName: "Ana",
+            createdAt: "2026-12-09T12:00:00.000Z",
+            photos: [{ id: "photo-pending", width: 200, height: 200 }],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId("review-draft-card")).toBeInTheDocument();
+    expect(screen.getByText("Pending review")).toBeInTheDocument();
+    expect(screen.getByText(/Only you can see this/i)).toBeInTheDocument();
   });
 });
