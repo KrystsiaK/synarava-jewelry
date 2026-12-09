@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState, useTransition } from "react";
 
 import type { ProductReviewActionState } from "@/app/actions/product-reviews";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { ReviewStars } from "@/components/reviews/review-stars";
 import type { Locale } from "@/lib/i18n/locales";
 import { useTranslations } from "@/lib/i18n/context";
+import { REVIEW_PHOTO_TRANSPORT } from "@/lib/reviews/photo-config";
 import type { ProductReviewsData } from "@/lib/reviews/public";
 import { DisplayHeading } from "@/components/ui";
 
@@ -16,22 +17,38 @@ export function ProductReviews({
   productSlug,
   locale,
   data,
-  submitAction,
+  formTimingToken,
 }: {
   productSlug: string;
   locale: Locale;
   data: ProductReviewsData;
-  submitAction: (
-    state: ProductReviewActionState,
-    formData: FormData,
-  ) => Promise<ProductReviewActionState>;
+  formTimingToken: string;
 }) {
   const { t, plural } = useTranslations();
-  const [state, formAction, pending] = useActionState(submitAction, initialState);
+  const [state, setState] = useState<ProductReviewActionState>(initialState);
+  const [pending, startTransition] = useTransition();
   const [selectedRating, setSelectedRating] = useState(0);
   const displayedAverage = state.average ?? data.average;
   const displayedCount = state.count ?? data.count;
   const displayedReviews = state.reviews ?? data.reviews;
+
+  function formAction(formData: FormData) {
+    startTransition(async () => {
+      try {
+        const response = await fetch(REVIEW_PHOTO_TRANSPORT.path, {
+          method: "POST",
+          body: formData,
+        });
+        const payload = (await response.json()) as ProductReviewActionState;
+        setState(payload);
+        if (payload.notice === "success" || payload.notice === "pendingModeration") {
+          setSelectedRating(0);
+        }
+      } catch {
+        setState({ notice: "publishFailed" });
+      }
+    });
+  }
 
   return (
     <section
@@ -75,6 +92,7 @@ export function ProductReviews({
                 pending={pending}
                 selectedRating={selectedRating}
                 onSelectRating={setSelectedRating}
+                formTimingToken={formTimingToken}
               />
             </div>
           </div>
@@ -111,6 +129,25 @@ export function ProductReviews({
                     <p className="mt-3 max-w-[68ch] text-sm leading-7 text-foreground/72">
                       {review.body}
                     </p>
+                  ) : null}
+                  {review.photos && review.photos.length > 0 ? (
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                      {review.photos.map((photo) => (
+                        <li key={photo.id}>
+                          {/* Fixed box avoids CLS; lazy + explicit dimensions. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/media/review-photo/${encodeURIComponent(photo.id)}`}
+                            alt={review.title || t("reviews.title")}
+                            width={96}
+                            height={96}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-24 object-cover"
+                          />
+                        </li>
+                      ))}
+                    </ul>
                   ) : null}
                   <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-foreground/50">
                     <span className="font-semibold text-foreground/72">

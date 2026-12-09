@@ -12,6 +12,15 @@ import {
   missingReviewTranslationLocales,
 } from "@/lib/reviews/translations";
 
+export type ReviewPhotoCreateInput = {
+  position: number;
+  storageKey: string;
+  width: number;
+  height: number;
+  bytes: number;
+  sha256: string;
+};
+
 export type UpsertLocalReviewInput = {
   productId: string;
   locale: string;
@@ -20,6 +29,10 @@ export type UpsertLocalReviewInput = {
   body: string;
   authorName: string;
   authorEmail: string;
+  /** Pre-allocated id (photo path needs it for S3 keys before the DB write). */
+  reviewId?: string;
+  /** Ready photo rows (already uploaded). Any photos force PENDING. */
+  photos?: ReviewPhotoCreateInput[];
 };
 
 export type UpsertLocalReviewOutcome = {
@@ -31,6 +44,9 @@ export type UpsertLocalReviewOutcome = {
   blockedHidden: boolean;
   /** True when the write made a PUBLISHED review visible on the storefront. */
   storefrontChanged: boolean;
+  /** Created review id when a new row was written. */
+  reviewId?: string;
+  status?: ProductReviewStatus;
 };
 
 const publishedSelect = {
@@ -44,9 +60,13 @@ const publishedSelect = {
   createdAt: true,
   locale: true,
   translations: { select: { locale: true, title: true, body: true } },
+  photos: {
+    orderBy: { position: "asc" as const },
+    select: { id: true, width: true, height: true },
+  },
 } as const;
 
-async function listPublishedReviews(
+export async function listPublishedReviews(
   productId: string,
   visitorLocale?: string | null,
 ): Promise<ProductReviewsData> {
@@ -60,8 +80,9 @@ async function listPublishedReviews(
 
 /**
  * Create-only by (productId, authorEmail).
- * - Moderation on (default): create → PENDING.
- * - Moderation off: create → PUBLISHED immediately (original as storefront fallback).
+ * - Photos present → always PENDING.
+ * - Else moderation on (default): create → PENDING.
+ * - Else moderation off: create → PUBLISHED (moderatedBy "auto").
  * - Any existing row (any status) is left untouched — anonymous email is unverified.
  */
 export async function upsertLocalProductReview(
@@ -70,6 +91,7 @@ export async function upsertLocalProductReview(
   const settings = await getProductReviewsSettings();
   const authorEmail = normalizeReviewEmail(input.authorEmail);
   const authorName = publicAuthorName(input.authorName);
+  const photos = input.photos ?? [];
 
   const existing = await db.productReview.findUnique({
     where: {
@@ -90,14 +112,18 @@ export async function upsertLocalProductReview(
     };
   }
 
-  const status: ProductReviewStatus = settings.moderationBeforePublish
-    ? "PENDING"
-    : "PUBLISHED";
+  const status: ProductReviewStatus =
+    photos.length > 0
+      ? "PENDING"
+      : settings.moderationBeforePublish
+        ? "PENDING"
+        : "PUBLISHED";
   const now = new Date();
 
   try {
     await db.productReview.create({
       data: {
+        ...(input.reviewId ? { id: input.reviewId } : {}),
         productId: input.productId,
         locale: input.locale,
         rating: input.rating,
@@ -108,7 +134,21 @@ export async function upsertLocalProductReview(
         status,
         verifiedPurchase: false,
         moderatedAt: status === "PUBLISHED" ? now : null,
-        moderatedBy: status === "PUBLISHED" ? "auto" : null, // pragma: allowlist secret
+        moderatedBy: status === "PUBLISHED" ? "auto" : null,
+        ...(photos.length > 0
+          ? {
+              photos: {
+                create: photos.map((photo) => ({
+                  position: photo.position,
+                  storageKey: photo.storageKey,
+                  width: photo.width,
+                  height: photo.height,
+                  bytes: photo.bytes,
+                  sha256: photo.sha256,
+                })),
+              },
+            }
+          : {}),
       },
     });
   } catch (error) {
@@ -127,6 +167,8 @@ export async function upsertLocalProductReview(
     reviews: await listPublishedReviews(input.productId, input.locale),
     blockedHidden: false,
     storefrontChanged: status === "PUBLISHED",
+    reviewId: input.reviewId,
+    status,
   };
 }
 

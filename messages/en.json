@@ -662,9 +662,22 @@
         "title": "Keep the title under 120 characters.",
         "body": "Write at least 10 characters, or leave this blank.",
         "authorName": "Enter your name.",
-        "authorEmail": "Enter a valid email."
+        "authorEmail": "Enter a valid email.",
+        "photos": {
+          "tooMany": "You can add up to 3 photos.",
+          "tooLarge": "Each photo must be 5 MB or smaller.",
+          "tooLargeTotal": "Photos together must be 12 MB or smaller.",
+          "badFormat": "Use a JPEG, PNG, or WebP photo.",
+          "invalid": "That photo could not be used. Try another image."
+        },
+        "photosConsent": {
+          "required": "Confirm the photo consent to upload photos."
+        }
       }
-    }
+    },
+    "photosLabel": "Photos",
+    "photosRemove": "Remove photo {index}",
+    "photosConsent": "Our team will see your photos after review. If the review is published, site visitors will see them too. Do not upload photos of people without their consent."
   },
   "service": {
     "contactTitle": "Need a specific answer?",
