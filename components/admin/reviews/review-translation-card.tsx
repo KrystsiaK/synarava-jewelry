@@ -44,10 +44,13 @@ function draftsFromItem(item: AdminReviewListItem): DraftByLocale {
 export function ReviewTranslationCard({
   item,
   localeTabs,
+  requiredTranslationLocales,
   onItemChange,
 }: {
   item: AdminReviewListItem;
   localeTabs: AdminLocaleTab[];
+  /** Published locales only — same publish gate as the server. */
+  requiredTranslationLocales: readonly string[];
   onItemChange: (next: AdminReviewListItem) => void;
 }) {
   const { pushToast } = useAdminToast();
@@ -76,6 +79,7 @@ export function ReviewTranslationCard({
   const missing = missingReviewTranslationLocales(
     { locale: item.locale, title: item.title, body: item.body },
     item.translations,
+    requiredTranslationLocales,
   );
 
   function patchDraft(patch: Partial<{ title: string; body: string }>) {

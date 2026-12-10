@@ -23,6 +23,23 @@ export type BulkTranslateJobState = {
 
 export const BULK_TRANSLATE_BATCH_SIZE = 5;
 
+/** Second tick within this window for a running job is a no-op (no AI). */
+export const BULK_TRANSLATE_STALE_MS = 2 * 60 * 1000;
+
+/**
+ * True when a job is actively running and was updated recently enough that a
+ * concurrent tick should return the current state without calling the model.
+ */
+export function isBulkTranslateJobLocked(
+  job: BulkTranslateJobState,
+  nowMs: number = Date.now(),
+): boolean {
+  if (job.status !== "running") return false;
+  const updated = Date.parse(job.updatedAt);
+  if (!Number.isFinite(updated)) return false;
+  return nowMs - updated < BULK_TRANSLATE_STALE_MS;
+}
+
 export function bulkTranslateJobKey(
   entityType: BulkTranslateEntityType,
   targetLocale: string,

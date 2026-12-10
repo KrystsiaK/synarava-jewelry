@@ -47,12 +47,15 @@ export function ReviewsCms({
   initialListState,
   products,
   localeTabs,
+  requiredTranslationLocales,
 }: {
   initialPage: AdminReviewListPage;
   initialListState: AdminReviewsListState;
   products: ProductOption[];
-  /** Same EN + translation tabs as product editors. */
+  /** Same EN + translation tabs as product editors (includes Draft). */
   localeTabs: AdminLocaleTab[];
+  /** Published storefront locales only — publish gate (same list as server). */
+  requiredTranslationLocales: readonly string[];
 }) {
   const router = useRouter();
   const { pushToast } = useAdminToast();
@@ -338,6 +341,7 @@ export function ReviewsCms({
                   key={item.id}
                   item={item}
                   localeTabs={localeTabs}
+                  requiredTranslationLocales={requiredTranslationLocales}
                   selected={selected.has(item.id)}
                   onToggle={() => toggleId(item.id)}
                   pending={isPending}
@@ -416,6 +420,7 @@ export function ReviewsCms({
 function ReviewRow({
   item,
   localeTabs,
+  requiredTranslationLocales,
   selected,
   onToggle,
   pending,
@@ -427,6 +432,7 @@ function ReviewRow({
 }: {
   item: AdminReviewListItem;
   localeTabs: AdminLocaleTab[];
+  requiredTranslationLocales: readonly string[];
   selected: boolean;
   onToggle: () => void;
   pending: boolean;
@@ -443,11 +449,10 @@ function ReviewRow({
         ? "archived"
         : "pending";
   const translations = item.translations ?? [];
-  const siteLocales = localeTabs.map((tab) => tab.code);
   const missing = missingReviewTranslationLocales(
     { locale: item.locale, title: item.title, body: item.body },
     translations,
-    siteLocales.length > 0 ? siteLocales : undefined,
+    requiredTranslationLocales,
   );
   const publishBlocked = missing.length > 0;
 
@@ -559,6 +564,7 @@ function ReviewRow({
         <ReviewTranslationCard
           item={{ ...item, translations }}
           localeTabs={localeTabs}
+          requiredTranslationLocales={requiredTranslationLocales}
           onItemChange={onItemChange}
         />
       </div>

@@ -196,6 +196,11 @@ const collectionFieldsSchema = z.object({
   workflowState: z.string().trim().default("DRAFT"),
 });
 
+/**
+ * Editor FormData keys for collection locale tabs.
+ * Keep aligned with `COLLECTION_TRANSLATABLE_LOCALE_FIELDS` (minus SEO columns
+ * that Save keeps on the EN base row) — guarded in collections/translatable tests.
+ */
 const TRANSLATABLE_COLLECTION_FIELDS = [
   "name", "subtitle", "description", "manifesto", "searchSummary", "ctaLabel", "heroImageAlt",
   "storyTitle", "storyBody",

@@ -4,6 +4,7 @@ import {
   BULK_TRANSLATE_BATCH_SIZE,
   bulkTranslateJobKey,
   emptyBulkTranslateJob,
+  isBulkTranslateJobLocked,
   mergeMissingLocaleFields,
   missingLocaleFieldKeys,
   parseBulkTranslateJob,
@@ -20,35 +21,33 @@ import {
   assertMonthlyBudgetAvailable,
   writeAiGenerationAudit,
 } from "@/lib/ai/product-content/budget";
+import { AI_FIELDS } from "@/lib/ai/product-content/contract";
+import { buildEnSourceByField } from "@/lib/ai/product-content/facts";
 import { generateProductContent } from "@/lib/ai/product-content/generate";
 import { adminLocalesFromRegistry } from "@/lib/ai/product-content/locales";
 import {
   ContentProviderNotConfiguredError,
   getContentProvider,
 } from "@/lib/ai/product-content/provider";
+import {
+  flatFieldsFromProductLocale,
+  persistCollectionLocaleTranslation,
+  persistPageLocaleTranslation,
+  persistProductLocaleTranslation,
+} from "@/lib/admin/persist-locale-translation";
+import { COLLECTION_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/collections/translatable-locale-fields";
 import { db } from "@/lib/db";
 import { getStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
-import { PRODUCT_CORE_TRANSLATABLE_FIELDS } from "@/lib/products/product-locale-text-fields";
-
-const COLLECTION_TEXT_FIELDS = [
-  "name",
-  "subtitle",
-  "description",
-  "manifesto",
-  "storyTitle",
-  "storyBody",
-  "symbolismLabel",
-  "symbolismTitle",
-  "symbolismBody",
-  "symbolismBody2",
-  "searchSummary",
-  "ctaLabel",
-  "heroImageAlt",
-  "seoTitle",
-  "seoDescription",
-] as const;
-
-const PAGE_TEXT_FIELDS = ["title", "excerpt", "seoTitle", "seoDescription"] as const;
+import {
+  PAGE_CONTENT_STRING_FIELDS,
+  PAGE_TRANSLATABLE_LOCALE_FIELDS,
+  PAGE_TRANSLATION_COLUMN_FIELDS,
+} from "@/lib/pages/translatable-locale-fields";
+import {
+  shopifyProductSpecOverlaysFromTranslations,
+  shopifyProductSpecValuesFromWindows,
+} from "@/lib/products/shopify-product-specs";
+import { metafieldTranslationsFromSnapshot } from "@/lib/shopify/product-metafields-shared";
 
 export type BulkTranslateTickResult =
   | { ok: true; job: BulkTranslateJobState }
@@ -156,7 +155,6 @@ async function translateStringMap(input: {
         outcome: "ok",
       },
     });
-    // Job state tracks entityType; audit reuses the product AI action for budget.
     void input.entityType;
     return { ok: true, fields: out };
   } catch (error) {
@@ -168,6 +166,18 @@ async function translateStringMap(input: {
       error: error instanceof Error ? error.message : "provider_error",
     };
   }
+}
+
+function recordFromRow(
+  row: Record<string, unknown>,
+  keys: readonly string[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const value = row[key];
+    out[key] = typeof value === "string" ? value : value == null ? "" : String(value);
+  }
+  return out;
 }
 
 async function tickProducts(
@@ -186,6 +196,10 @@ async function tickProducts(
       materialLine: true,
       seoTitle: true,
       seoDescription: true,
+      details: true,
+      shopifyProductId: true,
+      extras: true,
+      shopifySnapshot: true,
       translations: {
         where: { locale: job.targetLocale },
         take: 1,
@@ -202,26 +216,44 @@ async function tickProducts(
     next = { ...next, processed: next.processed + 1, cursor: product.id };
     try {
       const existing = product.translations[0] ?? null;
-      const source: Record<string, unknown> = {
-        title: product.name,
-        shortDescription: product.shortDescription ?? "",
-        description: product.description ?? "",
-        materialLine: product.materialLine ?? "",
-        seoTitle: product.seoTitle ?? "",
-        seoDescription: product.seoDescription ?? "",
-      };
-      const target: Record<string, unknown> = existing
-        ? {
-            title: existing.title,
-            shortDescription: existing.shortDescription ?? "",
-            description: existing.description ?? "",
-            materialLine: existing.materialLine ?? "",
-            seoTitle: existing.seoTitle ?? "",
-            seoDescription: existing.seoDescription ?? "",
-            localizedHandle: existing.localizedHandle ?? "",
-          }
-        : {};
-      const missing = missingLocaleFieldKeys(source, target, PRODUCT_CORE_TRANSLATABLE_FIELDS);
+      const enSpecs = shopifyProductSpecValuesFromWindows(
+        product.extras,
+        product.shopifySnapshot,
+      );
+      const source = buildEnSourceByField({
+        id: product.id,
+        name: product.name,
+        productType: null,
+        shortDescription: product.shortDescription,
+        description: product.description,
+        materialLine: product.materialLine,
+        seoTitle: product.seoTitle,
+        seoDescription: product.seoDescription,
+        details: product.details,
+        enSpecs,
+        characteristics: [],
+        collections: [],
+        translations: [],
+      });
+      const overlays = shopifyProductSpecOverlaysFromTranslations(
+        metafieldTranslationsFromSnapshot(product.extras),
+        job.targetLocale,
+      );
+      const target = flatFieldsFromProductLocale({
+        core: existing
+          ? {
+              title: existing.title,
+              shortDescription: existing.shortDescription,
+              description: existing.description,
+              materialLine: existing.materialLine,
+              seoTitle: existing.seoTitle,
+              seoDescription: existing.seoDescription,
+            }
+          : null,
+        details: existing?.details ?? null,
+        specOverlays: overlays,
+      });
+      const missing = missingLocaleFieldKeys(source, target, AI_FIELDS);
       if (missing.length === 0) {
         next = { ...next, skipped: next.skipped + 1 };
         continue;
@@ -244,42 +276,36 @@ async function tickProducts(
       }
 
       const proposed = generated.draft.locales[job.targetLocale] ?? {};
-      const proposedCore: Record<string, string> = {};
-      for (const key of PRODUCT_CORE_TRANSLATABLE_FIELDS) {
+      const proposedFlat: Record<string, string> = {};
+      for (const key of AI_FIELDS) {
         const value = proposed[key];
-        if (typeof value === "string") proposedCore[key] = value;
+        if (typeof value === "string") proposedFlat[key] = value;
       }
-      const { next: merged, wroteKeys } = mergeMissingLocaleFields(target, proposedCore);
+      const { next: merged, wroteKeys } = mergeMissingLocaleFields(target, proposedFlat);
       if (wroteKeys.length === 0) {
         next = { ...next, skipped: next.skipped + 1 };
         continue;
       }
 
-      await db.productTranslation.upsert({
-        where: {
-          productId_locale: { productId: product.id, locale: job.targetLocale },
-        },
-        create: {
-          productId: product.id,
-          locale: job.targetLocale,
-          title: String(merged.title ?? product.name),
-          shortDescription: (merged.shortDescription as string | undefined) ?? null,
-          description: (merged.description as string | undefined) ?? null,
-          materialLine: (merged.materialLine as string | undefined) ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? null,
-          seoDescription: (merged.seoDescription as string | undefined) ?? null,
-        },
-        update: {
-          title: String(merged.title ?? existing?.title ?? product.name),
-          shortDescription:
-            (merged.shortDescription as string | undefined) ?? existing?.shortDescription ?? null,
-          description: (merged.description as string | undefined) ?? existing?.description ?? null,
-          materialLine: (merged.materialLine as string | undefined) ?? existing?.materialLine ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? existing?.seoTitle ?? null,
-          seoDescription:
-            (merged.seoDescription as string | undefined) ?? existing?.seoDescription ?? null,
-          // localizedHandle intentionally omitted — never filled by the model
-        },
+      await persistProductLocaleTranslation({
+        productId: product.id,
+        locale: job.targetLocale,
+        fields: merged as Record<string, string>,
+        previous: existing
+          ? {
+              title: existing.title,
+              shortDescription: existing.shortDescription,
+              description: existing.description,
+              materialLine: existing.materialLine,
+              seoTitle: existing.seoTitle,
+              seoDescription: existing.seoDescription,
+              details: existing.details,
+              localizedHandle: existing.localizedHandle,
+              syncStatus: existing.syncStatus,
+            }
+          : null,
+        hasShopifyLink: Boolean(product.shopifyProductId),
+        workingSnapshot: product.extras,
       });
       next = { ...next, succeeded: next.succeeded + 1 };
     } catch (error) {
@@ -330,43 +356,13 @@ async function tickCollections(
     next = { ...next, processed: next.processed + 1, cursor: collection.id };
     try {
       const existing = collection.translations[0] ?? null;
-      const source: Record<string, unknown> = {
-        name: collection.name,
-        subtitle: collection.subtitle ?? "",
-        description: collection.description ?? "",
-        manifesto: collection.manifesto ?? "",
-        storyTitle: collection.storyTitle ?? "",
-        storyBody: collection.storyBody ?? "",
-        symbolismLabel: collection.symbolismLabel ?? "",
-        symbolismTitle: collection.symbolismTitle ?? "",
-        symbolismBody: collection.symbolismBody ?? "",
-        symbolismBody2: collection.symbolismBody2 ?? "",
-        searchSummary: collection.searchSummary ?? "",
-        ctaLabel: collection.ctaLabel ?? "",
-        heroImageAlt: collection.heroImageAlt ?? "",
-        seoTitle: collection.seoTitle ?? "",
-        seoDescription: collection.seoDescription ?? "",
-      };
-      const target: Record<string, unknown> = existing
-        ? {
-            name: existing.name,
-            subtitle: existing.subtitle ?? "",
-            description: existing.description ?? "",
-            manifesto: existing.manifesto ?? "",
-            storyTitle: existing.storyTitle ?? "",
-            storyBody: existing.storyBody ?? "",
-            symbolismLabel: existing.symbolismLabel ?? "",
-            symbolismTitle: existing.symbolismTitle ?? "",
-            symbolismBody: existing.symbolismBody ?? "",
-            symbolismBody2: existing.symbolismBody2 ?? "",
-            searchSummary: existing.searchSummary ?? "",
-            ctaLabel: existing.ctaLabel ?? "",
-            heroImageAlt: existing.heroImageAlt ?? "",
-            seoTitle: existing.seoTitle ?? "",
-            seoDescription: existing.seoDescription ?? "",
-          }
+      const source = recordFromRow(collection as unknown as Record<string, unknown>, COLLECTION_TRANSLATABLE_LOCALE_FIELDS);
+      // Collection EN name column is `name`.
+      source.name = String((collection as { name?: string }).name ?? source.name ?? "");
+      const target = existing
+        ? recordFromRow(existing as unknown as Record<string, unknown>, COLLECTION_TRANSLATABLE_LOCALE_FIELDS)
         : {};
-      const missing = missingLocaleFieldKeys(source, target, COLLECTION_TEXT_FIELDS);
+      const missing = missingLocaleFieldKeys(source, target, COLLECTION_TRANSLATABLE_LOCALE_FIELDS);
       if (missing.length === 0) {
         next = { ...next, skipped: next.skipped + 1 };
         continue;
@@ -394,52 +390,18 @@ async function tickCollections(
         next = { ...next, skipped: next.skipped + 1 };
         continue;
       }
-      await db.collectionTranslation.upsert({
-        where: {
-          collectionId_locale: { collectionId: collection.id, locale: job.targetLocale },
-        },
-        create: {
-          collectionId: collection.id,
-          locale: job.targetLocale,
-          name: String(merged.name ?? collection.name),
-          subtitle: (merged.subtitle as string | undefined) ?? null,
-          description: (merged.description as string | undefined) ?? null,
-          manifesto: (merged.manifesto as string | undefined) ?? null,
-          storyTitle: (merged.storyTitle as string | undefined) ?? null,
-          storyBody: (merged.storyBody as string | undefined) ?? null,
-          symbolismLabel: (merged.symbolismLabel as string | undefined) ?? null,
-          symbolismTitle: (merged.symbolismTitle as string | undefined) ?? null,
-          symbolismBody: (merged.symbolismBody as string | undefined) ?? null,
-          symbolismBody2: (merged.symbolismBody2 as string | undefined) ?? null,
-          searchSummary: (merged.searchSummary as string | undefined) ?? null,
-          ctaLabel: (merged.ctaLabel as string | undefined) ?? null,
-          heroImageAlt: (merged.heroImageAlt as string | undefined) ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? null,
-          seoDescription: (merged.seoDescription as string | undefined) ?? null,
-        },
-        update: {
-          name: String(merged.name ?? existing?.name ?? collection.name),
-          subtitle: (merged.subtitle as string | undefined) ?? existing?.subtitle ?? null,
-          description: (merged.description as string | undefined) ?? existing?.description ?? null,
-          manifesto: (merged.manifesto as string | undefined) ?? existing?.manifesto ?? null,
-          storyTitle: (merged.storyTitle as string | undefined) ?? existing?.storyTitle ?? null,
-          storyBody: (merged.storyBody as string | undefined) ?? existing?.storyBody ?? null,
-          symbolismLabel:
-            (merged.symbolismLabel as string | undefined) ?? existing?.symbolismLabel ?? null,
-          symbolismTitle:
-            (merged.symbolismTitle as string | undefined) ?? existing?.symbolismTitle ?? null,
-          symbolismBody:
-            (merged.symbolismBody as string | undefined) ?? existing?.symbolismBody ?? null,
-          symbolismBody2:
-            (merged.symbolismBody2 as string | undefined) ?? existing?.symbolismBody2 ?? null,
-          searchSummary:
-            (merged.searchSummary as string | undefined) ?? existing?.searchSummary ?? null,
-          ctaLabel: (merged.ctaLabel as string | undefined) ?? existing?.ctaLabel ?? null,
-          heroImageAlt: (merged.heroImageAlt as string | undefined) ?? existing?.heroImageAlt ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? existing?.seoTitle ?? null,
-          seoDescription:
-            (merged.seoDescription as string | undefined) ?? existing?.seoDescription ?? null,
-        },
+      const previous: Record<string, string | null> = existing
+        ? {
+            ...recordFromRow(existing as unknown as Record<string, unknown>, COLLECTION_TRANSLATABLE_LOCALE_FIELDS),
+            localizedHandle: existing.localizedHandle,
+          }
+        : {};
+      await persistCollectionLocaleTranslation({
+        collectionId: collection.id,
+        locale: job.targetLocale,
+        fields: merged as Record<string, string>,
+        previous,
+        fallbackName: String((collection as { name?: string }).name ?? "Collection"),
       });
       next = { ...next, succeeded: next.succeeded + 1 };
     } catch (error) {
@@ -453,6 +415,17 @@ async function tickCollections(
     }
   }
   return next;
+}
+
+function pageContentStrings(content: unknown): Record<string, string> {
+  if (!content || typeof content !== "object" || Array.isArray(content)) return {};
+  const row = content as Record<string, unknown>;
+  const out: Record<string, string> = {};
+  for (const key of PAGE_CONTENT_STRING_FIELDS) {
+    const value = row[key];
+    out[key] = typeof value === "string" ? value : "";
+  }
+  return out;
 }
 
 async function tickPages(
@@ -469,6 +442,8 @@ async function tickPages(
       excerpt: true,
       seoTitle: true,
       seoDescription: true,
+      content: true,
+      shopifyPageId: true,
       translations: { where: { locale: job.targetLocale }, take: 1 },
     },
   });
@@ -479,21 +454,23 @@ async function tickPages(
     next = { ...next, processed: next.processed + 1, cursor: page.id };
     try {
       const existing = page.translations[0] ?? null;
-      const source: Record<string, unknown> = {
+      const source: Record<string, string> = {
+        ...pageContentStrings(page.content),
         title: page.title,
         excerpt: page.excerpt ?? "",
         seoTitle: page.seoTitle ?? "",
         seoDescription: page.seoDescription ?? "",
       };
-      const target: Record<string, unknown> = existing
+      const target: Record<string, string> = existing
         ? {
+            ...pageContentStrings(existing.content),
             title: existing.title,
             excerpt: existing.excerpt ?? "",
             seoTitle: existing.seoTitle ?? "",
             seoDescription: existing.seoDescription ?? "",
           }
         : {};
-      const missing = missingLocaleFieldKeys(source, target, PAGE_TEXT_FIELDS);
+      const missing = missingLocaleFieldKeys(source, target, PAGE_TRANSLATABLE_LOCALE_FIELDS);
       if (missing.length === 0) {
         next = { ...next, skipped: next.skipped + 1 };
         continue;
@@ -519,23 +496,25 @@ async function tickPages(
         next = { ...next, skipped: next.skipped + 1 };
         continue;
       }
-      await db.pageTranslation.upsert({
-        where: { pageId_locale: { pageId: page.id, locale: job.targetLocale } },
-        create: {
-          pageId: page.id,
-          locale: job.targetLocale,
-          title: String(merged.title ?? page.title),
-          excerpt: (merged.excerpt as string | undefined) ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? null,
-          seoDescription: (merged.seoDescription as string | undefined) ?? null,
-        },
-        update: {
-          title: String(merged.title ?? existing?.title ?? page.title),
-          excerpt: (merged.excerpt as string | undefined) ?? existing?.excerpt ?? null,
-          seoTitle: (merged.seoTitle as string | undefined) ?? existing?.seoTitle ?? null,
-          seoDescription:
-            (merged.seoDescription as string | undefined) ?? existing?.seoDescription ?? null,
-        },
+      await persistPageLocaleTranslation({
+        pageId: page.id,
+        locale: job.targetLocale,
+        fields: merged as Record<string, string>,
+        previousColumns: existing
+          ? {
+              title: existing.title,
+              excerpt: existing.excerpt,
+              seoTitle: existing.seoTitle,
+              seoDescription: existing.seoDescription,
+              localizedHandle: existing.localizedHandle,
+            }
+          : null,
+        previousContent:
+          existing?.content && typeof existing.content === "object" && !Array.isArray(existing.content)
+            ? { ...(existing.content as Record<string, unknown>) }
+            : {},
+        fallbackTitle: page.title,
+        hasShopifyLink: Boolean(page.shopifyPageId),
       });
       next = { ...next, succeeded: next.succeeded + 1 };
     } catch (error) {
@@ -554,6 +533,7 @@ async function tickPages(
 /**
  * Process one batch of bulk translate-missing. Call repeatedly until status is
  * done / budget_exhausted. Resumes from SiteSetting cursor after interruption.
+ * Concurrent ticks for the same (type, locale) within 2 minutes are no-ops.
  */
 export async function tickBulkTranslateMissing(input: {
   entityType: BulkTranslateEntityType;
@@ -584,7 +564,14 @@ export async function tickBulkTranslateMissing(input: {
     return { ok: true, job };
   }
 
-  job = { ...job, status: "running" };
+  // Double-run guard: another worker already owns a fresh running job.
+  if (!input.restart && isBulkTranslateJobLocked(job)) {
+    return { ok: true, job };
+  }
+
+  job = { ...job, status: "running", updatedAt: new Date().toISOString() };
+  // Claim the lock before AI work so a parallel tick sees a fresh running job.
+  await saveJob(job);
 
   if (input.entityType === "PRODUCT") job = await tickProducts(job, input.actor);
   else if (input.entityType === "COLLECTION") job = await tickCollections(job, input.actor);
@@ -600,3 +587,10 @@ export async function getBulkTranslateJob(
 ): Promise<BulkTranslateJobState> {
   return loadJob(entityType, targetLocale);
 }
+
+// Re-export for tests that assert field inventories.
+export {
+  COLLECTION_TRANSLATABLE_LOCALE_FIELDS,
+  PAGE_TRANSLATABLE_LOCALE_FIELDS,
+  PAGE_TRANSLATION_COLUMN_FIELDS,
+};
