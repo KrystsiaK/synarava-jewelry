@@ -21,6 +21,7 @@ import {
 } from "@/app/admin/actions/collections";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import { AdminRecordDates, AdminRecordMetaModal } from "@/components/admin/shared/admin-record-meta";
+import { BulkTranslateMissingControl } from "@/components/admin/shared/bulk-translate-missing-control";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
 import type { CollectionConflictViewScope } from "@/components/admin/collections/collection-conflict-view";
@@ -50,9 +51,11 @@ const ENTITY_NOUN = { singular: "collection", plural: "collections" } as const;
 export function CollectionsCms({
   collections,
   initialConflictSignals,
+  translationLocales = [],
 }: {
   collections: AdminCollection[];
   initialConflictSignals: CatalogConflictSignals;
+  translationLocales?: readonly { code: string; label: string }[];
 }) {
   // Follow server data: after router.refresh() (check / Apply / Save) the list must show fresh values.
   const serverItems = useMemo(() => normalizeCollections(collections), [collections]);
@@ -165,7 +168,11 @@ export function CollectionsCms({
               </AdminHelp>
             </>
           }
-        />
+        >
+          <div className="adm-inset-x pb-3">
+            <BulkTranslateMissingControl entityType="COLLECTION" locales={translationLocales} />
+          </div>
+        </AdminListWorkspace.Header>
         <AdminListWorkspace.Body>
         <AdminAlert message={rowState.error} />
 

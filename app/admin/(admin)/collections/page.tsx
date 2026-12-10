@@ -1,10 +1,11 @@
 import { CollectionsCms } from "@/components/admin/collections/collections-cms";
 import { getAdminCatalogData } from "@/lib/content/catalog";
+import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
 import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
 import { getCollectionConflictSignals } from "@/lib/shopify/catalog-conflict-signals-server";
 
 export default async function AdminCollectionsPage() {
-  const [{ collections }, conflictSignals] = await Promise.all([
+  const [{ collections }, conflictSignals, translationLocales] = await Promise.all([
     getAdminCatalogData(),
     getCollectionConflictSignals().catch((error): CatalogConflictSignals => {
       console.error("[admin/collections] conflict signals failed", error);
@@ -16,6 +17,7 @@ export default async function AdminCollectionsPage() {
         recentlyUpdatedProducts: {},
       };
     }),
+    getAdminTranslationLocales(),
   ]);
 
   return (
@@ -29,7 +31,11 @@ export default async function AdminCollectionsPage() {
           Collection heroes, editorial copy, symbolism, product grouping, and publish state.
         </p>
       </div>
-      <CollectionsCms collections={collections} initialConflictSignals={conflictSignals} />
+      <CollectionsCms
+        collections={collections}
+        initialConflictSignals={conflictSignals}
+        translationLocales={translationLocales}
+      />
     </div>
   );
 }

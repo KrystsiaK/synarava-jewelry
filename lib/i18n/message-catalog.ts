@@ -2,7 +2,9 @@ import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import ru from "@/messages/ru.json";
 import de from "@/messages/de.json";
+import es from "@/messages/es.json";
 import fr from "@/messages/fr.json";
+import it from "@/messages/it.json";
 import pl from "@/messages/pl.json";
 
 import { flattenMessages } from "@/lib/i18n/utils";
@@ -17,7 +19,9 @@ const RAW_CATALOGS: Record<string, Record<string, unknown>> = {
   pt: pt as Record<string, unknown>,
   ru: ru as Record<string, unknown>,
   de: de as Record<string, unknown>,
+  es: es as Record<string, unknown>,
   fr: fr as Record<string, unknown>,
+  it: it as Record<string, unknown>,
   pl: pl as Record<string, unknown>,
 };
 

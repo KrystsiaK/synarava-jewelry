@@ -3,7 +3,9 @@ import {
   type ProductLocaleTextFieldKey,
 } from "@/lib/products/product-locale-text-fields";
 
-export type AiLocale = "en" | "pt" | "ru";
+import type { AiLocale } from "@/lib/ai/product-content/locales";
+
+export type { AiLocale } from "@/lib/ai/product-content/locales";
 
 /**
  * AI field keys = model-translatable entries from the shared Save/AI list
@@ -20,7 +22,7 @@ export type ProductContentDraft = {
   productId: string;
   sourceUpdatedAt: string;
   /** Flat map over AI_FIELDS. en.title NEVER applied. */
-  locales: Partial<Record<AiLocale, Partial<Record<AiField, string>>>>;
+  locales: Partial<Record<string, Partial<Record<AiField, string>>>>;
   warnings: { locale: AiLocale; field: AiField; message: string }[];
   usage: { model: string; inputTokens: number; outputTokens: number; costUsd: number; latencyMs: number };
 };

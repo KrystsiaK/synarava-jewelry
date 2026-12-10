@@ -28,7 +28,6 @@ import {
 import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
 import { listStateToSearchString } from "@/lib/list-state";
 import {
-  ADMIN_REVIEW_LOCALE_OPTIONS,
   ADMIN_REVIEW_RATING_OPTIONS,
   ADMIN_REVIEW_SORT_OPTIONS,
   ADMIN_REVIEW_STATUS_OPTIONS,
@@ -264,7 +263,11 @@ export function ReviewsCms({
                 })
               }
             >
-              {ADMIN_REVIEW_LOCALE_OPTIONS.map((value) => (
+              {(
+                ["ALL", ...localeTabs.map((tab) => tab.code)].filter(
+                  (value, index, all) => all.indexOf(value) === index,
+                ) as string[]
+              ).map((value) => (
                 <option key={value} value={value}>
                   {value === "ALL" ? "All locales" : value.toUpperCase()}
                 </option>
@@ -440,9 +443,11 @@ function ReviewRow({
         ? "archived"
         : "pending";
   const translations = item.translations ?? [];
+  const siteLocales = localeTabs.map((tab) => tab.code);
   const missing = missingReviewTranslationLocales(
     { locale: item.locale, title: item.title, body: item.body },
     translations,
+    siteLocales.length > 0 ? siteLocales : undefined,
   );
   const publishBlocked = missing.length > 0;
 

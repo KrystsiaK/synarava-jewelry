@@ -25,7 +25,8 @@ export const ADMIN_REVIEW_RATING_OPTIONS = [
   "5",
 ] as const;
 
-export const ADMIN_REVIEW_LOCALE_OPTIONS = ["ALL", "en", "pt", "ru"] as const;
+/** Default filter options when the page has not yet passed registry locales. */
+export const ADMIN_REVIEW_LOCALE_FALLBACK = ["ALL", "en"] as const;
 
 export const ADMIN_REVIEW_SORT_OPTIONS = [
   "newest",
@@ -36,7 +37,7 @@ export const ADMIN_REVIEW_SORT_OPTIONS = [
 
 export type AdminReviewStatusFilter = (typeof ADMIN_REVIEW_STATUS_OPTIONS)[number];
 export type AdminReviewRatingFilter = (typeof ADMIN_REVIEW_RATING_OPTIONS)[number];
-export type AdminReviewLocaleFilter = (typeof ADMIN_REVIEW_LOCALE_OPTIONS)[number];
+export type AdminReviewLocaleFilter = string;
 export type AdminReviewSortKey = (typeof ADMIN_REVIEW_SORT_OPTIONS)[number];
 
 export const adminReviewsListSchema = defineListStateSchema({
@@ -52,11 +53,8 @@ export const adminReviewsListSchema = defineListStateSchema({
     defaultValue: "ALL" as AdminReviewRatingFilter,
     allowed: ADMIN_REVIEW_RATING_OPTIONS,
   }),
-  locale: enumField({
-    key: "locale",
-    defaultValue: "ALL" as AdminReviewLocaleFilter,
-    allowed: ADMIN_REVIEW_LOCALE_OPTIONS,
-  }),
+  // Any registry locale code (or ALL) — not a hardcoded en/pt/ru allowlist.
+  locale: sentinelField({ key: "locale", defaultValue: "ALL" }),
   from: stringField({ key: "from" }),
   to: stringField({ key: "to" }),
   sort: enumField({
