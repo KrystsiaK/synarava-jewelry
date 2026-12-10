@@ -5,14 +5,22 @@
     "collections": "Collections",
     "about": "À propos",
     "cart": "Panier",
+    "cartWithCount": {
+      "one": "Panier, {count} article",
+      "other": "Panier, {count} articles"
+    },
     "login": "Connexion",
     "account": "Mon compte",
     "loginRegister": "Connexion / Inscription",
     "openMenu": "Ouvrir le menu de navigation",
     "closeMenu": "Fermer le menu de navigation"
   },
+  "media": {
+    "playBackgroundVideo": "Lire la vidéo d’arrière-plan",
+    "pauseBackgroundVideo": "Mettre en pause la vidéo d’arrière-plan"
+  },
   "footer": {
-    "tagline": "Des objets de caractère, faits pour durer.",
+    "tagline": "Des objets de caractère, choisis avec intention.",
     "navigationHeading": "Navigation",
     "serviceHeading": "Service",
     "socialHeading": "Réseaux",
@@ -20,14 +28,158 @@
     "collections": "Collections",
     "about": "À propos",
     "manifesto": "Manifeste",
-    "careGuide": "Guide d'entretien",
+    "careGuide": "Guide d’entretien",
     "shipping": "Livraison",
+    "returns": "Retours",
+    "faq": "FAQ",
     "contact": "Contact",
     "privacyPolicy": "Politique de confidentialité",
-    "publicOffer": "Offre publique",
-    "offerGovernedBy": "Tous les achats sont régis par nos",
-    "offerTerms": "conditions d'offre",
-    "copyright": "© 2025 Synarava Jewelry."
+    "cookieSettings": "Paramètres des cookies",
+    "termsConditions": "Conditions générales",
+    "shippingPolicy": "Politique de livraison",
+    "returnPolicy": "Politique de retour et de remboursement",
+    "legalNotice": "Mentions légales",
+    "livroReclamacoes": "Livro de Reclamações",
+    "disputeResolution": "Résolution des litiges de consommation",
+    "copyright": "© 2026 Synarava."
+  },
+  "cookieSettings": {
+    "metaTitle": "Paramètres des cookies | Synarava",
+    "metaDescription": "Consultez et modifiez les préférences optionnelles de cookies et de suivi de la boutique Synarava.",
+    "saved": "Vos choix ont été enregistrés.",
+    "backToPrivacy": "Retour à la Politique de confidentialité"
+  },
+  "privacyConsent": {
+    "eyebrow": "Choix de confidentialité",
+    "title": "Votre vie privée, votre choix",
+    "description": "Nous utilisons un stockage nécessaire au fonctionnement de la boutique. Avec votre permission, nous pouvons aussi mémoriser des préférences, mesurer l’usage du site et soutenir une publicité pertinente. Refuser les cookies optionnels ne limite pas vos achats.",
+    "policyLink": "Lire les détails sur les cookies",
+    "acceptAll": "Tout accepter",
+    "rejectAll": "Refuser les optionnels",
+    "customize": "Personnaliser",
+    "preferencesTitle": "Préférences de cookies",
+    "preferencesDescription": "Choisissez chaque finalité optionnelle séparément. Vous pouvez revenir à tout moment depuis Paramètres des cookies dans le pied de page.",
+    "necessaryTitle": "Strictement nécessaires",
+    "necessaryDescription": "Requis pour la sécurité, le paiement, les sessions de compte, l’enregistrement du consentement et le fonctionnement essentiel du site. Ils ne peuvent pas être désactivés ici.",
+    "preferenceTitle": "Préférences",
+    "preferenceDescription": "Mémorise des choix tels que la langue et l’apparence après que vous les ayez effectués.",
+    "analyticsTitle": "Analytique",
+    "analyticsDescription": "Nous aide à comprendre les performances du site et les parcours d’achat. Google Tag Manager ne se charge que lorsque cette option est activée.",
+    "marketingTitle": "Marketing",
+    "marketingDescription": "Permet la mesure et la personnalisation publicitaire. Meta Pixel ne se charge que lorsque cette option est activée.",
+    "save": "Enregistrer les choix"
+  },
+  "shop": {
+    "allProducts": "Tous les produits",
+    "heroEyebrow": "Boutique Synarava · Sélection soignée",
+    "heroDescription": "Bijoux et accessoires sélectionnés pour l’artisanat, le matériau et le port au quotidien.",
+    "availableCount": {
+      "one": "produit disponible",
+      "other": "produits disponibles"
+    },
+    "selectionPromise": "Bijoux / Accessoires / Objets du quotidien",
+    "featuredProduct": "Produit mis en avant",
+    "resultsHeading": "Résultats de la boutique",
+    "loadMoreProducts": "Charger plus de produits",
+    "catalog": {
+      "loading": "Chargement des produits…",
+      "loadingMore": "Chargement de produits supplémentaires…",
+      "allLoaded": "Tous les produits sont chargés.",
+      "error": "Impossible de charger les produits.",
+      "retry": "Réessayer"
+    },
+    "discovery": {
+      "newTitle": "Nouveautés",
+      "newDescription": "Les pièces les plus récentes de la sélection Synarava.",
+      "popularTitle": "Les plus appréciées",
+      "popularDescription": "Les pièces auxquelles les clients reviennent le plus souvent.",
+      "productTypeTitle": "Acheter par type de produit",
+      "productTypeDescription": "Trouvez ce que vous cherchez, des bijoux aux accessoires du quotidien",
+      "viewAll": "Tout voir",
+      "viewAllLabel": "Tout voir dans {section}",
+      "shopProductType": "Acheter {productType}"
+    },
+    "empty": {
+      "count": "0 produit trouvé",
+      "noMatch": "Aucun produit ne correspond.",
+      "noMatchBody": "La combinaison sélectionnée n’a donné aucun résultat. Essayez de retirer un filtre à la fois, ou effacez tout pour parcourir toute la boutique.",
+      "active": "Actifs :",
+      "browseAvailable": "Parcourir les produits disponibles",
+      "showAll": "Afficher tous les produits"
+    },
+    "footerCta": {
+      "eyebrow": "Explorez Synarava par collection",
+      "title": "Parcourir les collections",
+      "collections": "Voir les collections",
+      "story": "À propos de Synarava",
+      "archiveGhost": "ARCHIVE"
+    },
+    "filters": {
+      "eyebrow": "Trouvez le bon produit",
+      "description": "Filtrez par catégorie, type de produit ou disponibilité pour affiner votre sélection.",
+      "showing": "Affichage",
+      "productCount": {
+        "one": "{count} produit",
+        "other": "{count} produits"
+      },
+      "sort": "Trier",
+      "featured": "Mis en avant",
+      "popular": "Les plus appréciés",
+      "newest": "Plus récents",
+      "priceAsc": "Prix · croissant",
+      "priceDesc": "Prix · décroissant",
+      "nameAsc": "Nom · A–Z",
+      "category": "Catégorie",
+      "productType": "Type de produit",
+      "availability": "Disponibilité",
+      "inStock": "En stock",
+      "collection": "Collection",
+      "tag": "Étiquette",
+      "material": "Matériau",
+      "finish": "Finition",
+      "origin": "Origine",
+      "compliance": "Conformité",
+      "certification": "Certification",
+      "allCategories": "Toutes les catégories",
+      "allProductTypes": "Tous les types de produit",
+      "allAvailability": "Toute disponibilité",
+      "allCollections": "Toutes les collections",
+      "allTags": "Toutes les étiquettes",
+      "allMaterials": "Tous les matériaux",
+      "allFinishes": "Toutes les finitions",
+      "allOrigins": "Toutes les origines",
+      "allCompliance": "Toute conformité",
+      "reach": "REACH",
+      "leadFree": "Sans plomb",
+      "cadmiumFree": "Sans cadmium",
+      "nickelFree": "Sans nickel",
+      "more": "Plus de filtres",
+      "less": "Moins de filtres",
+      "filters": "Filtres",
+      "activeCount": "{count} actifs",
+      "searchPlaceholder": "Rechercher des produits",
+      "searchLabel": "Rechercher des produits",
+      "clearSearch": "Effacer la recherche",
+      "clearAll": "Tout effacer",
+      "activeFilters": "Filtres actifs",
+      "remove": "Retirer le filtre {value}",
+      "noOptions": "Aucune option",
+      "lastViewing": "Dernière consultation :",
+      "applySaved": "Appliquer les filtres",
+      "dismissSaved": "Ignorer les filtres enregistrés",
+      "refine": "Affiner les produits",
+      "close": "Fermer les filtres",
+      "all": "Tous",
+      "comingSoon": "Bientôt",
+      "view": {
+        "one": "Voir les produits · {count} filtre actif",
+        "other": "Voir les produits · {count} filtres actifs"
+      },
+      "viewAll": "Voir tous les produits"
+    }
+  },
+  "theme": {
+    "appearance": "Apparence"
   },
   "auth": {
     "email": "E-mail",
@@ -36,7 +188,7 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "login": {
-      "eyebrow": "Identifier",
+      "eyebrow": "Identification",
       "title": "Connexion",
       "submit": "Se connecter",
       "submitting": "Connexion en cours…",
@@ -46,7 +198,7 @@
     },
     "register": {
       "eyebrow": "Rejoindre",
-      "title": "S'inscrire",
+      "title": "S’inscrire",
       "name": "Nom",
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "Créer un compte",
@@ -55,17 +207,17 @@
       "signIn": "Se connecter"
     },
     "resetRequest": {
-      "eyebrow": "Restaurer",
+      "eyebrow": "Restauration",
       "title": "Réinitialiser le mot de passe",
       "accountEmail": "E-mail du compte",
       "submit": "Générer le lien de réinitialisation",
       "submitting": "Préparation du lien…",
-      "previewLink": "Lien d'aperçu local",
+      "previewLink": "Lien d’aperçu local",
       "returnTo": "Retour à la",
       "loginLink": "connexion"
     },
     "resetConfirm": {
-      "eyebrow": "Restaurer",
+      "eyebrow": "Restauration",
       "title": "Définir un nouveau mot de passe",
       "newPassword": "Nouveau mot de passe",
       "confirmNewPassword": "Confirmer le nouveau mot de passe",
@@ -81,7 +233,7 @@
       "currentPassword": "Mot de passe actuel",
       "newPassword": "Nouveau mot de passe",
       "confirmNewPassword": "Confirmer le nouveau mot de passe",
-      "passwordNote": "Laissez les champs du nouveau mot de passe vides si vous souhaitez uniquement modifier l'e-mail.",
+      "passwordNote": "Laissez les champs du nouveau mot de passe vides si vous souhaitez uniquement modifier l’e-mail.",
       "submit": "Mettre à jour les identifiants",
       "submitting": "Mise à jour…"
     }
@@ -104,16 +256,207 @@
   "language": {
     "select": "Choisir la langue"
   },
+  "a11y": {
+    "skip": "Aller au contenu principal"
+  },
+  "cart": {
+    "metaTitle": "Panier | Synarava",
+    "metaDescription": "Relisez les pièces Synarava sélectionnées avant de poursuivre l’acquisition.",
+    "emptyTitleLead": "Rien de sélectionné",
+    "emptyTitleAccent": "pour l’instant.",
+    "emptyBody": "Explorez la boutique et trouvez ce qui vous convient.",
+    "browse": "Parcourir les produits",
+    "eyebrow": "Votre sélection",
+    "backToAccount": "Retour à Mon compte",
+    "titleLead": "Votre",
+    "titleAccent": "Panier",
+    "description": "Relisez votre sélection avant de passer au paiement.",
+    "secureCheckout": "Paiement",
+    "continueDelivery": "Continuer vers la livraison",
+    "shopifyNote": "Les options et frais de livraison sont indiqués au paiement, avant le règlement.",
+    "localNote": "Les détails de livraison viennent d’abord. Au paiement, vous pouvez vous connecter ou continuer en invité.",
+    "continueShopping": "Continuer vos achats",
+    "decrease": "Diminuer la quantité",
+    "increase": "Augmenter la quantité",
+    "stockLimit": "Plus d’unités disponibles",
+    "remove": "Retirer",
+    "each": "pièce",
+    "summary": "Récapitulatif de la commande",
+    "itemCount": {
+      "one": "{count} produit",
+      "other": "{count} produits"
+    },
+    "subtotal": "Sous-total",
+    "buyAgain": {
+      "completed": {
+        "one": "{count} article de votre commande précédente a été ajouté.",
+        "other": "{count} articles de votre commande précédente ont été ajoutés."
+      },
+      "partial": "{added} article(s) ajouté(s) ; {skipped} indisponible(s) ont été ignorés.",
+      "adjusted": "Certaines quantités ont été ajustées selon la disponibilité. Relisez votre panier avant le paiement.",
+      "replayed": "Ces articles avaient déjà été ajoutés. Votre panier est prêt.",
+      "rejected": "Nous n’avons pas pu importer ce lien de réachat. Parcourez la boutique ou ouvrez la commande dans votre compte sécurisé.",
+      "failed": "Le panier Shopify est temporairement indisponible. Votre panier actuel a été conservé — réessayez sous peu."
+    },
+    "wornTogetherWith": "Se porte avec {titles}"
+  },
+  "checkout": {
+    "progress": "Progression du paiement",
+    "delivery": "Livraison",
+    "payment": "Paiement",
+    "confirmed": "Confirmé",
+    "shipping": {
+      "eyebrow": "SYNARAVA | Détails de livraison",
+      "title": "Où votre commande doit-elle voyager ensuite ?",
+      "description": "Ajoutez ci-dessous les détails de livraison. Vous pouvez continuer en invité ou vous connecter d’abord pour lier la commande à votre compte.",
+      "accountNote": "Si vous vous connectez ou vous inscrivez maintenant, le même panier est conservé et associé à votre compte.",
+      "accountOptions": "Options de compte",
+      "accountBody": "Continuez en invité, ou liez la commande à un compte pour un historique et un accompagnement plus simples.",
+      "login": "Connexion",
+      "register": "Inscription",
+      "signedIn": "Connecté",
+      "linkedTo": "Cette commande sera liée à {email}.",
+      "contactEmail": "E-mail de contact",
+      "email": "E-mail",
+      "recipient": "Destinataire",
+      "fullName": "Nom complet",
+      "address": "Adresse",
+      "address1": "Adresse ligne 1",
+      "apartment": "Appartement ou suite",
+      "address2": "Adresse ligne 2 (facultatif)",
+      "city": "Ville",
+      "region": "Région",
+      "regionPlaceholder": "Région / Département",
+      "postalCode": "Code postal",
+      "country": "Pays",
+      "notes": "Notes de livraison",
+      "notesPlaceholder": "Laisser à la porte, message cadeau, etc.",
+      "processing": "Traitement…",
+      "continue": "Continuer vers le paiement"
+    },
+    "paymentPage": {
+      "eyebrow": "SYNARAVA | Paiement sécurisé",
+      "title": "Un dernier contrôle avant la confirmation.",
+      "description": "Saisissez vos informations de paiement pour finaliser la commande."
+    },
+    "validation": {
+      "emailRequired": "Saisissez l’e-mail pour les mises à jour de livraison.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "name": "Saisissez le nom complet du destinataire.",
+      "address": "Saisissez l’adresse de livraison.",
+      "city": "Saisissez la ville de livraison.",
+      "postalCode": "Saisissez le code postal.",
+      "country": "Choisissez le pays de livraison.",
+      "save": "Les détails de livraison n’ont pas pu être enregistrés. Vérifiez votre connexion et réessayez.",
+      "cart": "Votre panier n’est plus disponible. Revenez au panier avant de continuer."
+    },
+    "paymentFailed": "Le paiement a échoué. Veuillez réessayer.",
+    "processing": "Traitement…",
+    "payNow": "Payer maintenant",
+    "loadingPayment": "Chargement du paiement…",
+    "unavailableTitle": "Le paiement est indisponible",
+    "unavailableBody": "Nous n’avons pas pu ouvrir le paiement Shopify pour ce panier. Revenez au panier et réessayez, ou contactez le support si le problème persiste.",
+    "unavailableBackToCart": "Retour au panier"
+  },
   "product": {
+    "stock": {
+      "one": "{count} en stock",
+      "other": "{count} en stock"
+    },
+    "optionUnavailable": "Cette option est indisponible",
     "restockNotice": "De retour en stock dans environ 10 jours",
+    "shopifyUnavailable": "Indisponible",
+    "selectOption": "Sélectionnez une option",
+    "currentlyUnavailable": "Actuellement indisponible",
     "outOfStock": "Rupture de stock",
     "availableWithoutCount": "Disponible",
+    "imageUnavailable": "Image indisponible",
+    "galleryLabel": "Images du produit",
+    "showImage": "Afficher l’image {current} sur {total}",
+    "enlargeImage": "Agrandir l’image {current} sur {total}",
+    "viewLarger": "Voir plus grand",
+    "expandedImage": "Image produit agrandie",
+    "closeExpandedImage": "Fermer l’image agrandie",
+    "close": "Fermer",
+    "previousImage": "Image précédente",
+    "nextImage": "Image suivante",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "purchaseInformation": "Informations d’achat",
+    "delivery": "Livraison",
+    "deliveryDetail": "Calculée au paiement",
+    "returns": "Retours",
+    "returnsDetail": "Consultez le délai de retour",
+    "care": "Entretien et sécurité",
+    "careDetail": "Conseils d’usage et d’entretien",
+    "adding": "Ajout…",
+    "add": "Ajouter au panier",
+    "added": "Ajouté au panier",
+    "closeConfirmation": "Fermer la confirmation du panier",
+    "addFailedTitle": "Impossible d’ajouter ce produit.",
+    "addFailed": "Impossible d’ajouter le produit au panier.",
+    "tryAgain": "Veuillez réessayer.",
+    "addedTitle": "Produit ajouté au panier",
+    "cartCount": {
+      "one": "{count} produit dans le panier",
+      "other": "{count} produits dans le panier"
+    },
+    "viewCart": "Voir le panier",
+    "checkout": "Paiement",
+    "share": "Partager",
+    "linkCopied": "Lien copié",
+    "readFullStory": "Lire l’histoire complète",
+    "readMore": "Lire la suite",
+    "showLess": "Afficher moins",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "saving": "Enregistrement…",
+    "wishlistSaveFailed": "Cette pièce n’a pas pu être enregistrée. Veuillez réessayer.",
+    "dismissWishlistError": "Fermer l’erreur de liste d’envies",
+    "addToWishlist": "Enregistrer dans la liste d’envies",
+    "removeFromWishlist": "Retirer de la liste d’envies",
+    "relatedTitle": "Vous aimerez aussi",
+    "continueExploring": {
+      "partOf": "Fait partie de {name}",
+      "title": "Continuer l’exploration",
+      "backToShop": "Retour à la boutique",
+      "archiveGhost": "ARCHIVE"
+    },
+    "presentation": {
+      "jewelry": {
+        "descriptionLabel": "Notes sur l’objet",
+        "descriptionTitle": "La pièce, dans son entier",
+        "buyingTitle": "Ajustement et entretien"
+      }
+    },
+    "hero": {
+      "category": "Catégorie",
+      "availability": "Disponibilité",
+      "variants": "Variantes",
+      "composition": "Composition"
+    },
+    "specifications": {
+      "eyebrow": "Informations produit",
+      "title": "Les détails qui comptent",
+      "productDetails": "Détails du produit",
+      "materialsConstruction": "Matériaux et construction",
+      "dimensionsFit": "Dimensions et ajustement",
+      "additionalDetails": "Détails supplémentaires",
+      "materialComposition": "Composition du matériau",
+      "brand": "Marque",
+      "productType": "Type de produit",
+      "sku": "SKU",
+      "barcode": "Code-barres",
+      "weight": "Poids",
+      "certificate": "Certificat",
+      "yes": "✓ Oui"
+    },
     "pairings": {
       "carouselLabel": "À porter ensemble",
       "carouselTitle": "À porter ensemble",
       "soldOut": "Épuisé",
       "addKit": "Ajouter le set",
-      "addCurrentOnly": "Seulement {title}",
+      "addCurrentOnly": "Ajouter seulement {title}",
       "kitTotal": "Total du set {total}",
       "partnerSectionLabel": "Pièce associée",
       "partnerEyebrow": "À porter avec",
@@ -121,18 +464,206 @@
       "kitTotalLabel": "Total du set"
     }
   },
-  "announcement": {
-    "bar": "Livraison gratuite au Portugal à partir de {amount}"
-  },
-  "cart": {
-    "wornTogetherWith": "Se porte avec {titles}"
+  "profile": {
+    "metaTitle": "Mon compte | Synarava",
+    "metaDescription": "Gérez votre compte Synarava, vos commandes et vos préférences.",
+    "tabs": {
+      "overview": "Aperçu",
+      "wishlist": "Liste d’envies",
+      "orders": "Commandes",
+      "reviews": "Avis",
+      "addresses": "Adresses",
+      "security": "Connexion et sécurité"
+    },
+    "sectionsAriaLabel": "Sections du compte",
+    "customerAccount": "Compte client",
+    "noEmail": "Aucune adresse e-mail disponible",
+    "signOut": "Se déconnecter",
+    "overview": {
+      "orders": "Commandes",
+      "totalSpent": "Total dépensé",
+      "memberSince": "Client depuis",
+      "viewOrders": "Voir les commandes",
+      "currentCart": "Panier actuel"
+    },
+    "wishlist": {
+      "title": "Produits enregistrés",
+      "saved": {
+        "one": "{count} enregistré",
+        "other": "{count} enregistrés"
+      },
+      "empty": "Rien n’est encore enregistré.",
+      "exploreShop": "Explorer la boutique →",
+      "removeAria": "Retirer {title} de la liste d’envies"
+    },
+    "orders": {
+      "title": "Historique des commandes",
+      "countLabel": "commandes",
+      "empty": "Aucun achat pour le moment.",
+      "qty": "Qté {count}",
+      "itemsTruncated": "Affichage des {count} premiers articles — consultez les détails de la commande pour la liste complète.",
+      "shipmentsTruncated": "Plus d’expéditions que celles affichées ici — consultez les détails de la commande pour la liste complète.",
+      "trackPackage": "Suivre le colis →",
+      "estimatedDelivery": "Livraison estimée : {date}",
+      "returnableTruncated": "Seuls les {count} premiers articles retournables sont listés ci-dessus — consultez les détails de la commande pour le reste.",
+      "orderDetails": "Gérer la commande dans le compte sécurisé →",
+      "manageOrder": "Gérer la commande dans le compte sécurisé →",
+      "manageOrderHint": "Les demandes d’annulation, retours, remboursements et suivis de paiement sont traités dans votre compte Shopify sécurisé lorsque nécessaire. Une annulation reste une demande jusqu’à l’approbation de l’équipe.",
+      "cancelRequestHint": "Ouvre votre compte Shopify sécurisé pour demander l’annulation. L’équipe doit approuver avant que la commande soit annulée.",
+      "payNowHint": "Réglez le paiement en attente pour cette commande.",
+      "buyAgainFrozenHint": "Racheter n’est temporairement pas disponible sur cette boutique tant que la validation post-achat n’est pas terminée. Vous pouvez toujours gérer la commande dans votre compte sécurisé.",
+      "actions": {
+        "cancelRequest": "Demander l’annulation →",
+        "payNow": "Payer maintenant →",
+        "buyAgain": "Racheter",
+        "buyAgainUnavailable": "Racheter indisponible"
+      },
+      "loading": "Chargement…",
+      "loadMore": "Charger plus de commandes",
+      "loadMoreFailed": "Impossible de charger plus de commandes.",
+      "requiresLogin": "Votre session a expiré — reconnectez-vous pour voir plus de commandes.",
+      "status": {
+        "cancelled": "Annulée",
+        "refundedAmount": "Remboursement enregistré",
+        "payment": {
+          "AUTHORIZED": "Confirmé",
+          "EXPIRED": "Paiement expiré",
+          "PAID": "Payé",
+          "PARTIALLY_PAID": "Partiellement payé",
+          "PARTIALLY_REFUNDED": "Partiellement remboursé",
+          "PENDING": "Paiement en attente",
+          "REFUNDED": "Remboursé",
+          "VOIDED": "Annulé",
+          "UNKNOWN": "Statut de paiement inconnu"
+        },
+        "fulfillment": {
+          "FULFILLED": "Expédiée",
+          "IN_PROGRESS": "Préparation en cours",
+          "ON_HOLD": "En attente",
+          "OPEN": "Ouverte",
+          "PARTIALLY_FULFILLED": "Partiellement expédiée",
+          "PENDING_FULFILLMENT": "En attente de préparation",
+          "RESTOCKED": "Remise en stock",
+          "SCHEDULED": "Planifiée",
+          "UNFULFILLED": "Non expédiée",
+          "UNKNOWN": "Statut d’expédition inconnu"
+        },
+        "return": {
+          "REQUESTED": "Retour demandé",
+          "OPEN": "Retour en cours",
+          "CLOSED": "Retour clos",
+          "DECLINED": "Retour refusé",
+          "CANCELED": "Retour annulé",
+          "UNKNOWN": "Statut de retour inconnu"
+        },
+        "shipment": {
+          "ATTEMPTED_DELIVERY": "Tentative de livraison",
+          "CONFIRMED": "Expédition confirmée",
+          "DELIVERED": "Livré",
+          "FAILURE": "Échec de la livraison",
+          "IN_TRANSIT": "En transit",
+          "LABEL_PRINTED": "Étiquette imprimée",
+          "LABEL_PURCHASED": "Étiquette achetée",
+          "OUT_FOR_DELIVERY": "En cours de livraison",
+          "READY_FOR_PICKUP": "Prêt pour le retrait",
+          "SUBMITTED": "Expédition soumise",
+          "UNKNOWN": "Statut d’expédition inconnu"
+        }
+      },
+      "cancelReason": {
+        "CUSTOMER": "Annulée à la demande du client",
+        "DECLINED": "Annulée — paiement refusé",
+        "FRAUD": "Annulée — contrôle antifraude",
+        "INVENTORY": "Annulée — stock",
+        "OTHER": "Annulée",
+        "STAFF": "Annulée par l’équipe"
+      }
+    },
+    "reviews": {
+      "title": "Mes avis",
+      "empty": "Vous n’avez pas encore publié d’avis. Un avis peut être laissé sur une page produit.",
+      "colProduct": "Produit",
+      "colRating": "Note",
+      "colDate": "Date",
+      "colReview": "Avis",
+      "ratingOnly": "Note seule",
+      "close": "Fermer",
+      "verified": "Acheteur vérifié",
+      "reply": "Réponse Synarava",
+      "missingProduct": "Produit plus répertorié",
+      "openProduct": "Voir le produit"
+    },
+    "addresses": {
+      "title": "Adresses enregistrées",
+      "showingFirst": "Affichage des {count} premières",
+      "empty": "Aucune adresse enregistrée. Une adresse peut être ajoutée lors du paiement.",
+      "default": "Par défaut"
+    },
+    "security": {
+      "eyebrow": "Accès sécurisé",
+      "title": "Compte client sans mot de passe",
+      "body": "Les codes de connexion sont envoyés à votre e-mail et votre compte est entièrement géré par Shopify. Synarava ne crée ni ne stocke de mot de passe client, et cette connexion est distincte de tout compte Google dans votre navigateur.",
+      "signOutDevice": "Se déconnecter sur cet appareil",
+      "renewsNextSignIn": "Votre session se renouvelle à la prochaine connexion.",
+      "expiresInOneDay": "Il vous sera demandé de vous reconnecter dans 1 jour.",
+      "expiresInDays": "Il vous sera demandé de vous reconnecter dans {days} jours, ou plus tôt si cet appareil reste inactif 14 jours."
+    },
+    "returns": {
+      "request": "Demander un retour",
+      "quantityAria": "Quantité à retourner pour {name}",
+      "submitting": "Envoi…",
+      "submit": "Envoyer la demande de retour",
+      "cancel": "Annuler",
+      "success": "Retour demandé. Nous vous recontacterons par e-mail.",
+      "genericFailed": "Impossible d’envoyer la demande de retour.",
+      "rateLimited": "Trop de demandes de retour. Veuillez réessayer sous peu.",
+      "selectAtLeastOne": "Sélectionnez au moins un article à retourner."
+    }
   },
   "reviews": {
+    "title": "Avis clients",
+    "noRatings": "Pas encore de notes",
+    "count": {
+      "one": "{count} avis",
+      "other": "{count} avis"
+    },
+    "shareTitle": "Partagez votre expérience",
+    "ratingLabel": "Votre note",
+    "star": {
+      "one": "{count} étoile",
+      "other": "{count} étoiles"
+    },
+    "nameLabel": "Votre nom",
+    "namePlaceholder": "Prénom et nom",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "vous@exemple.com",
+    "emailPrivateNotice": "L’e-mail reste privé — il n’est jamais affiché sur la page produit.",
+    "titleLabel": "Titre",
+    "optional": "facultatif",
+    "titlePlaceholder": "Qu’est-ce qui vous a marqué ?",
+    "bodyLabel": "Avis",
+    "bodyPlaceholder": "Parlez aux autres de la pièce, de l’ajustement, des matériaux ou de la livraison.",
+    "publishing": "Envoi…",
+    "publish": "Envoyer l’avis",
+    "storedNotice": "Les avis peuvent être modérés avant d’apparaître. Votre e-mail n’est jamais affiché publiquement.",
+    "firstTitle": "Soyez le premier à donner votre avis sur cette pièce.",
+    "firstBody": "Partagez des détails qui aideront un autre client à choisir en confiance.",
+    "verifiedBuyer": "Acheteur vérifié",
+    "merchantReply": "Réponse Synarava",
     "form": {
+      "checkFields": "Vérifiez les champs d’avis mis en évidence.",
+      "productNotReady": "Ce produit n’est pas encore prêt pour les avis.",
+      "rateLimited": "Trop d’avis depuis cet e-mail aujourd’hui. Veuillez réessayer demain.",
+      "publishFailed": "Impossible d’enregistrer l’avis. Veuillez réessayer plus tard.",
       "thanksTitle": "Merci !",
       "pendingModeration": "Merci pour votre avis ! Il apparaîtra bientôt sur la page, après vérification par notre équipe. Nous examinons chaque commentaire avant publication pour garder le site sûr et les avis authentiques.",
+      "success": "Votre avis est maintenant publié.",
       "field": {
+        "rating": "Choisissez une note de 1 à 5.",
+        "title": "Gardez le titre sous 120 caractères.",
         "body": "Écrivez au moins 3 caractères, ou laissez ce champ vide.",
+        "authorName": "Saisissez votre nom.",
+        "authorEmail": "Saisissez un e-mail valide.",
         "photos": {
           "tooMany": "Vous pouvez ajouter jusqu’à 3 photos.",
           "tooLarge": "Chaque photo doit faire 5 Mo maximum.",
@@ -155,5 +686,157 @@
       "hide": "Masquer sur cet appareil",
       "hideAria": "Masquer cet avis en attente sur cet appareil"
     }
+  },
+  "service": {
+    "contactTitle": "Besoin d’une réponse précise ?",
+    "contactBody": "Une question non couverte ici ? Écrivez-nous : nous serons heureux de vous aider.",
+    "contactCta": "Nous contacter",
+    "shipping": {
+      "metaTitle": "Livraison",
+      "metaDescription": "Informations de livraison pour les commandes Synarava."
+    },
+    "returns": {
+      "metaTitle": "Retours",
+      "metaDescription": "Conseils sur les retours et les incidents de commande Synarava."
+    },
+    "care": {
+      "metaTitle": "Entretien et sécurité",
+      "metaDescription": "Conseils d’entretien et de sécurité pour les produits sélectionnés par Synarava."
+    },
+    "faq": {
+      "metaTitle": "FAQ",
+      "metaDescription": "Réponses aux questions fréquentes sur la boutique Synarava."
+    },
+    "disputeResolution": {
+      "metaTitle": "Résolution des litiges de consommation",
+      "metaDescription": "Canaux de résolution alternative et en ligne des litiges disponibles pour les clients Synarava."
+    }
+  },
+  "legal": {
+    "common": {
+      "eyebrow": "Légal",
+      "lastUpdated": "Dernière mise à jour",
+      "contents": "Sommaire",
+      "backToStore": "← Retour à la boutique",
+      "datePattern": "{day} {month} {year}",
+      "months": {
+        "january": "janvier",
+        "february": "février",
+        "march": "mars",
+        "april": "avril",
+        "may": "mai",
+        "june": "juin",
+        "july": "juillet",
+        "august": "août",
+        "september": "septembre",
+        "october": "octobre",
+        "november": "novembre",
+        "december": "décembre"
+      }
+    },
+    "privacy": {
+      "metaTitle": "Politique de confidentialité | Synarava",
+      "metaDescription": "Comment Synarava Jewelry collecte, utilise et protège vos données personnelles.",
+      "title": "Politique de confidentialité",
+      "nextLabel": "Conditions générales →",
+      "postalAddressLabel": "Adresse postale"
+    },
+    "offer": {
+      "metaTitle": "Conditions générales de vente | Synarava",
+      "metaDescription": "Conditions de l’offre publique pour l’achat de produits Synarava Jewelry.",
+      "title": "Conditions générales de vente",
+      "nextLabel": "Politique de confidentialité →"
+    },
+    "terms": {
+      "metaTitle": "Conditions générales | Synarava",
+      "metaDescription": "Conditions générales régissant les achats sur Synarava Shop, y compris commandes, paiement, livraison, retours, droits des consommateurs et garanties légales.",
+      "title": "Conditions générales",
+      "nextLabel": "Politique de confidentialité →"
+    },
+    "notice": {
+      "metaTitle": "Mentions légales | Synarava",
+      "metaDescription": "Informations légales et commerciales de Synarava Shop, y compris l’identité et les coordonnées du vendeur exploitant cette boutique en ligne.",
+      "title": "Mentions légales",
+      "nextLabel": "Conditions générales →"
+    }
+  },
+  "collections": {
+    "index": {
+      "explore": "Explorer la collection",
+      "openingWorld": "Monde d’ouverture",
+      "countLabel": "collections",
+      "qualifier": "Matériau / forme / caractère"
+    },
+    "detail": {
+      "shopProducts": "Voir les produits",
+      "allCollections": "Toutes les collections",
+      "exploreMore": "Explorer davantage",
+      "browseAll": "Parcourir toutes les collections",
+      "shopAll": "Voir tous les produits",
+      "scroll": "Défiler",
+      "manifestoEyebrow": "Manifeste de la collection",
+      "manifestoGhost": "MANIFESTE",
+      "storyEyebrow": "Histoire de la collection",
+      "accentCodeLabel": "Code d’accent",
+      "catalogEyebrow": "Catalogue",
+      "catalogHeading": "Produits de cette collection"
+    }
+  },
+  "home": {
+    "metaTitle": "Bijoux et accessoires pour le quotidien | Synarava",
+    "archive": {
+      "collectionNote": "Note de collection",
+      "viewCollection": "Voir la collection",
+      "collection": "Collection",
+      "edition": "Édition",
+      "viewCollectionAria": "Voir la collection {title}"
+    },
+    "editShowcase": {
+      "eyebrow": "Quelques pièces pour commencer",
+      "title": "La Sélection",
+      "body": "Quatre pièces, quatre facettes de Synarava.",
+      "viewAllLabel": "Voir tous les produits"
+    },
+    "manifesto": {
+      "label": "Un principe à garder",
+      "quoteBefore": "L’ornement n’est pas de la décoration.",
+      "quoteBridge": "C’est",
+      "quoteEmphasis": "une intention structurelle",
+      "quoteAfter": "appliquée à la forme humaine.",
+      "attribution": "Le Manifeste Synarava // Vol 1."
+    },
+    "finalCta": {
+      "body": "Le choix final est instinctif.",
+      "title": "Choisissez la pièce qui se souvient de vous.",
+      "ctaLabel": "Entrer dans la collection",
+      "aboutLabel": "À propos",
+      "footerTitle": "Des objets façonnés lentement,\nconservés pour une vie.",
+      "eyebrow": "07 / Continuer l’histoire"
+    },
+    "material": {
+      "specimen": "Spécimen / {symbol}",
+      "label": "Matériau {index}"
+    }
+  },
+  "loginPage": {
+    "metaTitle": "Connexion | Synarava",
+    "metaDescription": "Identifiez-vous pour accéder à votre compte Synarava.",
+    "eyebrow": "Compte client",
+    "title": "Retrouvez votre collection.",
+    "description": "Connectez-vous en toute sécurité avec un code à usage unique envoyé à votre e-mail. Aucun mot de passe requis.",
+    "asideTitle": "Vos pièces, mémorisées.",
+    "asideBody": "Les détails du compte servent uniquement à accompagner vos commandes et à faciliter vos prochaines acquisitions.",
+    "panelEyebrow": "Accès sécurisé",
+    "panelTitle": "Accédez à votre compte",
+    "submit": "Se connecter ou créer un compte",
+    "note": "Après vérification de l’e-mail, le compte client est créé.",
+    "error": "Nous n’avons pas pu finaliser la connexion. Veuillez réessayer.",
+    "backToSite": "Retour au site"
+  },
+  "brand": {
+    "curatedGoods": "Bijoux et accessoires"
+  },
+  "announcement": {
+    "bar": "Livraison gratuite au Portugal à partir de {amount}"
   }
 }
