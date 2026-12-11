@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { COLLECTION_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/collections/translatable-locale-fields";
 
 describe("COLLECTION_TRANSLATABLE_LOCALE_FIELDS", () => {
-  it("includes Save editor keys plus SEO and never localizedHandle", () => {
+  it("matches Save translation upsert columns and never localizedHandle/SEO", () => {
     expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).toEqual(
       expect.arrayContaining([
         "name",
@@ -19,11 +19,11 @@ describe("COLLECTION_TRANSLATABLE_LOCALE_FIELDS", () => {
         "symbolismTitle",
         "symbolismBody",
         "symbolismBody2",
-        "seoTitle",
-        "seoDescription",
       ]),
     );
     expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).not.toContain("localizedHandle");
     expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).not.toContain("sectionTitle");
+    expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).not.toContain("seoTitle");
+    expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).not.toContain("seoDescription");
   });
 });

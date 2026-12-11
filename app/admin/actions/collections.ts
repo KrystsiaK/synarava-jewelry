@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import {
   collectionDraftCascadeNotice,
   draftMemberProductsLocally,
 } from "@/lib/admin/draft-collection-products";
+import { upsertCollectionLocaleTranslation } from "@/lib/admin/locale-translation-upsert";
 import { db } from "@/lib/db";
 import { parseFormData } from "@/lib/forms/parse-form-data";
 import { slugify } from "@/lib/text/slug";
@@ -369,73 +369,17 @@ export async function saveCollectionAction(
         });
       });
 
-  const translationUpserts = translationLocales.map(({ code: locale }) => {
-    const fields = readCollectionTranslationFields(formData, locale);
-    const richTranslation = normalizeRichTextFields(
-      {
-        description: fields.description,
-        manifesto: fields.manifesto,
-        storyBody: fields.storyBody,
-        searchSummary: fields.searchSummary,
-        symbolismBody: fields.symbolismBody,
-        symbolismBody2: fields.symbolismBody2,
-      },
-      [
-        "description",
-        "manifesto",
-        "storyBody",
-        "searchSummary",
-        "symbolismBody",
-        "symbolismBody2",
-      ],
-    );
-    const copy = {
-      localizedHandle: slugify(fields.localizedHandle) || null,
-      name: fields.name || name,
-      subtitle: fields.subtitle || null,
-      description: richTranslation.description || null,
-      manifesto: richTranslation.manifesto || null,
-      storyTitle: fields.storyTitle || null,
-      storyBody: richTranslation.storyBody || null,
-      searchSummary: richTranslation.searchSummary || null,
-      ctaLabel: fields.ctaLabel || null,
-      heroImageAlt: fields.heroImageAlt || null,
-      symbolismLabel: fields.symbolismLabel || null,
-      symbolismTitle: fields.symbolismTitle || null,
-      symbolismBody: richTranslation.symbolismBody || null,
-      symbolismBody2: richTranslation.symbolismBody2 || null,
-    };
-    const contentHash = createHash("sha256").update(JSON.stringify(copy)).digest("hex");
-    const reviewed = fields.reviewedFlag === "on" && Boolean(fields.name);
-    // Saving marks reviewed copy pending; the Localization dashboard owns the
-    // explicit Shopify write/retry so editing never performs a surprise remote mutation.
-    const syncStatus = reviewed ? "PENDING" as const : "NOT_APPLICABLE" as const;
-    return { locale, copy, reviewed, syncStatus, contentHash };
-  });
-
   // Default locale (EN) lives only on Collection base columns — never CollectionTranslation.
-  if (translationUpserts.length > 0) {
-    await db.$transaction([
-      ...translationUpserts.map(({ locale, copy, reviewed, syncStatus, contentHash }) => db.collectionTranslation.upsert({
-        where: { collectionId_locale: { collectionId: savedCollection.id, locale } },
-        update: {
-          ...copy,
-          reviewStatus: reviewed ? "REVIEWED" : "DRAFT",
-          reviewedAt: reviewed ? new Date() : null,
-          contentHash,
-          syncStatus,
-        },
-        create: {
-          collectionId: savedCollection.id, locale,
-          ...copy,
-          reviewStatus: reviewed ? "REVIEWED" : "DRAFT",
-          reviewedAt: reviewed ? new Date() : null,
-          contentHash,
-          syncStatus,
-        },
-      })),
-    ]);
-  }
+  const translationUpserts = await Promise.all(translationLocales.map(async ({ code: locale }) => {
+    const fields = readCollectionTranslationFields(formData, locale);
+    const row = await upsertCollectionLocaleTranslation({
+      collectionId: savedCollection.id,
+      locale,
+      fields,
+      fallbackName: name,
+    });
+    return { locale, ...row };
+  }));
   await Promise.all(translationUpserts.map(({ locale, copy }) => recordLocalizedHandleRedirect({
     entityType: "COLLECTION",
     entityId: savedCollection.id,

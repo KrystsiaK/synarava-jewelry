@@ -9,6 +9,10 @@ import {
   localizedFields,
 } from "@/lib/i18n/admin-field-registry";
 
+/**
+ * Columns written by `saveCollectionAction` translation upsert.
+ * SEO stays on the EN Collection base row today — not on CollectionTranslation.
+ */
 const COLLECTION_TRANSLATION_COLUMNS = new Set([
   "name",
   "subtitle",
@@ -23,8 +27,6 @@ const COLLECTION_TRANSLATION_COLUMNS = new Set([
   "searchSummary",
   "ctaLabel",
   "heroImageAlt",
-  "seoTitle",
-  "seoDescription",
 ]);
 
 /** Flat string keys bulk/save may translate (never localizedHandle). */

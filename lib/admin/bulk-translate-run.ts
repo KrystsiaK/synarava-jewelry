@@ -30,11 +30,13 @@ import {
   getContentProvider,
 } from "@/lib/ai/product-content/provider";
 import {
+  collectionFieldsFromMaps,
+  detailsJsonFromFlatLocaleFields,
   flatFieldsFromProductLocale,
-  persistCollectionLocaleTranslation,
-  persistPageLocaleTranslation,
-  persistProductLocaleTranslation,
-} from "@/lib/admin/persist-locale-translation";
+  upsertCollectionLocaleTranslation,
+  upsertPageLocaleTranslation,
+  upsertProductLocaleTranslation,
+} from "@/lib/admin/locale-translation-upsert";
 import { COLLECTION_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/collections/translatable-locale-fields";
 import { db } from "@/lib/db";
 import { getStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
@@ -43,11 +45,13 @@ import {
   PAGE_TRANSLATABLE_LOCALE_FIELDS,
   PAGE_TRANSLATION_COLUMN_FIELDS,
 } from "@/lib/pages/translatable-locale-fields";
+import { PRODUCT_CORE_TRANSLATABLE_FIELDS } from "@/lib/products/product-locale-text-fields";
 import {
   shopifyProductSpecOverlaysFromTranslations,
   shopifyProductSpecValuesFromWindows,
 } from "@/lib/products/shopify-product-specs";
 import { metafieldTranslationsFromSnapshot } from "@/lib/shopify/product-metafields-shared";
+import type { Prisma } from "@prisma/client";
 
 export type BulkTranslateTickResult =
   | { ok: true; job: BulkTranslateJobState }
@@ -287,24 +291,30 @@ async function tickProducts(
         continue;
       }
 
-      await persistProductLocaleTranslation({
+      const coreFields = Object.fromEntries(
+        PRODUCT_CORE_TRANSLATABLE_FIELDS.map((key) => [
+          key,
+          String(merged[key] ?? (existing as Record<string, unknown> | null)?.[key] ?? ""),
+        ]),
+      ) as Record<(typeof PRODUCT_CORE_TRANSLATABLE_FIELDS)[number], string>;
+      await upsertProductLocaleTranslation({
         productId: product.id,
         locale: job.targetLocale,
-        fields: merged as Record<string, string>,
+        fields: coreFields,
+        details: detailsJsonFromFlatLocaleFields(merged, existing?.details ?? null),
         previous: existing
           ? {
               title: existing.title,
-              shortDescription: existing.shortDescription,
               description: existing.description,
-              materialLine: existing.materialLine,
               seoTitle: existing.seoTitle,
               seoDescription: existing.seoDescription,
-              details: existing.details,
-              localizedHandle: existing.localizedHandle,
               syncStatus: existing.syncStatus,
+              localizedHandle: existing.localizedHandle,
             }
           : null,
         hasShopifyLink: Boolean(product.shopifyProductId),
+        sourceTranslationChanged: false,
+        specFieldValues: merged,
         workingSnapshot: product.extras,
       });
       next = { ...next, succeeded: next.succeeded + 1 };
@@ -390,17 +400,14 @@ async function tickCollections(
         next = { ...next, skipped: next.skipped + 1 };
         continue;
       }
-      const previous: Record<string, string | null> = existing
-        ? {
-            ...recordFromRow(existing as unknown as Record<string, unknown>, COLLECTION_TRANSLATABLE_LOCALE_FIELDS),
-            localizedHandle: existing.localizedHandle,
-          }
-        : {};
-      await persistCollectionLocaleTranslation({
+      await upsertCollectionLocaleTranslation({
         collectionId: collection.id,
         locale: job.targetLocale,
-        fields: merged as Record<string, string>,
-        previous,
+        fields: collectionFieldsFromMaps({
+          merged,
+          previous: existing as Record<string, unknown> | null,
+          localizedHandle: existing?.localizedHandle ?? "",
+        }),
         fallbackName: String((collection as { name?: string }).name ?? "Collection"),
       });
       next = { ...next, succeeded: next.succeeded + 1 };
@@ -496,23 +503,29 @@ async function tickPages(
         next = { ...next, skipped: next.skipped + 1 };
         continue;
       }
-      await persistPageLocaleTranslation({
+      const previousContent =
+        existing?.content && typeof existing.content === "object" && !Array.isArray(existing.content)
+          ? { ...(existing.content as Record<string, unknown>) }
+          : {};
+      const content: Record<string, unknown> = { ...previousContent };
+      for (const key of PAGE_CONTENT_STRING_FIELDS) {
+        if (typeof merged[key] === "string") {
+          const value = merged[key].trim();
+          if (value) content[key] = merged[key];
+          else if (!(key in content)) content[key] = "";
+        }
+      }
+      await upsertPageLocaleTranslation({
         pageId: page.id,
         locale: job.targetLocale,
-        fields: merged as Record<string, string>,
-        previousColumns: existing
-          ? {
-              title: existing.title,
-              excerpt: existing.excerpt,
-              seoTitle: existing.seoTitle,
-              seoDescription: existing.seoDescription,
-              localizedHandle: existing.localizedHandle,
-            }
-          : null,
-        previousContent:
-          existing?.content && typeof existing.content === "object" && !Array.isArray(existing.content)
-            ? { ...(existing.content as Record<string, unknown>) }
-            : {},
+        fields: {
+          title: String(merged.title ?? existing?.title ?? ""),
+          excerpt: String(merged.excerpt ?? existing?.excerpt ?? ""),
+          seoTitle: String(merged.seoTitle ?? existing?.seoTitle ?? ""),
+          seoDescription: String(merged.seoDescription ?? existing?.seoDescription ?? ""),
+        },
+        localizedHandle: existing?.localizedHandle ?? null,
+        content: content as Prisma.InputJsonValue,
         fallbackTitle: page.title,
         hasShopifyLink: Boolean(page.shopifyPageId),
       });

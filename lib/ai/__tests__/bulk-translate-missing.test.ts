@@ -7,6 +7,12 @@ import {
   missingLocaleFieldKeys,
   parseBulkTranslateJob,
 } from "@/lib/ai/bulk-translate-missing";
+import {
+  buildCollectionLocaleTranslationRow,
+  buildPageLocaleTranslationRow,
+  buildProductLocaleTranslationRow,
+  detailsJsonFromFlatLocaleFields,
+} from "@/lib/admin/locale-translation-upsert";
 import { COLLECTION_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/collections/translatable-locale-fields";
 import { PAGE_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/pages/translatable-locale-fields";
 import { AI_FIELDS } from "@/lib/ai/product-content/contract";
@@ -120,7 +126,7 @@ describe("missingLocaleFieldKeys", () => {
 
   it("uses collection registry keys and page content body", () => {
     expect(COLLECTION_TRANSLATABLE_LOCALE_FIELDS).toEqual(
-      expect.arrayContaining(["name", "manifesto", "seoTitle"]),
+      expect.arrayContaining(["name", "manifesto", "storyBody"]),
     );
     expect(PAGE_TRANSLATABLE_LOCALE_FIELDS).toEqual(
       expect.arrayContaining(["title", "body", "excerpt"]),
@@ -171,5 +177,55 @@ describe("isBulkTranslateJobLocked", () => {
       updatedAt: new Date().toISOString(),
     };
     expect(isBulkTranslateJobLocked(job)).toBe(false);
+  });
+});
+
+describe("Save/bulk locale upsert contentHash parity", () => {
+  it("matches for the same product/collection/page input", () => {
+    const fields = {
+      title: "Anillo", shortDescription: "<p>B</p>", description: "<p>D</p>",
+      materialLine: "Oro", seoTitle: "S", seoDescription: "<p>S</p>",
+    };
+    const flat = { ...fields, materialsTitle: "M", materialTitle1: "Oro", materialBody1: "<p>X</p>" };
+    const details = detailsJsonFromFlatLocaleFields(flat, null);
+    const base = {
+      fields, details, previous: null, hasShopifyLink: false, sourceTranslationChanged: false,
+    };
+    expect(buildProductLocaleTranslationRow(base).contentHash).toBe(
+      buildProductLocaleTranslationRow({ ...base, fields: { ...fields }, details: { ...details as object } }).contentHash,
+    );
+
+    const cFields = {
+      name: "Lava", subtitle: "", description: "<p>D</p>", manifesto: "", storyTitle: "",
+      storyBody: "", searchSummary: "", ctaLabel: "", heroImageAlt: "", symbolismLabel: "",
+      symbolismTitle: "", symbolismBody: "", symbolismBody2: "", localizedHandle: "lava-es",
+    };
+    const cHash = buildCollectionLocaleTranslationRow({ fields: cFields, fallbackName: "EN" }).contentHash;
+    expect(buildCollectionLocaleTranslationRow({ fields: { ...cFields }, fallbackName: "EN" }).contentHash).toBe(cHash);
+
+    const pFields = { title: "Envíos", excerpt: "E", seoTitle: "S", seoDescription: "D" };
+    const content = { body: "<p>B</p>" };
+    const pHash = buildPageLocaleTranslationRow({
+      fields: pFields, localizedHandle: null, content, fallbackTitle: "EN", hasShopifyLink: true,
+    }).contentHash;
+    expect(buildPageLocaleTranslationRow({
+      fields: { ...pFields }, localizedHandle: null, content: { ...content },
+      fallbackTitle: "EN", hasShopifyLink: true,
+    }).contentHash).toBe(pHash);
+
+    const prev = {
+      title: "Ring", description: "Desc", seoTitle: "", seoDescription: "",
+      syncStatus: "SYNCED" as const, localizedHandle: null,
+    };
+    const pf = {
+      title: "Ring", shortDescription: "S", description: "Desc",
+      materialLine: "", seoTitle: "", seoDescription: "",
+    };
+    expect(buildProductLocaleTranslationRow({
+      fields: pf, details: {}, previous: prev, hasShopifyLink: true, sourceTranslationChanged: false,
+    }).syncStatus).toBe("SYNCED");
+    expect(buildProductLocaleTranslationRow({
+      fields: pf, details: {}, previous: prev, hasShopifyLink: true, sourceTranslationChanged: true,
+    }).syncStatus).toBe("PENDING");
   });
 });
