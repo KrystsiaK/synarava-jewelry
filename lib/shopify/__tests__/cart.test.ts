@@ -117,7 +117,7 @@ describe("getShopifyCartLineQuantity", () => {
       image: null,
       quantityAvailable: 5,
       currentlyNotInStock: false,
-      product: { handle: "ring", title: "Ring", featuredImage: null },
+      product: { id: "gid://shopify/Product/9", handle: "ring", title: "Ring", featuredImage: null },
     };
     const line = (id: string) => ({
       id,

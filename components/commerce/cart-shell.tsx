@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 
 import { DisplayHeading, PrimaryCtaButton } from "@/components/ui";
+import { numericIdFromShopifyGid } from "@/lib/analytics/meta-content-id";
 import { CartItemRow } from "./cart-item-row";
 import { CartSummaryPanel } from "./cart-summary-panel";
 import { useTranslations } from "@/lib/i18n/context";
@@ -16,6 +17,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 type CartItem = {
   id: string;
   merchandiseId: string | null;
+  shopifyProductId?: string | null;
   sku: string | null;
   slug: string;
   title: string;
@@ -212,6 +214,12 @@ export function CartShell({
                       item_variant: item.materialLine || undefined,
                       price: item.unitCents / 100,
                       quantity: item.quantity,
+                      shopify_product_id: item.shopifyProductId
+                        ? numericIdFromShopifyGid(item.shopifyProductId) ?? undefined
+                        : undefined,
+                      shopify_variant_id: item.merchandiseId
+                        ? numericIdFromShopifyGid(item.merchandiseId) ?? undefined
+                        : undefined,
                     })),
                   }}
                   note={t("cart.shopifyNote")}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getTrustedClientIp } from "@/lib/security/request-ip";
 
+import { numericIdFromShopifyGid } from "@/lib/analytics/meta-content-id";
 import {
   addStorefrontProductToCart,
   getStorefrontCartViewModel,
@@ -83,6 +84,12 @@ export async function POST(request: Request) {
           item_variant: item.materialLine || undefined,
           price: item.unitCents / 100,
           quantity: item.quantity,
+          shopify_product_id: item.shopifyProductId
+            ? numericIdFromShopifyGid(item.shopifyProductId) ?? undefined
+            : undefined,
+          shopify_variant_id: item.merchandiseId
+            ? numericIdFromShopifyGid(item.merchandiseId) ?? undefined
+            : undefined,
         })),
       },
     });

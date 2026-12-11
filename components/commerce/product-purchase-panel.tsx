@@ -266,6 +266,7 @@ function StandalonePurchase({
           <AddToCartButton
             productSlug={product.slug}
             merchandiseId={selectedVariant?.merchandiseId ?? undefined}
+            shopifyProductId={product.shopifyProductId}
             sku={selectedVariant?.sku || product.sku}
             itemName={product.title}
             value={selectedVariant ? selectedVariant.priceAmount : product.priceAmount}
@@ -389,6 +390,7 @@ function KitPurchase({
               {
                 productSlug: product.slug,
                 merchandiseId: primary.selectedVariant?.merchandiseId ?? undefined,
+                shopifyProductId: product.shopifyProductId,
                 sku: primary.selectedVariant?.sku || product.sku,
                 itemName: product.title,
                 price: primaryPrice,
@@ -396,6 +398,7 @@ function KitPurchase({
               {
                 productSlug: partnerProduct.slug,
                 merchandiseId: secondary.selectedVariant?.merchandiseId ?? undefined,
+                shopifyProductId: partnerProduct.shopifyProductId,
                 sku: secondary.selectedVariant?.sku || partnerProduct.sku,
                 itemName: partnerProduct.title,
                 price: secondaryPrice,
@@ -410,6 +413,7 @@ function KitPurchase({
           <AddToCartButton
             productSlug={product.slug}
             merchandiseId={primary.selectedVariant?.merchandiseId ?? undefined}
+            shopifyProductId={product.shopifyProductId}
             sku={primary.selectedVariant?.sku || product.sku}
             itemName={product.title}
             value={primaryPrice}
