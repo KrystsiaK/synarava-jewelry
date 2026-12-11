@@ -15,6 +15,8 @@ import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { localizedPageMetadataCopy } from "@/lib/seo/localized-page-metadata";
 import { resolveHomeDocumentTitle } from "@/lib/seo/document-title";
 import { HomePage } from "@/components/home/home-page";
+import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
+import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getServerTranslations();
@@ -59,11 +61,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const { locale } = await getServerTranslations();
-  const [page, collectionData, videos, products] = await Promise.all([
+  const [page, collectionData, videos, products, publishedReviews] = await Promise.all([
     getPageBySlug("home", locale),
     listCollections(locale),
     getSiteVideos(),
     listShopListingProducts(locale),
+    listPublishedStorefrontReviews(locale, 12),
   ]);
 
   const content: PageContent = page?.content ?? {};
@@ -77,6 +80,7 @@ export default async function Page() {
       imageAlt: c.heroImageAlt,
       href: localePath(locale, `/collections/${c.slug}`),
     }));
+  const wornByYouReviews = toWornByYouReviews(publishedReviews);
 
   return (
     <HomePage
@@ -95,6 +99,7 @@ export default async function Page() {
         categoryName: product.categoryName,
       }))}
       heroVideoSrc={[videos.homeBeads, videos.homeModel, videos.braceletFilm, videos.materialsFilm]}
+      wornByYouReviews={wornByYouReviews}
     />
   );
 }

@@ -155,5 +155,11 @@
       "hide": "Ukryj na tym urządzeniu",
       "hideAria": "Ukryj tę opinię oczekującą na tym urządzeniu"
     }
+  },
+  "wornByYou": {
+    "eyebrow": "Społeczność",
+    "title": "Noszone przez was",
+    "regionLabel": "Zdjęcia i opinie klientów",
+    "photoAlt": "Zdjęcie od {name}"
   }
 }

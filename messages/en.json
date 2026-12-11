@@ -833,6 +833,12 @@
     "error": "We could not complete the sign-in. Please try again.",
     "backToSite": "Back to site"
   },
+  "wornByYou": {
+    "eyebrow": "Community",
+    "title": "Worn by you",
+    "regionLabel": "Customer photos and reviews",
+    "photoAlt": "Photo from {name}"
+  },
   "brand": {
     "curatedGoods": "Jewellery & Accessories"
   },

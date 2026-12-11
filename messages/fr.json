@@ -833,6 +833,12 @@
     "error": "Nous n’avons pas pu finaliser la connexion. Veuillez réessayer.",
     "backToSite": "Retour au site"
   },
+  "wornByYou": {
+    "eyebrow": "Communauté",
+    "title": "Porté par vous",
+    "regionLabel": "Photos et avis clients",
+    "photoAlt": "Photo de {name}"
+  },
   "brand": {
     "curatedGoods": "Bijoux et accessoires"
   },
