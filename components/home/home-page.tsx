@@ -39,6 +39,8 @@ import {
   resolveLexiconNoteLabel,
   type HomeLexiconSectionFields,
 } from "@/lib/content/home-lexicon-section";
+import { WornByYou } from "@/components/reviews/worn-by-you";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 
 type HomePageContent = HomeSectionVisibilityFields & HomeLexiconSectionFields & {
   eyebrow?: string;
@@ -91,6 +93,8 @@ export interface HomePageProps {
   collections: CollectionItem[];
   products?: Pick<ShopListingProduct, "id" | "slug" | "title" | "sourceTitle" | "price" | "image" | "series" | "categoryName">[];
   heroVideoSrc?: string | string[];
+  /** Published reviews for Worn by you (≥3 or null). Server-mapped; no PII. */
+  wornByYouReviews?: WornByYouReview[] | null;
 }
 
 type LexiconMaterial = {
@@ -1758,6 +1762,7 @@ export function HomePage({
   products = [],
   heroVideoSrc,
   content,
+  wornByYouReviews = null,
 }: HomePageProps) {
   const resolvedHeroVideoSrc = heroVideoSrc ?? content?.heroVideoSrc ?? content?.heroVideo;
   const visibility = resolveHomeSectionVisibility(content);
@@ -1800,6 +1805,7 @@ export function HomePage({
         viewAllLabel={content?.editSectionViewAllLabel}
         selectedProductIds={content?.editProductIds}
       /> : null}
+      <WornByYou reviews={wornByYouReviews} />
       {visibility.material ? <MaterialLab materials={lexiconMaterials} eyebrow={content?.materialSectionEyebrow} title={content?.materialSectionTitle} noteLabel={content?.materialSectionNoteLabel} /> : null}
       {visibility.manifesto ? <ManifestoQuote quote={content?.quote} label={content?.manifestoSectionLabel} attribution={content?.manifestoSectionAttribution} /> : null}
       {visibility.finalCta ? <FinalCTA

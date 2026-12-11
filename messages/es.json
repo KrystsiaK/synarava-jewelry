@@ -833,6 +833,12 @@
     "error": "No hemos podido completar el acceso. Inténtelo de nuevo.",
     "backToSite": "Volver al sitio"
   },
+  "wornByYou": {
+    "eyebrow": "Comunidad",
+    "title": "Llevado por ti",
+    "regionLabel": "Fotos y reseñas de clientes",
+    "photoAlt": "Foto de {name}"
+  },
   "brand": {
     "curatedGoods": "Joyería y accesorios"
   },

@@ -833,6 +833,12 @@
     "error": "Não foi possível concluir o início de sessão. Tente novamente.",
     "backToSite": "Voltar ao site"
   },
+  "wornByYou": {
+    "eyebrow": "Comunidade",
+    "title": "Usado por si",
+    "regionLabel": "Fotografias e avaliações de clientes",
+    "photoAlt": "Fotografia de {name}"
+  },
   "brand": {
     "curatedGoods": "Joalharia e acessórios"
   },

@@ -833,6 +833,12 @@
     "error": "Non abbiamo potuto completare l’accesso. Riprovi.",
     "backToSite": "Torna al sito"
   },
+  "wornByYou": {
+    "eyebrow": "Comunità",
+    "title": "Indossato da te",
+    "regionLabel": "Foto e recensioni dei clienti",
+    "photoAlt": "Foto di {name}"
+  },
   "brand": {
     "curatedGoods": "Gioielli e accessori"
   },

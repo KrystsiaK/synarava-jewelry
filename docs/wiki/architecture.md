@@ -9,13 +9,15 @@ Public pages use locale prefixes from the storefront locale registry
 `GET /api/catalog/products` by cursor (filters/sort run on the server over at most
 `CATALOG_CANDIDATE_CAP` candidates — see [proposal](../proposals/catalog-server-pagination.md)); `/[locale]/collections` and `/[locale]/collections/[slug]` present
 curated groups; `/[locale]/products/[slug]` contains the product gallery, variant
-selector and purchase controls. Buyer-facing reviews are temporarily hidden behind
-`STOREFRONT_REVIEWS_VISIBLE` in `lib/features/storefront-reviews.ts` (PDP section,
-account Reviews tab, review JSON-LD) — components stay; flip the flag to restore.
-Local `ProductReview` rows keep the visitor’s original title/body; admin prepares
-`ProductReviewTranslation` rows for the other product content locales (same EN/PT/RU
-set as product editors) before publish. The storefront shows the visitor locale with
-fallback to the original; JSON-LD always uses the original.
+selector and purchase controls. Buyer-facing reviews use local `ProductReview` rows
+(PUBLISHED only on the storefront). The former `STOREFRONT_REVIEWS_VISIBLE` kill-switch
+was removed when Shopify reviews were replaced by local moderation — PDP, account
+Reviews, JSON-LD, and the Home/About **Worn by you** strip all follow the same
+PUBLISHED-only contract (the strip renders only when there are at least three
+published reviews). Local `ProductReview` rows keep the visitor’s original title/body;
+admin prepares `ProductReviewTranslation` rows for the other product content locales
+(same EN/PT/RU set as product editors) before publish. The storefront shows the
+visitor locale with fallback to the original; JSON-LD always uses the original.
 Anonymous buyers may attach up to three photos (`ProductReviewPhoto`) via
 `POST /api/reviews` (not Server Actions — keeps the global 12mb SA body limit).
 Images are re-encoded to WebP in S3 under `reviews/<reviewId>/<uuid>.webp` and
@@ -64,8 +66,12 @@ auto-restock). It is not a second Order store — see
 - `Page`
   - editorial pages like `Home`, `About`, and `Manifesto`
   - `content: Json` keeps the first CMS light while still supporting rich composition
-  - the Home page uses explicit fields for Hero, Department pathway, Featured collections,
-    Material lexicon, Manifesto, and Final CTA; visibility is shared across locales while copy is localized
+  - the Home page uses explicit fields for Hero, Department pathway, Featured collections
+    (EditShowcase), then **Worn by you** (published reviews strip; not a CMS visibility
+    toggle — hidden when fewer than three PUBLISHED reviews), Material lexicon, Manifesto,
+    and Final CTA; visibility for CMS sections is shared across locales while copy is localized
+  - the About page order is Hero → AboutCopy → **Worn by you** → MovementStory (same
+    published-reviews threshold as Home)
   - the Collections index (`collections`) uses Title/Excerpt/Hero for SEO and media, plus editable
     page-header copy, an ordered collection allowlist (same AdminOrderedList pattern as Home
     Featured collections; a saved selection renders only those collections in that order, and an
