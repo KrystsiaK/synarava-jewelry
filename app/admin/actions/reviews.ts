@@ -19,7 +19,7 @@ import {
   type ProductReviewsSettings,
 } from "@/lib/reviews/settings";
 import { PRODUCT_REVIEWS_SETTINGS_FIELD_DEFS } from "@/lib/reviews/settings-fields";
-import { REVIEW_SITE_LOCALES } from "@/lib/reviews/translations";
+import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
 
 export type AdminReviewsActionState = {
   error?: string;
@@ -195,7 +195,8 @@ export async function saveProductReviewTranslationAction(
   const title = String(formData.get("title") ?? "");
   const body = String(formData.get("body") ?? "");
   if (!reviewId) return { error: "Review id is required." };
-  if (!REVIEW_SITE_LOCALES.includes(locale)) {
+  const siteLocales = await getReviewSiteLocales();
+  if (!siteLocales.includes(locale)) {
     return { error: "Choose a supported locale." };
   }
 

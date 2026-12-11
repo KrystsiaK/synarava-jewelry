@@ -490,9 +490,9 @@ describe("EditProductForm AI wiring", () => {
     await user.click(screen.getByTestId("ai-content-generate-button"));
 
     const picker = screen.getByRole("dialog", { name: "Languages to generate" });
-    expect(within(picker).getByLabelText("English")).toBeChecked();
-    expect(within(picker).getByLabelText("Português")).toBeChecked();
-    expect(within(picker).getByLabelText("Русский")).toBeChecked();
+    expect(within(picker).getByLabelText(/English/i)).toBeChecked();
+    expect(within(picker).getByLabelText(/Portuguese/i)).toBeChecked();
+    expect(within(picker).getByLabelText(/Russian/i)).toBeChecked();
 
     await user.click(screen.getByTestId("ai-content-confirm-generate"));
 

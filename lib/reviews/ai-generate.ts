@@ -17,7 +17,7 @@ import {
 } from "@/lib/ai/product-content/provider";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { db } from "@/lib/db";
-import { REVIEW_SITE_LOCALES } from "@/lib/reviews/translations";
+import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
 
 export type ReviewAiGenerateResult =
   | { ok: true; title: string; body: string }
@@ -49,6 +49,9 @@ const RESPONSE_SCHEMA = {
 function localeLabel(code: string): string {
   if (code === "pt") return "European Portuguese (PT-PT, 1990 Orthographic Agreement)";
   if (code === "ru") return "Russian (formal-editorial Cyrillic)";
+  if (code === "es") return "Spanish (Spain, formal usted)";
+  if (code === "it") return "Italian (formal Lei)";
+  if (code === "fr") return "French (formal vous)";
   if (code === "en") return "English";
   return code;
 }
@@ -67,7 +70,8 @@ export async function generateReviewTranslation(input: {
   }
 
   const targetLocale = input.targetLocale.trim().toLowerCase();
-  if (!REVIEW_SITE_LOCALES.includes(targetLocale)) {
+  const siteLocales = await getReviewSiteLocales();
+  if (!siteLocales.includes(targetLocale)) {
     return { ok: false, code: "invalid_output", message: "Unsupported locale" };
   }
 

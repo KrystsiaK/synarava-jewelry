@@ -56,6 +56,32 @@ describe("missingReviewTranslationLocales", () => {
       ),
     ).toEqual(["en", "ru"]);
   });
+
+  it("Draft es does not block when required list is Published-only", () => {
+    expect(
+      missingReviewTranslationLocales(
+        original,
+        [
+          { locale: "pt", title: "Adorei", body: "Trabalho belo." },
+          { locale: "ru", title: "Понравилось", body: "Красивая работа." },
+        ],
+        ["en", "pt", "ru"],
+      ),
+    ).toEqual([]);
+  });
+
+  it("Published es without es translation blocks", () => {
+    expect(
+      missingReviewTranslationLocales(
+        original,
+        [
+          { locale: "pt", title: "Adorei", body: "Trabalho belo." },
+          { locale: "ru", title: "Понравилось", body: "Красивая работа." },
+        ],
+        ["en", "pt", "ru", "es"],
+      ),
+    ).toEqual(["es"]);
+  });
 });
 
 describe("formatMissingReviewTranslationsError", () => {

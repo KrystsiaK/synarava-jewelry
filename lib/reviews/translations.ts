@@ -1,6 +1,9 @@
 import { BOOTSTRAP_LOCALES } from "@/lib/i18n/locales";
 
-/** Same content locales products use (EN source + PT/RU translations). */
+/**
+ * Bootstrap fallback only (tests / cold paths). Prefer
+ * `getReviewSiteLocales()` from `lib/reviews/site-locales.ts` (registry).
+ */
 export const REVIEW_SITE_LOCALES: readonly string[] = BOOTSTRAP_LOCALES.map(
   (locale) => locale.code,
 );

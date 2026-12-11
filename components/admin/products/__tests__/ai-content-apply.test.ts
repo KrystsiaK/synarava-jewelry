@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AI_LOCALES,
   STALE_APPLY_MESSAGE,
   applyAiSelectionsToDraft,
   buildDefaultSelections,
@@ -269,10 +268,6 @@ describe("ai-content-apply", () => {
     expect(formatUsageLine(makeDraft().usage)).toContain("gemini-test");
     expect(formatUsageLine(makeDraft().usage)).toContain("10+20 tok");
     expect(formatUsageLine(makeDraft().usage)).toContain("$0.0012");
-  });
-
-  it("exposes en/pt/ru locales", () => {
-    expect([...AI_LOCALES]).toEqual(["en", "pt", "ru"]);
   });
 
   it("apply writes materialLine, details, and Shopify spec overlays into the form draft", () => {

@@ -29,7 +29,10 @@ const localeTabs = [
   { code: "en", label: "English" },
   { code: "pt", label: "Português" },
   { code: "ru", label: "Русский" },
+  { code: "es", label: "Español" }, // Draft — editable but not required for publish
 ];
+
+const requiredTranslationLocales = ["en", "pt", "ru"];
 
 const emptyPage = {
   items: [],
@@ -89,6 +92,7 @@ describe("ReviewsCms", () => {
         initialListState={initialListState}
         products={[]}
         localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
       />,
     );
     expect(screen.getByText(/No reviews match these filters/i)).toBeInTheDocument();
@@ -102,6 +106,7 @@ describe("ReviewsCms", () => {
         initialListState={initialListState}
         products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
         localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
       />,
     );
     // Prefer the row icon action (aria-label), not the disabled bulk button.
@@ -116,9 +121,45 @@ describe("ReviewsCms", () => {
         initialListState={initialListState}
         products={[]}
         localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
       />,
     );
     expect(screen.getByLabelText("Status")).toBeInTheDocument();
     expect(screen.getByLabelText("Search")).toBeInTheDocument();
+  });
+
+  it("does not block publish when Draft es is empty but Published locales are filled", () => {
+    render(
+      <ReviewsCms
+        initialPage={samplePage}
+        initialListState={initialListState}
+        products={[]}
+        localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
+      />,
+    );
+    expect(screen.queryByText(/Fill translations/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Publish$/i }).length).toBeGreaterThan(0);
+  });
+
+  it("blocks publish when a required Published locale is missing", () => {
+    render(
+      <ReviewsCms
+        initialPage={{
+          ...samplePage,
+          items: [
+            {
+              ...samplePage.items[0],
+              translations: [{ locale: "pt", title: "Bela", body: "Adoro" }],
+            },
+          ],
+        }}
+        initialListState={initialListState}
+        products={[]}
+        localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
+      />,
+    );
+    expect(screen.getByText(/Fill translations: RU/i)).toBeInTheDocument();
   });
 });

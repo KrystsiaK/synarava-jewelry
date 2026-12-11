@@ -25,6 +25,8 @@ export type ProductCmsProps = {
   initialConflictSignals: CatalogConflictSignals;
   /** SSR-parsed list filters (same schema as the client hook). */
   initialListState: AdminProductsListState;
+  /** Non-English registry locales for bulk translate-missing. */
+  translationLocales?: readonly { code: string; label: string }[];
 };
 
 export type ProductDraft = {
