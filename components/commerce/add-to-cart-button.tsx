@@ -6,13 +6,16 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ArtifactButton, ArtifactLink, PrimaryCtaButton } from "@/components/ui";
+import { handleBeginCheckoutNavigation } from "@/lib/analytics/begin-checkout-navigation";
 import { trackCommerceEvent, type CommerceEcommerce } from "@/lib/analytics/commerce";
+import { numericIdFromShopifyGid } from "@/lib/analytics/meta-content-id";
 import { useTranslations } from "@/lib/i18n/context";
 import { localePath } from "@/lib/i18n/routing";
 
 type CartLinePayload = {
   productSlug: string;
   merchandiseId?: string;
+  shopifyProductId?: string | null;
   quantity?: number;
   sku?: string;
   itemName?: string;
@@ -22,6 +25,7 @@ type CartLinePayload = {
 type AddToCartButtonProps = {
   productSlug?: string;
   merchandiseId?: string;
+  shopifyProductId?: string | null;
   lines?: CartLinePayload[];
   sku?: string;
   itemName?: string;
@@ -33,9 +37,19 @@ type AddToCartButtonProps = {
   variant?: "primary" | "secondary";
 };
 
+function commerceShopifyIds(productGid?: string | null, merchandiseId?: string) {
+  return {
+    shopify_product_id: productGid ? numericIdFromShopifyGid(productGid) ?? undefined : undefined,
+    shopify_variant_id: merchandiseId
+      ? numericIdFromShopifyGid(merchandiseId) ?? undefined
+      : undefined,
+  };
+}
+
 export function AddToCartButton({
   productSlug,
   merchandiseId,
+  shopifyProductId,
   lines,
   sku,
   itemName,
@@ -94,13 +108,15 @@ export function AddToCartButton({
               item_variant: line.merchandiseId,
               price: line.price ?? value,
               quantity: line.quantity ?? 1,
+              ...commerceShopifyIds(line.shopifyProductId, line.merchandiseId),
             }))
           : [{
-              item_id: sku || merchandiseId || productSlug,
+              item_id: sku || merchandiseId || productSlug || "unknown",
               item_name: itemName,
               item_variant: merchandiseId,
               price: value,
               quantity: 1,
+              ...commerceShopifyIds(shopifyProductId, merchandiseId),
             }];
         const analyticsValue = analyticsItems.reduce(
           (sum, item) => sum + (Number(item.price) || 0) * (item.quantity || 1),
@@ -194,13 +210,14 @@ export function AddToCartButton({
             <PrimaryCtaButton
               href={localePath(locale, "/checkout")}
               className="w-full flex-1"
-              onClick={() => recentEcommerce && trackCommerceEvent("begin_checkout", {
-                ecommerce: recentEcommerce,
-                metadata: {
+              onClick={(event) => recentEcommerce && handleBeginCheckoutNavigation(
+                event,
+                recentEcommerce,
+                {
                   source: "add_to_cart_confirmation",
                   cartCount: recentCount,
                 },
-              })}
+              )}
             >
               {t("product.checkout")}
             </PrimaryCtaButton>

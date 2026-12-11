@@ -25,6 +25,7 @@ import { Suspense } from "react";
 import { ExpandableText } from "@/components/content/expandable-text";
 import { RichText } from "@/components/content/rich-text";
 import { trackCommerceEvent } from "@/lib/analytics/commerce";
+import { numericIdFromShopifyGid } from "@/lib/analytics/meta-content-id";
 import { clarityTag } from "@/lib/telemetry/clarity";
 import { PerformanceVideo } from "@/components/media/performance-video";
 import { DisplayHeading, PrimaryCtaButton, ProductGalleryMedia } from "@/components/ui";
@@ -1012,6 +1013,8 @@ export function ProductDetail({
   useEffect(() => {
     if (trackedProduct.current === product.slug) return;
     trackedProduct.current = product.slug;
+    const defaultVariant = product.variantDetails.find((variant) => variant.merchandiseId)
+      ?? product.variantDetails[0];
     trackCommerceEvent("view_item", {
       ecommerce: {
         value: product.priceAmount,
@@ -1024,6 +1027,12 @@ export function ProductDetail({
           item_list_name: product.collectionSlug,
           price: product.priceAmount,
           quantity: 1,
+          shopify_product_id: product.shopifyProductId
+            ? numericIdFromShopifyGid(product.shopifyProductId) ?? undefined
+            : undefined,
+          shopify_variant_id: defaultVariant?.merchandiseId
+            ? numericIdFromShopifyGid(defaultVariant.merchandiseId) ?? undefined
+            : undefined,
         }],
       },
       metadata: {
@@ -1035,7 +1044,19 @@ export function ProductDetail({
     clarityTag("locale", locale);
     if (product.categorySlug) clarityTag("category", product.categorySlug);
     if (product.collectionSlug) clarityTag("collection", product.collectionSlug);
-  }, [locale, product.categorySlug, product.collectionSlug, product.currency, product.priceAmount, product.sku, product.slug, product.stockOnHand, product.title]);
+  }, [
+    locale,
+    product.categorySlug,
+    product.collectionSlug,
+    product.currency,
+    product.priceAmount,
+    product.shopifyProductId,
+    product.sku,
+    product.slug,
+    product.stockOnHand,
+    product.title,
+    product.variantDetails,
+  ]);
 
   const purchaseProducts = [
     product,

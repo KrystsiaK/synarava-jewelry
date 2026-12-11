@@ -36,6 +36,7 @@ type ShopifyCartLine = {
     quantityAvailable: number | null;
     currentlyNotInStock: boolean;
     product: {
+      id: string;
       handle: string;
       title: string;
       featuredImage: ShopifyImage | null;
@@ -85,6 +86,7 @@ const CART_LINE_FIELDS = `#graphql
         quantityAvailable
         currentlyNotInStock
         product {
+          id
           handle
           title
           featuredImage { url altText }
@@ -261,6 +263,7 @@ export async function getShopifyCartViewModel() {
     return {
       id: line.id,
       merchandiseId: line.merchandise.id,
+      shopifyProductId: line.merchandise.product.id,
       sku: line.merchandise.sku,
       quantity: line.quantity,
       slug: line.merchandise.product.handle,

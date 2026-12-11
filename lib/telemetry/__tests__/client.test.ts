@@ -98,34 +98,122 @@ describe("client telemetry", () => {
     expect((window as TestWindow).dataLayer).toHaveLength(1);
   });
 
-  it("sends Meta standard events only with marketing consent", () => {
-    const fbq = vi.fn();
-    window.fbq = fbq;
-    initializeClientTelemetry();
-    const addToCart = () => window.dispatchEvent(new CustomEvent(COMMERCE_EVENT_NAME, {
-      detail: {
-        event: "add_to_cart",
-        schemaVersion: 1,
-        properties: { ecommerce: { currency: "EUR", value: 120, items: [{ item_id: "RING-1" }] } },
-      },
-    }));
-
-    allowAnalytics();
-    addToCart();
-    expect(fbq).not.toHaveBeenCalled();
-
+  function allowMarketing() {
     document.cookie = `${PRIVACY_CONSENT_COOKIE}=${serializePrivacyConsent(createPrivacyConsent({
       preferences: false,
       analytics: false,
       marketing: true,
     }))}; Path=/`;
-    addToCart();
-    expect(fbq).toHaveBeenCalledExactlyOnceWith("track", "AddToCart", {
+  }
+
+  function dispatchAddToCart(items: Array<Record<string, unknown>>) {
+    window.dispatchEvent(new CustomEvent(COMMERCE_EVENT_NAME, {
+      detail: {
+        event: "add_to_cart",
+        schemaVersion: 1,
+        properties: {
+          ecommerce: {
+            currency: "EUR",
+            value: 120,
+            items,
+          },
+        },
+      },
+    }));
+  }
+
+  it("sends Meta standard events only with marketing consent", () => {
+    const fbq = vi.fn();
+    window.fbq = fbq;
+    initializeClientTelemetry();
+    const catalogItem = {
+      item_id: "RING-1",
+      shopify_product_id: "7012345",
+      shopify_variant_id: "40123456789",
+    };
+
+    allowAnalytics();
+    dispatchAddToCart([catalogItem]);
+    expect(fbq).not.toHaveBeenCalled();
+
+    allowMarketing();
+    dispatchAddToCart([catalogItem]);
+    expect(fbq).toHaveBeenCalledTimes(1);
+    expect(fbq.mock.calls[0][0]).toBe("track");
+    expect(fbq.mock.calls[0][1]).toBe("AddToCart");
+    expect(fbq.mock.calls[0][2]).toEqual({
       content_type: "product",
-      content_ids: ["RING-1"],
+      content_ids: ["shopify_ZZ_7012345_40123456789"],
       currency: "EUR",
       value: 120,
     });
+    expect(fbq.mock.calls[0][3]).toEqual({
+      eventID: expect.stringMatching(/./),
+    });
+    delete window.fbq;
+  });
+
+  it("uses Meta catalog content_ids and a unique eventID per call", () => {
+    const fbq = vi.fn();
+    window.fbq = fbq;
+    allowMarketing();
+    initializeClientTelemetry();
+
+    dispatchAddToCart([{
+      item_id: "RING-1",
+      shopify_product_id: "111",
+      shopify_variant_id: "222",
+    }]);
+    dispatchAddToCart([{
+      item_id: "RING-1",
+      shopify_product_id: "111",
+      shopify_variant_id: "222",
+    }]);
+
+    expect(fbq).toHaveBeenCalledTimes(2);
+    expect(fbq.mock.calls[0][2].content_ids).toEqual(["shopify_ZZ_111_222"]);
+    expect(fbq.mock.calls[0][3].eventID).not.toEqual(fbq.mock.calls[1][3].eventID);
+    delete window.fbq;
+  });
+
+  it("skips Meta when items lack a variant id (no wrong product-only id)", () => {
+    const fbq = vi.fn();
+    window.fbq = fbq;
+    allowMarketing();
+    initializeClientTelemetry();
+
+    dispatchAddToCart([{
+      item_id: "RING-1",
+      shopify_product_id: "7012345",
+    }]);
+
+    expect(fbq).not.toHaveBeenCalled();
+    delete window.fbq;
+  });
+
+  it("never calls fbq without marketing consent even when analytics is granted", () => {
+    const fbq = vi.fn();
+    window.fbq = fbq;
+    allowAnalytics();
+    initializeClientTelemetry();
+    dispatchAddToCart([{
+      item_id: "RING-1",
+      shopify_product_id: "1",
+      shopify_variant_id: "2",
+    }]);
+    expect(fbq).not.toHaveBeenCalled();
+    delete window.fbq;
+  });
+
+  it("holds InitiateCheckout navigation only when fbq and marketing consent exist", async () => {
+    const { metaInitiateCheckoutHoldMs, META_INITIATE_CHECKOUT_HOLD_MS } = await import("../client");
+    expect(metaInitiateCheckoutHoldMs()).toBe(0);
+
+    allowMarketing();
+    expect(metaInitiateCheckoutHoldMs()).toBe(0);
+
+    window.fbq = vi.fn();
+    expect(metaInitiateCheckoutHoldMs()).toBe(META_INITIATE_CHECKOUT_HOLD_MS);
     delete window.fbq;
   });
 
