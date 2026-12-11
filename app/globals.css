@@ -989,6 +989,12 @@ html[data-theme="dark"] .home-experience {
     linear-gradient(135deg, #e8e1d7 0%, #f5f1ea 58%, #ded5c8 100%);
 }
 
+/* Worn by you — keyboard focus on the scroll strip (not a/button; shared CSS chrome). */
+[data-worn-strip]:focus-visible {
+  outline: 2px solid #a6192e;
+  outline-offset: 4px;
+}
+
 .edit-showcase-section {
   color-scheme: light;
   background: #f3f0ea;

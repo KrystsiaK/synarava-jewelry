@@ -118,7 +118,7 @@ export function WornByYou({
           role="group"
           tabIndex={0}
           aria-label={regionLabel}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 outline-none focus-visible:ring-2 focus-visible:ring-[#a6192e] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] md:gap-5" // pragma: allowlist secret
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 md:gap-5" // pragma: allowlist secret
         >
           {reviews.map((review, index) => (
             <WornByYouTile
