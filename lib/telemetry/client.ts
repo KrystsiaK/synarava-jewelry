@@ -4,6 +4,7 @@ import {
   type CommerceEcommerce,
   type CommerceItem,
 } from "@/lib/analytics/commerce";
+import { metaContentId } from "@/lib/analytics/meta-content-id";
 import { hasAnalyticsConsent, hasMarketingConsent } from "@/lib/privacy/consent";
 import { clarityEvent, clarityUpgrade } from "@/lib/telemetry/clarity";
 
@@ -12,7 +13,11 @@ type DataLayerEntry = Record<string, unknown>;
 type TelemetryWindow = Window & {
   dataLayer?: DataLayerEntry[];
   __synaravaTelemetryInitialized?: boolean;
+  fbq?: (...args: unknown[]) => void;
 };
+
+/** Max hold before Shopify checkout navigation so InitiateCheckout can flush. */
+export const META_INITIATE_CHECKOUT_HOLD_MS = 300;
 
 export type ClientTelemetryKind =
   | "client_error"
@@ -67,16 +72,47 @@ function pushDataLayer(entry: DataLayerEntry) {
   target.dataLayer.push(entry);
 }
 
+function newMetaEventId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // fall through
+  }
+  return `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function metaContentIds(ecommerce: CommerceEcommerce): string[] {
+  return ecommerce.items
+    .map((item) => metaContentId(item))
+    .filter((id): id is string => Boolean(id));
+}
+
+/**
+ * Hold checkout navigation only when the Meta pixel can actually receive
+ * InitiateCheckout (fbq present + marketing consent). Otherwise navigate immediately.
+ */
+export function metaInitiateCheckoutHoldMs(): number {
+  if (typeof window === "undefined") return 0;
+  if (!window.fbq || !hasMarketingConsent()) return 0;
+  return META_INITIATE_CHECKOUT_HOLD_MS;
+}
+
 function trackMeta(name: string, ecommerce: CommerceEcommerce) {
   const send = () => {
     const fbq = window.fbq;
     if (!fbq || !hasMarketingConsent()) return false;
+    const content_ids = metaContentIds(ecommerce);
+    // Variant-level catalog IDs only — skip rather than send SKU/slug mismatches.
+    if (content_ids.length === 0) return true;
+    // eventID: https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events
     fbq("track", name, {
       content_type: "product",
-      content_ids: ecommerce.items.map((item) => item.item_id),
+      content_ids,
       currency: ecommerce.currency,
       value: ecommerce.value,
-    });
+    }, { eventID: newMetaEventId() });
     return true;
   };
   // ponytail: one retry because view_item can fire before the pixel script runs;
@@ -116,6 +152,11 @@ function shortString(value: unknown) {
   return typeof value === "string" && value.length <= 300 ? value : undefined;
 }
 
+function numericShopifyId(value: unknown): string | undefined {
+  const raw = shortString(value);
+  return raw && /^\d+$/.test(raw) ? raw : undefined;
+}
+
 function sanitizeCommerceItem(value: unknown): CommerceItem | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
@@ -131,7 +172,27 @@ function sanitizeCommerceItem(value: unknown): CommerceItem | null {
       : shortString(source[key]);
     if (next !== undefined) item[key] = next;
   }
+  const productId = numericShopifyId(source.shopify_product_id);
+  const variantId = numericShopifyId(source.shopify_variant_id);
+  if (productId) item.shopify_product_id = productId;
+  if (variantId) item.shopify_variant_id = variantId;
   return item as CommerceItem;
+}
+
+function toGa4Ecommerce(ecommerce: CommerceEcommerce): CommerceEcommerce {
+  return {
+    ...ecommerce,
+    items: ecommerce.items.map((item) => {
+      const {
+        shopify_product_id: _productId,
+        shopify_variant_id: _variantId,
+        ...ga4
+      } = item;
+      void _productId;
+      void _variantId;
+      return ga4;
+    }),
+  };
 }
 
 function sanitizeEcommerce(value: unknown): CommerceEcommerce | null {
@@ -175,7 +236,7 @@ function forwardCommerceEvent(event: Event) {
     pushDataLayer({ ecommerce: null });
     pushDataLayer({
       event: event.detail.event,
-      ecommerce,
+      ecommerce: toGa4Ecommerce(ecommerce),
       synarava: {
         schemaVersion: event.detail.schemaVersion,
         ...sanitizeCommerceProperties(

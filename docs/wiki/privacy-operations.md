@@ -27,8 +27,12 @@ Optional destinations:
 
 - `NEXT_PUBLIC_GTM_ID` — loaded only after analytics consent.
 - `NEXT_PUBLIC_META_PIXEL_ID` — loaded only after marketing consent. The storefront
-  sends PageView, ViewContent, AddToCart and InitiateCheckout; Purchase must come from
-  Shopify (Facebook & Instagram app, same pixel ID).
+  sends PageView, ViewContent, AddToCart and InitiateCheckout with catalog
+  `content_ids` in Shopify Facebook & Instagram format
+  `shopify_{country}_{productId}_{variantId}` (country segment is a single named
+  constant in `lib/analytics/meta-content-id.ts`; confirm against Commerce Manager)
+  and a unique `eventID` on every `fbq('track', ...)`. Purchase must come from
+  Shopify (Facebook & Instagram app, same pixel ID) — never from the storefront.
 
 On Railway, optional destinations are disabled automatically in every
 environment whose `RAILWAY_ENVIRONMENT_NAME` is not `production`, even when
