@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { ContentVisibility, PageStatus, PageTemplate, Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -21,6 +20,7 @@ import type { LegalSectionEntry } from "@/lib/content/legal-sections";
 import { isValidOptionalEmail, OPTIONAL_EMAIL_ERROR } from "@/lib/admin/optional-email";
 import { hasLocaleField, readLocaleField } from "@/lib/i18n/admin-locale-fields";
 import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
+import { upsertPageLocaleTranslation } from "@/lib/admin/locale-translation-upsert";
 import {
   asRecord,
   createDraftToken,
@@ -653,50 +653,19 @@ export async function savePageAction(formData: FormData): Promise<PageActionStat
         });
       })();
 
-  const translationUpserts = translationsData.map(({ code, fields, localizedHandle, content }) => {
-    const contentHash = createHash("sha256")
-      .update(JSON.stringify({
-        title: fields.title,
-        localizedHandle,
-        excerpt: fields.excerpt,
-        seoTitle: fields.seoTitle,
-        seoDescription: fields.seoDescription,
-        ...content,
-      }))
-      .digest("hex");
-    return {
-      code,
-      localizedHandle,
-      syncStatus: (page.shopifyPageId ? "PENDING" : "NOT_APPLICABLE") as "PENDING" | "NOT_APPLICABLE",
-      upsert: db.pageTranslation.upsert({
-        where: { pageId_locale: { pageId: page.id, locale: code } },
-        update: {
-          title: fields.title || title,
-          localizedHandle,
-          excerpt: fields.excerpt || null,
-          seoTitle: fields.seoTitle || null,
-          seoDescription: fields.seoDescription || null,
-          content,
-          contentHash,
-          syncStatus: page.shopifyPageId ? "PENDING" as const : "NOT_APPLICABLE" as const,
-        },
-        create: {
-          pageId: page.id,
-          locale: code,
-          title: fields.title || title,
-          localizedHandle,
-          excerpt: fields.excerpt || null,
-          seoTitle: fields.seoTitle || null,
-          seoDescription: fields.seoDescription || null,
-          content,
-          contentHash,
-          syncStatus: page.shopifyPageId ? "PENDING" as const : "NOT_APPLICABLE" as const,
-        },
-      }),
-    };
-  });
   // Default locale (EN) lives only on Page base columns — never PageTranslation.
-  await Promise.all(translationUpserts.map(({ upsert }) => upsert));
+  const translationUpserts = await Promise.all(translationsData.map(async ({ code, fields, localizedHandle, content }) => {
+    const row = await upsertPageLocaleTranslation({
+      pageId: page.id,
+      locale: code,
+      fields,
+      localizedHandle,
+      content,
+      fallbackTitle: title,
+      hasShopifyLink: Boolean(page.shopifyPageId),
+    });
+    return { code, localizedHandle: row.localizedHandle };
+  }));
   await Promise.all(translationUpserts.map(({ code, localizedHandle }) => recordLocalizedHandleRedirect({
     entityType: "PAGE",
     entityId: page.id,

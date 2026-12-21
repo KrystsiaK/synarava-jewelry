@@ -114,6 +114,7 @@ export const ModerationTable: StoryObj = {
         initialListState={initialListState}
         products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
         localeTabs={localeTabs}
+        requiredTranslationLocales={localeTabs.map((tab) => tab.code)}
       />
     </ThemeFrame>
   ),

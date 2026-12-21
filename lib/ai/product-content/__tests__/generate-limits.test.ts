@@ -22,6 +22,14 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/i18n/storefront-locale-cache", () => ({
+  getStorefrontLocales: vi.fn(async () => [
+    { code: "en", deletedAt: null },
+    { code: "pt", deletedAt: null },
+    { code: "ru", deletedAt: null },
+  ]),
+}));
+
 vi.mock("@/lib/ai/product-content/provider", async () => {
   const actual = await vi.importActual<typeof import("@/lib/ai/product-content/provider")>(
     "@/lib/ai/product-content/provider",

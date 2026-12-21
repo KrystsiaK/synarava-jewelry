@@ -4,9 +4,10 @@ import {
   parseAdminProductsListState,
   toAdminProductListFilters,
 } from "@/lib/admin/products-list-state";
+import { requireAdminSession } from "@/lib/auth/admin-session";
+import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
 import { getCatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals-server";
 import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
-import { requireAdminSession } from "@/lib/auth/admin-session";
 
 type Props = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -18,7 +19,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   const listState = parseAdminProductsListState(rawParams);
   const filters = toAdminProductListFilters(listState);
 
-  const [initialPage, meta, conflictSignals] = await Promise.all([
+  const [initialPage, meta, conflictSignals, translationLocales] = await Promise.all([
     listAdminProductsPage({
       filters,
       adminUsername: session.username,
@@ -28,6 +29,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
       console.error("[admin-products] catalog conflict status unavailable", error);
       return { state: "failed", totalCount: null, checkedAt: null, products: {}, recentlyUpdatedProducts: {} };
     }),
+    getAdminTranslationLocales(),
   ]);
 
   return (
@@ -39,6 +41,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
         collections={meta.collections}
         initialConflictSignals={conflictSignals}
         initialListState={listState}
+        translationLocales={translationLocales}
       />
     </div>
   );

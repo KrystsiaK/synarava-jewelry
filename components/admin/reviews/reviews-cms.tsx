@@ -28,7 +28,6 @@ import {
 import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
 import { listStateToSearchString } from "@/lib/list-state";
 import {
-  ADMIN_REVIEW_LOCALE_OPTIONS,
   ADMIN_REVIEW_RATING_OPTIONS,
   ADMIN_REVIEW_SORT_OPTIONS,
   ADMIN_REVIEW_STATUS_OPTIONS,
@@ -48,12 +47,15 @@ export function ReviewsCms({
   initialListState,
   products,
   localeTabs,
+  requiredTranslationLocales,
 }: {
   initialPage: AdminReviewListPage;
   initialListState: AdminReviewsListState;
   products: ProductOption[];
-  /** Same EN + translation tabs as product editors. */
+  /** Same EN + translation tabs as product editors (includes Draft). */
   localeTabs: AdminLocaleTab[];
+  /** Published storefront locales only — publish gate (same list as server). */
+  requiredTranslationLocales: readonly string[];
 }) {
   const router = useRouter();
   const { pushToast } = useAdminToast();
@@ -264,7 +266,11 @@ export function ReviewsCms({
                 })
               }
             >
-              {ADMIN_REVIEW_LOCALE_OPTIONS.map((value) => (
+              {(
+                ["ALL", ...localeTabs.map((tab) => tab.code)].filter(
+                  (value, index, all) => all.indexOf(value) === index,
+                ) as string[]
+              ).map((value) => (
                 <option key={value} value={value}>
                   {value === "ALL" ? "All locales" : value.toUpperCase()}
                 </option>
@@ -335,6 +341,7 @@ export function ReviewsCms({
                   key={item.id}
                   item={item}
                   localeTabs={localeTabs}
+                  requiredTranslationLocales={requiredTranslationLocales}
                   selected={selected.has(item.id)}
                   onToggle={() => toggleId(item.id)}
                   pending={isPending}
@@ -413,6 +420,7 @@ export function ReviewsCms({
 function ReviewRow({
   item,
   localeTabs,
+  requiredTranslationLocales,
   selected,
   onToggle,
   pending,
@@ -424,6 +432,7 @@ function ReviewRow({
 }: {
   item: AdminReviewListItem;
   localeTabs: AdminLocaleTab[];
+  requiredTranslationLocales: readonly string[];
   selected: boolean;
   onToggle: () => void;
   pending: boolean;
@@ -443,6 +452,7 @@ function ReviewRow({
   const missing = missingReviewTranslationLocales(
     { locale: item.locale, title: item.title, body: item.body },
     translations,
+    requiredTranslationLocales,
   );
   const publishBlocked = missing.length > 0;
 
@@ -554,6 +564,7 @@ function ReviewRow({
         <ReviewTranslationCard
           item={{ ...item, translations }}
           localeTabs={localeTabs}
+          requiredTranslationLocales={requiredTranslationLocales}
           onItemChange={onItemChange}
         />
       </div>

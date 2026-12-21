@@ -28,6 +28,7 @@ import {
 } from "@/app/admin/actions/sync";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import { AdminRecordMetaModal } from "@/components/admin/shared/admin-record-meta";
+import { BulkTranslateMissingControl } from "@/components/admin/shared/bulk-translate-missing-control";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
 import type { CatalogConflictViewScope } from "@/components/admin/products/catalog-conflict-view";
@@ -136,6 +137,7 @@ export function ProductsCms({
   collections,
   initialConflictSignals,
   initialListState,
+  translationLocales = [],
 }: ProductCmsProps) {
   const [products, setProducts] = useState<AdminProductListItem[]>(initialPage.nodes);
   const [hasNextPage, setHasNextPage] = useState(initialPage.hasNextPage);
@@ -474,6 +476,7 @@ export function ProductsCms({
                 Clear
               </button>
             </div>
+            <BulkTranslateMissingControl entityType="PRODUCT" locales={translationLocales} />
           </AdminListWorkspace.Filters>
         </AdminListWorkspace.Header>
 

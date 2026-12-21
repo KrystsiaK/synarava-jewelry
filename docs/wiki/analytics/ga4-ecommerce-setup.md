@@ -7,6 +7,19 @@ source:
   storefront into the GTM `dataLayer` after analytics consent.
 - `purchase` is emitted only by Shopify's `checkout_completed` customer event.
 
+## Meta Pixel (marketing consent)
+
+The same storefront commerce events also map to Meta standard events after
+marketing consent (`ViewContent` / `AddToCart` / `InitiateCheckout`). Catalog
+`content_ids` use the Shopify Facebook & Instagram channel format
+`shopify_{country}_{productId}_{variantId}` via `metaContentId()` only
+(`lib/analytics/meta-content-id.ts`). GA4 `item_id` stays SKU/slug and is
+unchanged. Every `fbq('track', ...)` includes a unique `{eventID}` (see
+[Meta Pixel reference](https://developers.facebook.com/documentation/meta-pixel/reference)
+and [deduplication](https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events)).
+`InitiateCheckout` holds navigation by at most 300ms only when `fbq` exists and
+marketing consent is granted. Do not send `Purchase` from the storefront.
+
 ## GTM configuration
 
 In container `GTM-PT33DSG5`, keep the existing `GA4 — Synarava Shop` Google tag.

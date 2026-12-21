@@ -7,6 +7,7 @@ import { normalizeReviewEmail, publicAuthorName } from "@/lib/reviews/author";
 import { getProductReviewsSettings } from "@/lib/reviews/settings";
 import { toProductReviewsData } from "@/lib/reviews/map-public";
 import type { ProductReviewsData } from "@/lib/reviews/public";
+import { getRequiredReviewTranslationLocales } from "@/lib/reviews/required-translation-locales";
 import {
   formatMissingReviewTranslationsError,
   missingReviewTranslationLocales,
@@ -200,11 +201,13 @@ export async function setProductReviewStatus(input: {
         translations: { select: { locale: true, title: true, body: true } },
       },
     });
+    const requiredLocales = await getRequiredReviewTranslationLocales();
     const missing = new Set<string>();
     for (const row of rows) {
       for (const code of missingReviewTranslationLocales(
         { locale: row.locale, title: row.title, body: row.body },
         row.translations,
+        requiredLocales,
       )) {
         missing.add(code);
       }

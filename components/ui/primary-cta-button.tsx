@@ -9,7 +9,7 @@ interface PrimaryCtaButtonProps {
   href?: string;
   children: React.ReactNode;
   className?: string;
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
 }

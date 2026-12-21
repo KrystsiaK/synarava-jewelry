@@ -152,8 +152,10 @@ function pushScrubWarning(
 }
 
 function parseTranslationLocale(locale: string): AiLocale | null {
-  if (locale === "en" || locale === "pt" || locale === "ru") return locale;
-  return null;
+  const code = locale.trim().toLowerCase();
+  // Any non-empty registry-shaped code; generate() still rejects unknown codes.
+  if (!/^[a-z]{2}(-[a-z0-9]+)?$/i.test(code)) return null;
+  return code;
 }
 
 export type ScrubPromptInjectionResult = {

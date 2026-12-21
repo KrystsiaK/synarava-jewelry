@@ -24,6 +24,10 @@ import {
   type ProductForFacts,
 } from "@/lib/ai/product-content/facts";
 import {
+  adminLocalesFromRegistry,
+  normalizeRequestedAiLocales,
+} from "@/lib/ai/product-content/locales";
+import {
   ContentProviderNotConfiguredError,
   getContentProvider,
   type ContentProvider,
@@ -34,17 +38,20 @@ import {
   buildSystemInstruction,
   buildUserPrompt,
 } from "@/lib/ai/product-content/prompt";
-import { PRODUCT_CONTENT_RESPONSE_SCHEMA } from "@/lib/ai/product-content/schema";
+import { buildProductContentResponseSchema } from "@/lib/ai/product-content/schema";
 import { validateAndNormalizeDraftLocales } from "@/lib/ai/product-content/validate";
 import { db } from "@/lib/db";
+import { getStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
 import { shopifyProductSpecValuesFromWindows } from "@/lib/products/shopify-product-specs";
-
-const VALID_LOCALES = new Set<AiLocale>(["en", "pt", "ru"]);
 
 export type AdminActor = {
   username: string;
   sessionId: string;
 };
+
+async function resolveRegisteredLocaleCodes(): Promise<string[]> {
+  return adminLocalesFromRegistry(await getStorefrontLocales());
+}
 
 type ProviderUsage = {
   model: string;
@@ -53,13 +60,11 @@ type ProviderUsage = {
   latencyMs: number;
 };
 
-function normalizeLocales(locales: AiLocale[]): AiLocale[] {
-  const unique: AiLocale[] = [];
-  for (const locale of locales) {
-    if (!VALID_LOCALES.has(locale)) continue;
-    if (!unique.includes(locale)) unique.push(locale);
-  }
-  return unique;
+function normalizeLocales(
+  locales: readonly AiLocale[],
+  registeredCodes: readonly string[],
+): AiLocale[] {
+  return normalizeRequestedAiLocales(locales, registeredCodes);
 }
 
 function sumUsage(a: ProviderUsage, b: ProviderUsage | null): ProviderUsage {
@@ -212,12 +217,13 @@ export async function generateProductContent(input: {
     };
   }
 
-  const locales = normalizeLocales(input.locales);
+  const registeredCodes = await resolveRegisteredLocaleCodes();
+  const locales = normalizeLocales(input.locales, registeredCodes);
   if (locales.length === 0) {
     return {
       ok: false,
       code: "invalid_output",
-      message: "At least one locale (en|pt|ru) is required",
+      message: "At least one registered locale is required (unknown locales are rejected)",
     };
   }
 
@@ -279,13 +285,14 @@ export async function generateProductContent(input: {
   const provider = input.provider ?? getContentProvider();
   const system = buildSystemInstruction(locales);
   const user = buildUserPrompt(facts, locales);
+  const responseSchema = buildProductContentResponseSchema(locales);
 
   let firstResult: Awaited<ReturnType<ContentProvider>>;
   try {
     firstResult = await provider({
       system,
       user,
-      jsonSchema: PRODUCT_CONTENT_RESPONSE_SCHEMA as unknown as object,
+      jsonSchema: responseSchema as unknown as object,
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
   } catch (error) {
@@ -337,7 +344,7 @@ export async function generateProductContent(input: {
       const editorResult = await provider({
         system: buildEditorSystemInstruction(locales),
         user: buildEditorUserPrompt(facts, firstValidated.locales, locales),
-        jsonSchema: PRODUCT_CONTENT_RESPONSE_SCHEMA as unknown as object,
+        jsonSchema: responseSchema as unknown as object,
         timeoutMs: GEMINI_TIMEOUT_MS,
       });
       secondUsage = editorResult.usage;

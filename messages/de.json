@@ -155,5 +155,11 @@
       "hide": "Auf diesem Gerät ausblenden",
       "hideAria": "Diese ausstehende Bewertung auf diesem Gerät ausblenden"
     }
+  },
+  "wornByYou": {
+    "eyebrow": "Community",
+    "title": "Von euch getragen",
+    "regionLabel": "Kundenfotos und Bewertungen",
+    "photoAlt": "Foto von {name}"
   }
 }

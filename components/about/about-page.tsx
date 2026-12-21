@@ -7,9 +7,11 @@ import { RichText } from "@/components/content/rich-text";
 import { PerformanceVideo } from "@/components/media/performance-video";
 import { VideoPlaybackButton } from "@/components/media/video-playback-button";
 import { DisplayHeading, PrimaryCtaButton } from "@/components/ui";
+import { WornByYou } from "@/components/reviews/worn-by-you";
 import { useVideoPlayback } from "@/lib/hooks/use-video-playback";
 import { plainTextFromRichText } from "@/lib/content/rich-text";
 import { resolveHeroBackdrop } from "@/lib/media/hero-media";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -26,6 +28,8 @@ type AboutPageProps = {
   heroImage?: string;
   heroImageAlt?: string;
   materialVideoSrc?: string;
+  /** Published reviews for Worn by you (≥3 or null). Server-mapped; no PII. */
+  wornByYouReviews?: WornByYouReview[] | null;
 };
 
 function AboutHero({
@@ -215,6 +219,7 @@ export function AboutPage(props: AboutPageProps) {
         ctaHref={props.ctaHref}
         ctaLabel={props.ctaLabel}
       />
+      <WornByYou reviews={props.wornByYouReviews} />
       <MovementStory title={props.quote} videoSrc={props.materialVideoSrc} />
     </main>
   );

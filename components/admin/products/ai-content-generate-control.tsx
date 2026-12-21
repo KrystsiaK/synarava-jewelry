@@ -5,7 +5,6 @@ import { Sparkles } from "lucide-react";
 
 import { generateProductContentAction } from "@/app/admin/actions/ai-content";
 import {
-  AI_LOCALES,
   fingerprintAiSourceFields,
   formatFailedApplyMessage,
   type AiFieldSelectionKey,
@@ -24,11 +23,14 @@ import type {
   ProductContentDraft,
 } from "@/lib/ai/product-content/contract";
 
-const LOCALE_LABELS: Record<AiLocale, string> = {
-  en: "English",
-  pt: "Português",
-  ru: "Русский",
-};
+function localeLabel(code: AiLocale): string {
+  try {
+    const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+    return name ? `${name} (${code.toUpperCase()})` : code.toUpperCase();
+  } catch {
+    return code.toUpperCase();
+  }
+}
 
 export type AiApplySelectionsReport = {
   applied: readonly AiFieldSelectionKey[];
@@ -76,7 +78,7 @@ export function AiContentGenerateControl({
   const [, startTransition] = useTransition();
   const pickerTitleId = useId();
 
-  const localesForPicker = AI_LOCALES.filter((locale) => availableLocales.includes(locale));
+  const localesForPicker = availableLocales.filter((locale, index, all) => all.indexOf(locale) === index);
   const [picked, setPicked] = useState<Set<AiLocale>>(
     () => new Set(localesForPicker),
   );
@@ -96,7 +98,7 @@ export function AiContentGenerateControl({
   }
 
   function runGenerate() {
-    const locales = AI_LOCALES.filter((locale) => picked.has(locale));
+    const locales = localesForPicker.filter((locale) => picked.has(locale));
     if (locales.length === 0) {
       pushToast({ message: "Pick at least one language.", tone: "info" });
       return;
@@ -202,7 +204,7 @@ export function AiContentGenerateControl({
             <AdminCheckboxControl
               key={locale}
               id={`ai-locale-${locale}`}
-              label={LOCALE_LABELS[locale]}
+              label={localeLabel(locale)}
               checked={picked.has(locale)}
               onChange={(event) => toggleLocale(locale, event.target.checked)}
             />

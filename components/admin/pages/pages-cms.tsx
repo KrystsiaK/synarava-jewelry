@@ -17,6 +17,7 @@ import {
 } from "@/app/admin/actions/pages";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import { AdminRecordDates, AdminRecordMetaModal } from "@/components/admin/shared/admin-record-meta";
+import { BulkTranslateMissingControl } from "@/components/admin/shared/bulk-translate-missing-control";
 import { PageDeleteButton } from "@/components/admin/pages/page-delete-button";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { isProtectedPage, pageActionCopy, pageStatusLabel } from "@/components/admin/pages/page-helpers";
@@ -32,7 +33,13 @@ import {
 
 const PAGE_GRID = "xl:grid-cols-[minmax(0,1.6fr)_5.5rem_9rem]";
 
-export function PagesCms({ pages: initialPages }: { pages: SavedPagePayload[] }) {
+export function PagesCms({
+  pages: initialPages,
+  translationLocales = [],
+}: {
+  pages: SavedPagePayload[];
+  translationLocales?: readonly { code: string; label: string }[];
+}) {
   const [pages, setPages] = useState(initialPages);
   const [rowAction, setRowAction] = useState<PageRowAction | null>(null);
   const [editingPage, setEditingPage] = useState<SavedPagePayload | null>(null);
@@ -82,7 +89,11 @@ export function PagesCms({ pages: initialPages }: { pages: SavedPagePayload[] })
               </Link>
             </>
           }
-        />
+        >
+          <div className="adm-inset-x pb-3">
+            <BulkTranslateMissingControl entityType="PAGE" locales={translationLocales} />
+          </div>
+        </AdminListWorkspace.Header>
         <AdminListWorkspace.Body>
         <AdminAlert message={rowState.error} />
         <AdminEntityList.Root>

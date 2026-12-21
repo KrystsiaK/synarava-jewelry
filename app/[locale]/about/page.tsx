@@ -8,6 +8,8 @@ import { buildAlternates } from "@/lib/seo/alternates";
 import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { localizedPageMetadataCopy } from "@/lib/seo/localized-page-metadata";
 import { AboutPage } from "@/components/about/about-page";
+import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
+import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -41,8 +43,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const locale = await getRequestLocale();
-  const [page, videos] = await Promise.all([getPageBySlug("about", locale), getSiteVideos()]);
+  const [page, videos, publishedReviews] = await Promise.all([
+    getPageBySlug("about", locale),
+    getSiteVideos(),
+    listPublishedStorefrontReviews(locale, 12),
+  ]);
   const content = page?.content ?? {};
+  const wornByYouReviews = toWornByYouReviews(publishedReviews);
 
   return (
     <AboutPage
@@ -58,6 +65,7 @@ export default async function Page() {
       heroImage={content.heroImage}
       heroImageAlt={content.heroImageAlt}
       materialVideoSrc={videos.materialsFilm}
+      wornByYouReviews={wornByYouReviews}
     />
   );
 }

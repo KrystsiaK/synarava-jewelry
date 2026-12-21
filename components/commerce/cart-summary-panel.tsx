@@ -1,7 +1,8 @@
 "use client";
 
 import { PrimaryCtaButton } from "@/components/ui";
-import { trackCommerceEvent, type CommerceEcommerce } from "@/lib/analytics/commerce";
+import { handleBeginCheckoutNavigation } from "@/lib/analytics/begin-checkout-navigation";
+import type { CommerceEcommerce } from "@/lib/analytics/commerce";
 import { useTranslations } from "@/lib/i18n/context";
 
 type CartSummaryPanelProps = {
@@ -42,12 +43,9 @@ export function CartSummaryPanel({
         <PrimaryCtaButton
           href={ctaHref}
           className="mt-7 w-full"
-          onClick={() => ecommerce && trackCommerceEvent("begin_checkout", {
-            ecommerce,
-            metadata: {
-              source: "cart_summary",
-              itemCount,
-            },
+          onClick={(event) => ecommerce && handleBeginCheckoutNavigation(event, ecommerce, {
+            source: "cart_summary",
+            itemCount,
           })}
         >
           {ctaLabel}

@@ -576,6 +576,12 @@
   "theme": {
     "appearance": "Внешний вид"
   },
+  "wornByYou": {
+    "eyebrow": "Сообщество",
+    "title": "На вас",
+    "regionLabel": "Фотографии и отзывы покупателей",
+    "photoAlt": "Фото от {name}"
+  },
   "brand": {
     "curatedGoods": "Украшения и аксессуары"
   },

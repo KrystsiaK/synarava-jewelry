@@ -318,6 +318,7 @@ jobs:
           pnpm build
           pnpm exec playwright test e2e/smoke.spec.ts e2e/shop-catalog-filter-cache.spec.ts e2e/product-pairings.spec.ts e2e/product-hero-first-screen.spec.ts --project=chromium --project=mobile-webkit-smoke
           pnpm exec playwright test e2e/expandable-text.spec.ts --project=chromium
+          pnpm exec playwright test e2e/published-locale-routes.spec.ts --project=chromium
           pnpm exec playwright test e2e/mobile-pdp-conversion.spec.ts --project=mobile-pdp-conversion
 
       - name: Upload PDP PR screenshots

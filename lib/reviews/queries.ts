@@ -47,6 +47,23 @@ export async function getPublishedProductReviewsBySlug(
   return toProductReviewsData(product.reviews, visitorLocale);
 }
 
+/**
+ * Cross-product published reviews for storefront strips (Home / About).
+ * Same select + `toProductReviewsData` / `resolveReviewPublicCopy` path as PDP.
+ */
+export async function listPublishedStorefrontReviews(
+  visitorLocale?: string | null,
+  take = 24,
+): Promise<ProductReviewsData> {
+  const rows = await db.productReview.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(take, 1), 48),
+    select: publishedReviewSelect,
+  });
+  return toProductReviewsData(rows, visitorLocale);
+}
+
 /** Localized UI payload + original-copy JSON-LD payload from one DB read. */
 export async function getPublishedProductReviewsBundle(
   slug: string,

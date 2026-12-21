@@ -18,20 +18,23 @@ import type { ProductDraft } from "@/components/admin/products/product-types";
 
 export { AI_FIELDS };
 
-export const AI_LOCALES: readonly AiLocale[] = ["en", "pt", "ru"] as const;
-
-export type AiFieldSelectionKey = `${AiLocale}:${AiField}`;
+export type AiFieldSelectionKey = `${string}:${AiField}`;
 
 export function selectionKey(locale: AiLocale, field: AiField): AiFieldSelectionKey {
   return `${locale}:${field}`;
 }
 
-export function parseSelectionKey(key: string): { locale: AiLocale; field: AiField } | null {
+export function parseSelectionKey(
+  key: string,
+  allowedLocales?: readonly AiLocale[],
+): { locale: AiLocale; field: AiField } | null {
   const colon = key.indexOf(":");
   if (colon < 0) return null;
   const locale = key.slice(0, colon) as AiLocale;
   const field = key.slice(colon + 1) as AiField;
-  if (!AI_LOCALES.includes(locale) || !AI_FIELDS.includes(field)) return null;
+  if (!AI_FIELDS.includes(field)) return null;
+  if (allowedLocales && !allowedLocales.includes(locale)) return null;
+  if (!/^[a-z]{2}(-[a-z0-9]+)?$/i.test(locale)) return null;
   return { locale, field };
 }
 
@@ -104,13 +107,15 @@ export function defaultFieldChecked(args: {
 export function buildDefaultSelections(
   draft: ProductContentDraft,
   getCurrent: (locale: AiLocale, field: AiField) => string,
+  locales?: readonly AiLocale[],
 ): Set<AiFieldSelectionKey> {
   const selected = new Set<AiFieldSelectionKey>();
   const warningSet = new Set(
     draft.warnings.map((warning) => selectionKey(warning.locale, warning.field)),
   );
 
-  for (const locale of AI_LOCALES) {
+  const localeCodes = locales ?? (Object.keys(draft.locales) as AiLocale[]);
+  for (const locale of localeCodes) {
     const localeDraft = draft.locales[locale];
     if (!localeDraft) continue;
     for (const field of AI_FIELDS) {
@@ -138,7 +143,7 @@ export function buildDefaultSelections(
 export function syncAiFieldsFromForm(
   form: HTMLFormElement | null,
   base: ProductDraft,
-  locales: readonly AiLocale[] = AI_LOCALES,
+  locales: readonly AiLocale[],
 ): ProductDraft {
   if (!form) return base;
   let next: ProductDraft = {

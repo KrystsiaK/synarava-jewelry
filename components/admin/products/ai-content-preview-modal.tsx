@@ -4,7 +4,6 @@ import { useId, useMemo, useState } from "react";
 
 import {
   AI_FIELDS,
-  AI_LOCALES,
   STALE_APPLY_MESSAGE,
   buildDefaultSelections,
   fieldLabel,
@@ -120,7 +119,7 @@ function PreviewBody({
       ) : null}
 
       <div className="grid gap-4">
-        {AI_LOCALES.map((locale) => {
+        {(Object.keys(draft.locales) as AiLocale[]).map((locale) => {
           const localeDraft = draft.locales[locale];
           if (!localeDraft) return null;
           const rows = AI_FIELDS.filter((field) => {

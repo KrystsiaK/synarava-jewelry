@@ -16,6 +16,10 @@ export type CommerceItem = {
   item_variant?: string;
   price?: number;
   quantity?: number;
+  /** Numeric Shopify product id (from Product GID). Meta catalog only — not GA4 item_id. */
+  shopify_product_id?: string;
+  /** Numeric Shopify variant id (from ProductVariant GID). Meta catalog only — not GA4 item_id. */
+  shopify_variant_id?: string;
 };
 
 export type CommerceEcommerce = {

@@ -22,7 +22,13 @@ export const productReviewSubmitSchema = z.object({
       "Write at least 3 characters, or leave this blank.",
     )
     .default(""),
-  locale: z.enum(["en", "pt", "ru"]).default("en"),
+  // Registry codes are validated at the mutation boundary against StorefrontLocale.
+  locale: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z]{2}(-[a-z0-9]+)?$/i, "Choose a valid language.")
+    .default("en"),
   authorName: z
     .string()
     .trim()

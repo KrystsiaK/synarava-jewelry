@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { createHash } from "node:crypto";
-
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { productCommerceSignature } from "@/lib/admin/product-commerce-signature";
 import {
@@ -59,10 +57,10 @@ import {
 } from "@/lib/shopify/product-metafields-shared";
 import { isShopifyConfigured } from "@/lib/shopify/config";
 import { deleteShopifyProduct } from "@/lib/shopify/product-sync";
-import { resolveProductTranslationSyncStatus } from "@/lib/shopify/translations";
 import { parseShopifyTaxonomySelection } from "@/lib/shopify/taxonomy-selection";
 import { parseTags } from "@/lib/text/parse-tags";
 import { validateProductPublication } from "@/lib/products/localization";
+import { upsertProductLocaleTranslation } from "@/lib/admin/locale-translation-upsert";
 import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
 import {
   syncScopedCollectionMembership,
@@ -833,80 +831,29 @@ export async function saveProductAction(formData: FormData): Promise<ProductActi
     || before.description !== rich.description
     || before.seoTitle !== (seoTitle || null)
     || before.seoDescription !== (rich.seoDescription || null);
-  const translationUpserts = translationFields.map(({ code: locale, fields }) => {
-    const translationDetails = readProductTranslationDetails(formData, locale);
-    const richTranslation = normalizeRichTextFields(
-      {
-        shortDescription: fields.shortDescription,
-        description: fields.description,
-        seoDescription: fields.seoDescription,
-      },
-      ["shortDescription", "description", "seoDescription"],
-    );
-    const copy = {
-      localizedHandle: null as string | null,
-      title: fields.title,
-      shortDescription: richTranslation.shortDescription || null,
-      description: richTranslation.description || null,
-      materialLine: fields.materialLine || null,
-      seoTitle: fields.seoTitle || null,
-      seoDescription: richTranslation.seoDescription || null,
-      details: translationDetails as Prisma.InputJsonValue,
-    };
-    const contentHash = createHash("sha256").update(JSON.stringify(copy)).digest("hex");
-    const reviewed = fields.reviewedFlag === "on"
-      && Boolean(fields.title && fields.shortDescription && fields.description);
-    const previousTranslation = before?.translations.find((translation) => translation.locale === locale);
-    // reviewStatus (DRAFT/REVIEWED) is separate from sync protection — drafts with
-    // Shopify-shared copy must stay PENDING so empty remote pulls cannot wipe them.
-    const syncStatus = resolveProductTranslationSyncStatus({
-      hasShopifyLink: Boolean(before?.shopifyProductId),
-      previousSyncStatus: previousTranslation?.syncStatus,
-      previousShared: previousTranslation
+  // Default locale (EN) lives only on Product base columns — never ProductTranslation.
+  const translationUpserts = await Promise.all(translationFields.map(async ({ code: locale, fields }) => {
+    const previousTranslation = before?.translations.find((translation) => translation.locale === locale) ?? null;
+    const row = await upsertProductLocaleTranslation({
+      productId: product.id,
+      locale,
+      fields,
+      details: readProductTranslationDetails(formData, locale),
+      previous: previousTranslation
         ? {
-          handle: "",
-          title: previousTranslation.title,
-          descriptionHtml: previousTranslation.description ?? "",
-          seoTitle: previousTranslation.seoTitle ?? "",
-          seoDescription: previousTranslation.seoDescription ?? "",
-        }
+            title: previousTranslation.title,
+            description: previousTranslation.description,
+            seoTitle: previousTranslation.seoTitle,
+            seoDescription: previousTranslation.seoDescription,
+            syncStatus: previousTranslation.syncStatus,
+            localizedHandle: previousTranslation.localizedHandle,
+          }
         : null,
-      nextShared: {
-        handle: "",
-        title: copy.title,
-        descriptionHtml: copy.description ?? "",
-        seoTitle: copy.seoTitle ?? "",
-        seoDescription: copy.seoDescription ?? "",
-      },
+      hasShopifyLink: Boolean(before?.shopifyProductId),
       sourceTranslationChanged,
     });
-    return { locale, copy, reviewed, syncStatus, contentHash, previousHandle: previousTranslation?.localizedHandle };
-  });
-  // Default locale (EN) lives only on Product base columns — never ProductTranslation.
-  if (translationUpserts.length > 0) {
-    await db.$transaction([
-      ...translationUpserts.map(({ locale, copy, reviewed, syncStatus, contentHash }) => db.productTranslation.upsert({
-        where: { productId_locale: { productId: product.id, locale } },
-        update: {
-          ...copy,
-          reviewStatus: reviewed ? "REVIEWED" : "DRAFT",
-          reviewedAt: reviewed ? new Date() : null,
-          contentHash,
-          syncStatus,
-          syncError: null,
-        },
-        create: {
-          productId: product.id,
-          locale,
-          ...copy,
-          reviewStatus: reviewed ? "REVIEWED" : "DRAFT",
-          reviewedAt: reviewed ? new Date() : null,
-          contentHash,
-          syncStatus,
-        },
-      })),
-    ]);
-  }
+    return { locale, ...row };
+  }));
   await Promise.all(translationUpserts.map(({ locale, copy, previousHandle }) => recordLocalizedHandleRedirect({
     entityType: "PRODUCT",
     entityId: product.id,

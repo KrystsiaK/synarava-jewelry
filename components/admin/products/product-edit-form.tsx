@@ -100,7 +100,9 @@ function productLocaleTabs(translationLocales: AdminTranslationLocale[]): AdminL
 function asAiLocales(translationLocales: AdminTranslationLocale[]): AiLocale[] {
   const locales: AiLocale[] = ["en"];
   for (const { code } of translationLocales) {
-    if (code === "pt" || code === "ru") locales.push(code);
+    const normalized = code.trim().toLowerCase();
+    if (!normalized || locales.includes(normalized)) continue;
+    locales.push(normalized);
   }
   return locales;
 }
