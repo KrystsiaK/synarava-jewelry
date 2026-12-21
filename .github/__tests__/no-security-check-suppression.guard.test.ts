@@ -23,16 +23,7 @@ type AuditIgnoreException = {
  * Owner-written audit-ignore allowlist only. Bots must not add or extend.
  * Менять только с письменного решения владельца.
  */
-const ALLOWED_AUDIT_IGNORE_EXCEPTIONS: readonly AuditIgnoreException[] = [
-  {
-    id: "GHSA-fc5q-39xc-vjpf",
-    approvedBy: "owner",
-    approvedAt: "2026-11-26",
-    expiresAt: "2026-12-16",
-    reason:
-      "picomatch≤4.0.7 no patch; prod path only via @sentry/nextjs→rollup; owner rejected remove-Sentry/wait",
-  },
-];
+const ALLOWED_AUDIT_IGNORE_EXCEPTIONS: readonly AuditIgnoreException[] = [];
 
 /** Workflow weaken flags: no exceptions. Менять только с письменного решения владельца. */
 const ALLOWED_WORKFLOW_WEAKEN_EXCEPTIONS: readonly string[] = [];
