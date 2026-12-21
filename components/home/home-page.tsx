@@ -1779,10 +1779,10 @@ export function HomePage({
       className="home-experience relative min-h-screen overflow-x-clip text-linen selection:bg-couture-red selection:text-white"
     >
       {/* Fixed Technical Serials in margins */}
-      <div data-home-fixed-rail="left" className="fixed top-1/4 left-10 z-40 font-sans text-[10px] tracking-[0.2em] text-stone-beige/60 select-none pointer-events-none hidden xl:block" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
+      <div data-home-fixed-rail="left" className="fixed top-1/4 left-10 z-40 font-sans text-[10px] tracking-[0.2em] text-stone-beige/60 select-none pointer-events-none hidden min-[1440px]:block" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
         REF_ID // 001-SYN ⧫ 53.90° N, 27.56° E
       </div>
-      <div data-home-fixed-rail="right" className="fixed bottom-20 right-10 z-40 font-sans text-[10px] tracking-[0.2em] text-couture-red select-none pointer-events-none hidden xl:block rotate-180" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
+      <div data-home-fixed-rail="right" className="fixed bottom-20 right-10 z-40 font-sans text-[10px] tracking-[0.2em] text-couture-red select-none pointer-events-none hidden min-[1440px]:block rotate-180" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
         ✧ DOC.VER 9.4.1 // SECURE_ARCHIVE
       </div>
 
