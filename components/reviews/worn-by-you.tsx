@@ -1,133 +1,89 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 
-import { DisplayHeading } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  WORN_BY_YOU_MIN_REVIEWS,
-  reviewPhotoPublicSrc,
-  type WornByYouReview,
-} from "@/lib/reviews/worn-by-you";
+import { localePath } from "@/lib/i18n/routing";
+import { WORN_BY_YOU_MIN_REVIEWS, type WornByYouReview } from "@/lib/reviews/worn-by-you";
 
-const TILE_EASE = [0.22, 1, 0.36, 1] as const;
-const TILE_DURATION = 0.14;
-
-function WornByYouTile({
-  review,
-  index,
-  reduceMotion,
-}: {
-  review: WornByYouReview;
-  index: number;
-  reduceMotion: boolean;
-}) {
-  const { t } = useTranslations();
-  const hasPhoto = Boolean(review.photo);
-  const photoAlt = t("wornByYou.photoAlt", { name: review.authorFirstName });
-  const delay = reduceMotion ? 0 : Math.min(index * 0.03, 0.06);
-
-  return (
-    <motion.article
-      data-worn-tile={hasPhoto ? "photo" : "text"}
-      className="worn-by-you-tile group relative flex h-[22rem] w-[min(78vw,18.5rem)] shrink-0 snap-start flex-col overflow-hidden border border-[#171513]/14 bg-[#F7F7F5] md:h-[26rem] md:w-[20.5rem]"
-      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-8%" }}
-      transition={{ duration: TILE_DURATION, delay, ease: TILE_EASE }}
-    >
-      {hasPhoto && review.photo ? (
-        <div className="relative min-h-0 flex-1 overflow-hidden bg-[#e3ddd5]">
-          <Image
-            src={reviewPhotoPublicSrc(review.photo.id)}
-            alt={photoAlt}
-            width={review.photo.width}
-            height={review.photo.height}
-            sizes="(max-width: 768px) 78vw, 328px"
-            className="h-full w-full object-cover transition-transform duration-[180ms] ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-          />
-        </div>
-      ) : (
-        <div className="relative min-h-0 flex-1 bg-[#F7F7F5]" aria-hidden="true">
-          <div className="absolute inset-0 opacity-[0.04]" style={{
-            backgroundImage:
-              "linear-gradient(#171513 1px, transparent 1px), linear-gradient(90deg, #171513 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }} />
-        </div>
-      )}
-
-      <div className="relative z-10 flex shrink-0 flex-col gap-2 bg-[#a6192e] px-4 py-4 text-[#F7F7F5] md:px-5 md:py-5">
-        {review.title ? (
-          <h3 className="font-serif text-[clamp(1.15rem,2.4vw,1.45rem)] leading-[1.05] tracking-[-0.02em]">
-            {review.title}
-          </h3>
-        ) : null}
-        {review.body ? (
-          <p className="line-clamp-3 font-sans text-[0.78rem] font-medium leading-relaxed text-[#F7F7F5]/88">
-            {review.body}
-          </p>
-        ) : null}
-        {review.authorFirstName ? (
-          <p className="mt-1 font-sans text-[0.58rem] font-bold uppercase tracking-[0.18em] text-[#F7F7F5]/72">
-            {review.authorFirstName}
-          </p>
-        ) : null}
-      </div>
-    </motion.article>
-  );
-}
-
+/** "Index of letters": published reviews as a numbered text list, no tiles. */
 export function WornByYou({
   reviews,
 }: {
   reviews: WornByYouReview[] | null | undefined;
 }) {
-  const { t } = useTranslations();
-  const reduceMotion = useReducedMotion() ?? false;
+  const { t, locale } = useTranslations();
 
   if (!reviews || reviews.length < WORN_BY_YOU_MIN_REVIEWS) {
     return null;
   }
 
-  const regionLabel = t("wornByYou.regionLabel");
-  const title = t("wornByYou.title");
-  const eyebrow = t("wornByYou.eyebrow");
-
   return (
     <section
       data-component="WornByYou"
-      aria-label={regionLabel}
-      className="worn-by-you relative z-20 bg-[#F7F7F5] px-5 py-16 text-[#171513] md:px-[4vw] md:py-24"
+      aria-labelledby="worn-by-you-title"
+      className="relative z-20 bg-[#F7F7F5] px-[6vw] py-20 text-[#171513] md:py-28"
     >
-      <div className="mx-auto max-w-[90rem]"> {/* pragma: allowlist secret */}
-        <header className="mb-10 border-b border-[#171513]/15 pb-8 md:mb-12 md:pb-10">
-          <p className="mb-3 font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#a6192e]">
-            {eyebrow}
-          </p>
-          <DisplayHeading
-            as="h2"
-            text={title}
-            className="max-w-[12ch] text-balance text-[clamp(2.6rem,6vw,4.5rem)] font-medium uppercase leading-[0.88] tracking-[-0.035em] text-[#171513]"
-          />
-        </header>
-
-        <div
-          data-worn-strip
-          role="group"
-          tabIndex={0}
-          aria-label={regionLabel}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 md:gap-5" // pragma: allowlist secret
+      <div className="mx-auto max-w-[1180px]">
+        <p className="font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#a6192e]">
+          {t("wornByYou.eyebrow")}
+        </p>
+        <h2
+          id="worn-by-you-title"
+          className="mt-5 max-w-[780px] text-balance font-serif text-[clamp(2.6rem,5.4vw,4.9rem)] leading-[0.95] tracking-[-0.02em]"
         >
+          {t("wornByYou.title")} <em className="text-[#a6192e]">{t("wornByYou.titleAccent")}</em>
+        </h2>
+
+        <ol className="mt-12 border-t border-[#171513] md:mt-16">
           {reviews.map((review, index) => (
-            <WornByYouTile
-              key={review.id}
-              review={review}
-              index={index}
-              reduceMotion={reduceMotion}
-            />
+            <li key={review.id} className="border-b border-[#d8d8d4]">
+              <Link
+                href={localePath(locale, `/products/${review.product.slug}`)}
+                className="group relative grid grid-cols-[40px_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-2 py-7 outline-offset-4 md:grid-cols-[72px_minmax(0,1fr)_220px_120px] md:gap-x-7"
+              >
+                <span className="font-sans text-[15px] tabular-nums text-[#625f5a]">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0">
+                  <q className="line-clamp-3 font-serif text-[clamp(1.375rem,2.4vw,2rem)] leading-[1.2] transition-colors duration-150 group-hover:text-[#a6192e]">
+                    {review.quote}
+                  </q>
+                  {review.authorFirstName ? (
+                    <span className="mt-2.5 block font-sans text-[13px] tracking-[0.04em] text-[#625f5a]">
+                      {review.authorFirstName}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="col-start-2 font-sans text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.14em] md:col-start-auto">
+                  {review.product.title}
+                </span>
+                <span
+                  role="img"
+                  aria-label={t("wornByYou.rating", { rating: review.rating })}
+                  className="col-start-2 text-sm tracking-[0.1em] text-[#a6192e] md:col-start-auto md:text-right"
+                >
+                  {"★".repeat(review.rating)}
+                </span>
+                {review.product.image ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-[380px] top-1/2 z-10 hidden aspect-[4/5] w-[160px] -translate-y-1/2 scale-95 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block"
+                  >
+                    <Image src={review.product.image} alt="" fill sizes="160px" className="object-cover" />
+                  </span>
+                ) : null}
+              </Link>
+            </li>
           ))}
+        </ol>
+
+        <div className="mt-8 flex flex-wrap justify-between gap-4 font-sans text-sm text-[#625f5a]">
+          <span>{t("wornByYou.moderation")}</span>
+          <Link href={localePath(locale, "/shop")} className="text-[#171513] underline underline-offset-[6px]">
+            {t("wornByYou.shop")}
+          </Link>
         </div>
       </div>
     </section>

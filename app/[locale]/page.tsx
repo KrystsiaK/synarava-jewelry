@@ -80,7 +80,7 @@ export default async function Page() {
       imageAlt: c.heroImageAlt,
       href: localePath(locale, `/collections/${c.slug}`),
     }));
-  const wornByYouReviews = toWornByYouReviews(publishedReviews);
+  const wornByYouReviews = toWornByYouReviews(publishedReviews, products);
 
   return (
     <HomePage
