@@ -54,14 +54,17 @@ export async function getPublishedProductReviewsBySlug(
 export async function listPublishedStorefrontReviews(
   visitorLocale?: string | null,
   take = 24,
-): Promise<ProductReviewsData> {
+): Promise<ProductReviewsData & { productIds: Record<string, string> }> {
   const rows = await db.productReview.findMany({
     where: { status: "PUBLISHED" },
     orderBy: { createdAt: "desc" },
     take: Math.min(Math.max(take, 1), 48),
-    select: publishedReviewSelect,
+    select: { ...publishedReviewSelect, productId: true },
   });
-  return toProductReviewsData(rows, visitorLocale);
+  return {
+    ...toProductReviewsData(rows, visitorLocale),
+    productIds: Object.fromEntries(rows.map((row) => [row.id, row.productId])),
+  };
 }
 
 /** Localized UI payload + original-copy JSON-LD payload from one DB read. */

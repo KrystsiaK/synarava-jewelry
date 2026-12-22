@@ -2,143 +2,81 @@ import { describe, expect, it } from "vitest";
 
 import { toProductReviewsData } from "@/lib/reviews/map-public";
 import {
-  WORN_BY_YOU_MIN_REVIEWS,
+  WORN_BY_YOU_MAX_ROWS,
   toWornByYouReviews,
 } from "@/lib/reviews/worn-by-you";
-import type { ProductReviewsData } from "@/lib/reviews/public";
+
+const products = [{ id: "p1", slug: "gala", title: "Gala", image: "/gala.jpg" }];
 
 function publishedRow(
   id: string,
   overrides: Partial<{
-    title: string;
     body: string;
     authorName: string;
     status: "PUBLISHED" | "PENDING" | "HIDDEN";
-    photos: Array<{ id: string; width: number; height: number }>;
     translations: Array<{ locale: string; title: string; body: string }>;
   }> = {},
 ) {
   return {
     id,
     rating: 5,
-    title: overrides.title ?? `Title ${id}`,
+    title: `Title ${id}`,
     body: overrides.body ?? `Body ${id}`,
     authorName: overrides.authorName ?? "Ana S.",
     status: overrides.status ?? ("PUBLISHED" as const),
     verifiedPurchase: true,
     createdAt: new Date("2026-11-15T12:00:00Z"),
     locale: "en",
-    photos: overrides.photos,
     translations: overrides.translations,
   };
 }
 
+function build(rows: ReturnType<typeof publishedRow>[], locale?: string, productId = "p1") {
+  return {
+    ...toProductReviewsData(rows, locale),
+    productIds: Object.fromEntries(rows.map((row) => [row.id, productId])),
+  };
+}
+
+const three = () => [publishedRow("1"), publishedRow("2"), publishedRow("3")];
+
 describe("toWornByYouReviews", () => {
-  it(`returns null when fewer than ${WORN_BY_YOU_MIN_REVIEWS} published reviews`, () => {
-    const data = toProductReviewsData([
-      publishedRow("1"),
-      publishedRow("2"),
-    ]);
-    expect(data.reviews).toHaveLength(2);
-    expect(toWornByYouReviews(data)).toBeNull();
+  it("returns null below three reviews", () => {
+    expect(toWornByYouReviews(build(three().slice(0, 2)), products)).toBeNull();
   });
 
-  it("returns strip items when at least three published reviews exist", () => {
-    const data = toProductReviewsData([
-      publishedRow("1", {
-        photos: [{ id: "photo-1", width: 800, height: 1000 }],
-      }),
-      publishedRow("2", { authorName: "Mia" }),
-      publishedRow("3", { authorName: "Leo K." }),
-    ]);
-    const items = toWornByYouReviews(data);
-    expect(items).toHaveLength(3);
-    expect(items?.[0]).toMatchObject({
+  it("joins the product and keeps first names only", () => {
+    const items = toWornByYouReviews(build(three()), products);
+    expect(items?.[0]).toEqual({
       id: "1",
+      quote: "Body 1",
       authorFirstName: "Ana",
-      photo: { id: "photo-1", width: 800, height: 1000 },
+      rating: 5,
+      product: { slug: "gala", title: "Gala", image: "/gala.jpg" },
     });
-    expect(items?.[1]).toMatchObject({
-      id: "2",
-      authorFirstName: "Mia",
-      photo: null,
-    });
-    expect(items?.[2]?.authorFirstName).toBe("Leo");
+    expect(JSON.stringify(items)).not.toMatch(/authorEmail|@|S\./);
   });
 
-  it("never includes unpublished reviews (PENDING/HIDDEN/etc.)", () => {
-    const data = toProductReviewsData([
-      publishedRow("pub-1"),
-      publishedRow("pub-2"),
-      publishedRow("pub-3"),
-      publishedRow("pending", { status: "PENDING", title: "Secret pending" }),
-      publishedRow("hidden", { status: "HIDDEN", title: "Secret hidden" }),
-    ]);
-    const items = toWornByYouReviews(data);
-    expect(items).toHaveLength(3);
-    expect(items?.map((item) => item.id)).toEqual(["pub-1", "pub-2", "pub-3"]);
+  it("drops reviews of products that are not listed", () => {
+    expect(toWornByYouReviews(build(three(), undefined, "hidden"), products)).toBeNull();
+  });
+
+  it("never includes unpublished reviews and caps the rows", () => {
+    const rows = [
+      ...Array.from({ length: 8 }, (_, index) => publishedRow(`pub-${index}`)),
+      publishedRow("pending", { status: "PENDING", body: "Secret pending" }),
+      publishedRow("hidden", { status: "HIDDEN", body: "Secret hidden" }),
+    ];
+    const items = toWornByYouReviews(build(rows), products);
+    expect(items).toHaveLength(WORN_BY_YOU_MAX_ROWS);
     expect(JSON.stringify(items)).not.toMatch(/Secret/);
   });
 
-  it("omits emails and last names from strip payload", () => {
-    const data: ProductReviewsData = {
-      average: 5,
-      count: 3,
-      reviews: [
-        {
-          id: "1",
-          rating: 5,
-          title: "Loved it",
-          body: "Beautiful.",
-          authorDisplayName: "Ana S.",
-          verificationStatus: "verified_buyer",
-          merchantReply: "",
-          merchantRepliedAt: null,
-          photos: [],
-        },
-        {
-          id: "2",
-          rating: 5,
-          title: "Daily wear",
-          body: "Soft.",
-          authorDisplayName: "Mia",
-          verificationStatus: "unverified",
-          merchantReply: "",
-          merchantRepliedAt: null,
-        },
-        {
-          id: "3",
-          rating: 4,
-          title: "Gift",
-          body: "Perfect.",
-          authorDisplayName: "Leo K.",
-          verificationStatus: "verified_buyer",
-          merchantReply: "",
-          merchantRepliedAt: null,
-          photos: [{ id: "p3", width: 400, height: 500 }],
-        },
-      ],
-    };
-    const items = toWornByYouReviews(data);
-    expect(items?.map((item) => item.authorFirstName)).toEqual(["Ana", "Mia", "Leo"]);
-    expect(JSON.stringify(items)).not.toMatch(/authorEmail|@|S\.|K\./);
-  });
-
-  it("passes localized title/body from resolveReviewPublicCopy path", () => {
-    const data = toProductReviewsData(
-      [
-        publishedRow("1", {
-          title: "Loved it",
-          body: "Beautiful work.",
-          translations: [{ locale: "pt", title: "Adorei", body: "Trabalho belo." }],
-        }),
-        publishedRow("2"),
-        publishedRow("3"),
-      ],
-      "pt",
-    );
-    const items = toWornByYouReviews(data);
-    expect(items?.[0]?.title).toBe("Adorei");
-    expect(items?.[0]?.body).toBe("Trabalho belo.");
+  it("uses the localized body", () => {
+    const rows = three();
+    rows[0] = publishedRow("1", {
+      translations: [{ locale: "pt", title: "Adorei", body: "Trabalho belo." }],
+    });
+    expect(toWornByYouReviews(build(rows, "pt"), products)?.[0]?.quote).toBe("Trabalho belo.");
   });
 });

@@ -157,9 +157,11 @@
     }
   },
   "wornByYou": {
-    "eyebrow": "Społeczność",
-    "title": "Noszone przez was",
-    "regionLabel": "Zdjęcia i opinie klientów",
-    "photoAlt": "Zdjęcie od {name}"
+    "eyebrow": "Indeks listów",
+    "title": "Co dotarło",
+    "titleAccent": "i jakie to było uczucie",
+    "moderation": "Publikowane po weryfikacji przez nasz zespół.",
+    "shop": "Zobacz biżuterię",
+    "rating": "{rating} na 5 gwiazdek"
   }
 }
