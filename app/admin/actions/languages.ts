@@ -104,6 +104,23 @@ export async function restoreLanguageAction(code: string) {
   return result;
 }
 
+/** Publish a draft (or restore a retired locale) through restoreStorefrontLanguage. */
+export async function publishLanguageAction(code: string) {
+  await requireAdminSession();
+  const result = await restoreStorefrontLanguage(code);
+  if (result.success) {
+    await writeAuditLog({
+      action: "LANGUAGE_PUBLISH",
+      entityType: "STOREFRONT_LOCALE",
+      entityId: code,
+      after: { status: "PUBLISHED" },
+    });
+    await revalidateLanguagesAdmin();
+    return result;
+  }
+  return result;
+}
+
 export async function exportLanguageAction(code: string) {
   await requireAdminSession();
   const bundle = await exportStorefrontLanguage(code);

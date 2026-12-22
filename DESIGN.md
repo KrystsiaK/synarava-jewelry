@@ -54,7 +54,7 @@ The shop should read as an editorial progression before it becomes a utility sur
 
 ## 8. Admin sync conflict windows (glass exception)
 
-Shopify ↔ Synarava conflict and preview dialogs may use the **glass** presentation under `.adm-glass` (`components/synarava-cms/views/glass/`, tokens in `views/glass/adm-glass.css`, pulled into `app/globals.css` via `@import`). That surface intentionally uses bright multi-stop gradients, frosted glass, and soft glow — do **not** “correct” it back to the calm champagne console. All other admin chrome stays on the restrained console rules above.
+Shopify ↔ Synarava conflict and preview dialogs may use the **glass** presentation under `.adm-glass` (`components/synarava-cms/views/glass/`, tokens in `views/glass/adm-glass.css`, pulled into `app/globals.css` via `@import`). That surface intentionally uses bright multi-stop gradients, frosted glass, and soft glow — do **not** “correct” it back to the calm champagne console. The same glass tokens and chrome also apply to **Admin → Localization** (`/admin/translations`): page heading, languages table, Add language, Import, and the import preview modal. All other admin chrome stays on the restrained console rules above.
 
 ## 9. Anti-Patterns (Banned)
 

@@ -64,6 +64,7 @@ import {
   enableStorefrontLanguageInShopify,
   exportStorefrontLanguage,
   hideStorefrontLanguage,
+  restoreStorefrontLanguage,
 } from "@/lib/i18n/language-lifecycle";
 
 const RETIRED_PAST_RETENTION = {
@@ -225,5 +226,77 @@ describe("language lifecycle", () => {
     expect(mocks.siteSettingDeleteMany).toHaveBeenCalledWith({
       where: { key: "language-export-receipt:pt" },
     });
+  });
+
+  it("publishes a draft language in Shopify when write_locales is granted", async () => {
+    mocks.hasWriteLocalesScope.mockResolvedValue(true);
+    mocks.findUnique.mockResolvedValue({
+      id: "2",
+      code: "ru",
+      shopifyLocale: "ru",
+      isDefault: false,
+      status: "DRAFT",
+      isPublished: false,
+      retiredAt: null,
+      deletedAt: null,
+    });
+    mocks.shopLocaleEnable.mockResolvedValue(undefined);
+    mocks.shopLocaleUpdate.mockResolvedValue(undefined);
+
+    const result = await restoreStorefrontLanguage("ru");
+
+    expect(result.success).toMatch(/published ru/i);
+    expect(mocks.shopLocaleEnable).toHaveBeenCalledWith("ru");
+    expect(mocks.shopLocaleUpdate).toHaveBeenCalledWith("ru", true);
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "PUBLISHED", isPublished: true }),
+      }),
+    );
+  });
+
+  it("publishes a draft language locally when write_locales is missing", async () => {
+    mocks.hasWriteLocalesScope.mockResolvedValue(false);
+    mocks.findUnique.mockResolvedValue({
+      id: "2",
+      code: "ru",
+      shopifyLocale: "ru",
+      isDefault: false,
+      status: "DRAFT",
+      isPublished: false,
+      retiredAt: null,
+      deletedAt: null,
+    });
+
+    const result = await restoreStorefrontLanguage("ru");
+
+    expect(result.success).toMatch(/ru/i);
+    expect(result.requiresWriteLocales).toBe(true);
+    expect(mocks.shopLocaleEnable).not.toHaveBeenCalled();
+    expect(mocks.shopLocaleUpdate).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "PUBLISHED", isPublished: true }),
+      }),
+    );
+  });
+
+  it("refuses to publish a deleted language", async () => {
+    mocks.findUnique.mockResolvedValue({
+      id: "3",
+      code: "de",
+      shopifyLocale: "de",
+      isDefault: false,
+      status: "RETIRED",
+      isPublished: false,
+      retiredAt: new Date("2026-09-01T00:00:00.000Z"),
+      deletedAt: new Date("2026-10-15T00:00:00.000Z"),
+    });
+
+    const result = await restoreStorefrontLanguage("de");
+
+    expect(result.error).toMatch(/deleted/i);
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.shopLocaleEnable).not.toHaveBeenCalled();
   });
 });

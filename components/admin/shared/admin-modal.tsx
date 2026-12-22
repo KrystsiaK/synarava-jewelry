@@ -10,6 +10,7 @@ export type AdminModalProps = {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  portalClassName?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
 };
@@ -23,6 +24,7 @@ export function AdminModal({
   onClose,
   children,
   className,
+  portalClassName,
   ariaLabel,
   ariaLabelledBy,
 }: AdminModalProps) {
@@ -32,7 +34,7 @@ export function AdminModal({
       onClose={onClose}
       chrome="admin"
       className={cn(className)}
-      portalClassName="admin-modal-root"
+      portalClassName={cn("admin-modal-root", portalClassName)}
       zIndexClassName="z-[200]"
       backdropZIndexClassName="z-[190]"
       ariaLabel={ariaLabel}

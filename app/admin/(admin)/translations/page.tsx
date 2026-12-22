@@ -15,11 +15,11 @@ export default async function AdminTranslationsPage() {
   ]);
 
   return (
-    <div className="space-y-7">
+    <div className="adm-glass adm-glass--page grid gap-7">
       <header>
-        <h1 className="adm-page-title">Translations</h1>
-        <p className="adm-page-subtitle">
-          Manage languages: add, hide, restore, export, or import a language bundle. Import always
+        <h1 className="adm-glass__title">Translations</h1>
+        <p className="adm-glass__caption mt-2 max-w-3xl">
+          Manage languages: add, publish, hide, restore, export, or import a language bundle. Import always
           shows a preview before anything is written. Resolve Shopify field differences on the
           Catalog, Collections, Pages, or Shared section that owns the field.
         </p>

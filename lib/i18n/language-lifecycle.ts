@@ -160,7 +160,10 @@ export async function restoreStorefrontLanguage(code: string): Promise<LanguageA
   const locale = await db.storefrontLocale.findUnique({ where: { code } });
   if (!locale) return { error: `Locale "${code}" not found.` };
   if (locale.deletedAt) return { error: "Deleted locale data must be imported before restore." };
-  if (localeLifecycleState(locale) !== "retired") return { error: "Only retired locales can be restored." };
+  const state = localeLifecycleState(locale);
+  if (state !== "retired" && state !== "draft") {
+    return { error: "Only draft or retired locales can be published." };
+  }
 
   const canWrite = await hasWriteLocalesScope().catch(() => false);
   if (canWrite) {
@@ -182,10 +185,15 @@ export async function restoreStorefrontLanguage(code: string): Promise<LanguageA
     },
   });
   invalidateStorefrontLocaleCache();
+  const fromDraft = state === "draft";
   return {
     success: canWrite
-      ? `Restored and published ${code}.`
-      : `Restored ${code} locally. Grant write_locales to publish it in Shopify.`,
+      ? fromDraft
+        ? `Published ${code}.`
+        : `Restored and published ${code}.`
+      : fromDraft
+        ? `Published ${code} locally. Grant write_locales to publish it in Shopify.`
+        : `Restored ${code} locally. Grant write_locales to publish it in Shopify.`,
     requiresWriteLocales: !canWrite,
   };
 }
