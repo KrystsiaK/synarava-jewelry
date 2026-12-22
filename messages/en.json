@@ -834,10 +834,12 @@
     "backToSite": "Back to site"
   },
   "wornByYou": {
-    "eyebrow": "Community",
-    "title": "Worn by you",
-    "regionLabel": "Customer photos and reviews",
-    "photoAlt": "Photo from {name}"
+    "eyebrow": "Index of letters",
+    "title": "What arrived,",
+    "titleAccent": "and how it felt",
+    "moderation": "Published after review by our team.",
+    "shop": "Shop the pieces",
+    "rating": "{rating} out of 5 stars"
   },
   "brand": {
     "curatedGoods": "Jewellery & Accessories"

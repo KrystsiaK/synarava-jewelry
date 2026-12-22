@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getPageBySlug } from "@/lib/content/catalog";
+import { listShopListingProducts } from "@/lib/content/shop-listing";
 import { getSiteVideos } from "@/lib/site-videos";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localePath, storefrontHref } from "@/lib/i18n/routing";
@@ -43,13 +44,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const locale = await getRequestLocale();
-  const [page, videos, publishedReviews] = await Promise.all([
+  const [page, videos, publishedReviews, products] = await Promise.all([
     getPageBySlug("about", locale),
     getSiteVideos(),
     listPublishedStorefrontReviews(locale, 12),
+    listShopListingProducts(locale),
   ]);
   const content = page?.content ?? {};
-  const wornByYouReviews = toWornByYouReviews(publishedReviews);
+  const wornByYouReviews = toWornByYouReviews(publishedReviews, products);
 
   return (
     <AboutPage

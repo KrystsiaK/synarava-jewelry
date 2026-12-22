@@ -3,36 +3,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { WornByYou } from "./worn-by-you";
 import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 
+const product = { slug: "gala-bracelet", title: "Gala Bracelet", image: "/og-default.jpg" };
 const seededReviews: WornByYouReview[] = [
-  {
-    id: "seed-1",
-    title: "Quietly beautiful",
-    body: "The finish is even better in person and the proportions feel considered.",
-    authorFirstName: "Marta",
-    photo: { id: "seed-photo-1", width: 800, height: 1000 },
-  },
-  {
-    id: "seed-2",
-    title: "Daily wear",
-    body: "Soft against the skin — chosen for ordinary days.",
-    authorFirstName: "Inês",
-    photo: null,
-  },
-  {
-    id: "seed-3",
-    title: "A lasting gift",
-    body: "Packed with care. Already part of the evening ritual.",
-    authorFirstName: "Leo",
-    photo: { id: "seed-photo-3", width: 700, height: 900 },
-  },
-  {
-    id: "seed-4",
-    title: "Structural intent",
-    body: "Not decoration — presence.",
-    authorFirstName: "Ana",
-    photo: null,
-  },
-];
+  ["Marta", "The finish is even better in person and the proportions feel considered."],
+  ["Inês", "Soft against the skin — chosen for ordinary days."],
+  ["Leo", "Packed with care. Already part of the evening ritual."],
+  ["Ana", "Not decoration — presence."],
+].map(([authorFirstName, quote], index) => ({
+  id: `seed-${index}`,
+  quote,
+  authorFirstName,
+  rating: 5,
+  product,
+}));
 
 const meta = {
   title: "Shop/WornByYou",

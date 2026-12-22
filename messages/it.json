@@ -834,10 +834,12 @@
     "backToSite": "Torna al sito"
   },
   "wornByYou": {
-    "eyebrow": "Comunità",
-    "title": "Indossato da te",
-    "regionLabel": "Foto e recensioni dei clienti",
-    "photoAlt": "Foto di {name}"
+    "eyebrow": "Indice delle lettere",
+    "title": "Ciò che è arrivato",
+    "titleAccent": "e che effetto ha fatto",
+    "moderation": "Pubblicato dopo la revisione del nostro team.",
+    "shop": "Scopri i pezzi",
+    "rating": "{rating} stelle su 5"
   },
   "brand": {
     "curatedGoods": "Gioielli e accessori"
