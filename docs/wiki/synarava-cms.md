@@ -45,6 +45,8 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminMediaGallery` | Product (and future entity) gallery grid — add / move / remove / cover / alt by frame id; confirm via `AdminConfirmModal` |
 | `AdminMediaTiles` | Compact equal-size photo tiles + matching Add tile (← → × under each photo); used by product pair photos |
 | `AdminAlert` | Form-level error or success banner (transparent wash, theme-aware ink) |
+| `AdminImmediateFileButton` | Detached file pick (hidden input; does not join a parent Save form) |
+| `AdminModal` / `AdminConfirmModal` | Admin dialog / confirm. `AdminModal` accepts optional `portalClassName` |
 | `AdminSerpPreview` | Google-style search listing preview + soft 60/160 char meters for SEO title/description |
 | `ConflictResolver` / `ConflictRow` | ONE Shopify-vs-Synarava conflict UI (cell select → Apply → confirm preview → write). Confirm rows use plain-language headlines, source→target flow, and before/after on the written side (`conflict-resolver-confirm`). Adapters only supply data/apply. |
 | `SyncConflictIndicator` | ONE conflict chip for entity / locale / section chrome (`N conflict(s) for <label>`). Counts from `lib/sync` `slice` / `selectSyncCounts`. Lists keep `CatalogConflictStatus`. |

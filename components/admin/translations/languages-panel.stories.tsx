@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { AdminToastProvider } from "@/components/admin/shared/admin-toast";
 import { LanguagesPanel } from "@/components/admin/translations/languages-panel";
 import type { StorefrontLocaleRecord } from "@/lib/i18n/storefront-locale-registry";
 
@@ -103,16 +104,18 @@ function Frame({
   children: ReactNode;
 }) {
   return (
-    <div className="admin-modal-root p-4" style={{ ...style, width }}>
-      <p className="m-0 mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em] opacity-60">
-        {label}
-        {" "}
-        ·
-        {width}
-        px
-      </p>
-      {children}
-    </div>
+    <AdminToastProvider>
+      <div className="admin-modal-root adm-glass adm-glass--page p-4" style={{ ...style, width }}>
+        <p className="adm-glass__caption m-0 mb-3">
+          {label}
+          {" "}
+          ·
+          {width}
+          px
+        </p>
+        {children}
+      </div>
+    </AdminToastProvider>
   );
 }
 

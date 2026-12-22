@@ -23,7 +23,7 @@ describe("AdminTranslationsPage", () => {
     render(await AdminTranslationsPage());
 
     expect(screen.getByRole("heading", { level: 1, name: "Translations" })).toBeVisible();
-    expect(screen.getByText(/Manage languages: add, hide, restore, export, or import/)).toBeVisible();
+    expect(screen.getByText(/Manage languages: add, publish, hide, restore, export, or import/)).toBeVisible();
     expect(screen.getByText("Languages panel")).toBeVisible();
     expect(screen.queryByText(/What differs/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sync summary/)).not.toBeInTheDocument();

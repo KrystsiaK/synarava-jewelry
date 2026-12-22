@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useMemo, useState, useTransition } from "react";
 import { Download, Upload, X } from "lucide-react";
@@ -11,17 +10,38 @@ import {
   hideLanguageAction,
   importLanguageAction,
   previewImportLanguageAction,
+  publishLanguageAction,
   restoreLanguageAction,
 } from "@/app/admin/actions/languages";
-import { AdminButton, AdminCheckboxControl, AdminTextField } from "@/components/synarava-cms";
-import { AnimatedModal } from "@/components/ui/animated-modal";
+import { useAdminToast } from "@/components/admin/shared/admin-toast";
+import {
+  AdminButton,
+  AdminCheckboxControl,
+  AdminConfirmModal,
+  AdminImmediateFileButton,
+  AdminModal,
+  AdminStatusBadge,
+  AdminTextField,
+} from "@/components/synarava-cms";
 import type { LanguageBundle, LanguageBundleImportPreview } from "@/lib/i18n/language-bundle";
 import {
   LOCALE_DELETE_RETENTION_DAYS,
   localeLifecycleState,
   retentionDaysElapsed,
+  type LocaleLifecycleState,
 } from "@/lib/i18n/storefront-locale-status";
 import type { StorefrontLocaleRecord } from "@/lib/i18n/storefront-locale-registry";
+
+const EMPTY_DRAFT = {
+  code: "",
+  routeSegment: "",
+  shopifyLocale: "",
+  intlLocale: "",
+  name: "",
+  nativeName: "",
+};
+
+const PUBLISH_CONFIRM = "Язык станет виден покупателям";
 
 function downloadBundle(bundle: LanguageBundle) {
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
@@ -31,6 +51,13 @@ function downloadBundle(bundle: LanguageBundle) {
   anchor.download = `synarava-language-${bundle.locale}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
+}
+
+function statusTone(state: LocaleLifecycleState) {
+  if (state === "published") return "published" as const;
+  if (state === "draft") return "draft" as const;
+  if (state === "retired") return "archived" as const;
+  return "error" as const;
 }
 
 export function LanguagesPanel({
@@ -44,22 +71,16 @@ export function LanguagesPanel({
   sourceViolation: string | null;
   hasWriteLocales: boolean;
 }) {
+  const { pushToast } = useAdminToast();
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState<string | null>(null);
   const [exportChecksums, setExportChecksums] = useState<Record<string, string>>({});
   const [typedCodes, setTypedCodes] = useState<Record<string, string>>({});
   const [showRetired, setShowRetired] = useState(false);
   const [importPreview, setImportPreview] = useState<LanguageBundleImportPreview | null>(null);
   const [pendingBundle, setPendingBundle] = useState<LanguageBundle | null>(null);
   const [confirmImport, setConfirmImport] = useState(false);
-  const [draft, setDraft] = useState({
-    code: "",
-    routeSegment: "",
-    shopifyLocale: "",
-    intlLocale: "",
-    name: "",
-    nativeName: "",
-  });
+  const [publishCode, setPublishCode] = useState<string | null>(null);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
 
   const visible = useMemo(
     () =>
@@ -72,15 +93,34 @@ export function LanguagesPanel({
     [locales, showRetired],
   );
 
-  function run(label: string, action: () => Promise<{ success?: string; error?: string; requiresWriteLocales?: boolean }>) {
-    setMessage(null);
+  function toastResult(
+    result: { success?: string; error?: string; requiresWriteLocales?: boolean },
+    fallback: string,
+  ) {
+    const parts = [result.error, result.success].filter(Boolean);
+    if (result.requiresWriteLocales && !hasWriteLocales) {
+      parts.push("Shopify write_locales scope is missing — language Shopify writes stay read-only.");
+    }
+    pushToast({
+      message: parts.join(" ") || fallback,
+      tone: result.error ? "error" : "success",
+    });
+  }
+
+  function run(
+    label: string,
+    action: () => Promise<{ success?: string; error?: string; requiresWriteLocales?: boolean }>,
+  ) {
     startTransition(async () => {
-      const result = await action();
-      const parts = [result.error, result.success].filter(Boolean);
-      if (result.requiresWriteLocales && !hasWriteLocales) {
-        parts.push("Shopify write_locales scope is missing — language Shopify writes stay read-only.");
+      try {
+        const result = await action();
+        toastResult(result, `${label} done.`);
+      } catch (error) {
+        pushToast({
+          message: error instanceof Error ? error.message : String(error),
+          tone: "error",
+        });
       }
-      setMessage(parts.join(" ") || `${label} done.`);
     });
   }
 
@@ -95,60 +135,76 @@ export function LanguagesPanel({
     if (!pendingBundle || !importPreview || !confirmImport) return;
     const bundle = pendingBundle;
     startTransition(async () => {
-      const result = await importLanguageAction(bundle);
-      setMessage(result.error ?? result.success ?? "Import finished.");
+      try {
+        const result = await importLanguageAction(bundle);
+        toastResult(result, "Import finished.");
+      } catch (error) {
+        pushToast({
+          message: error instanceof Error ? error.message : String(error),
+          tone: "error",
+        });
+      }
       setImportPreview(null);
       setPendingBundle(null);
       setConfirmImport(false);
     });
   }
 
+  function confirmPublish() {
+    if (!publishCode) return;
+    const code = publishCode;
+    setPublishCode(null);
+    run("Publish", () => publishLanguageAction(code));
+  }
+
   return (
-    <section className="adm-panel grid gap-4 p-5 md:p-6" data-component="LanguagesPanel">
+    <section className="adm-glass adm-glass__panel grid gap-5 p-5 md:p-6" data-component="LanguagesPanel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Languages</h2>
-          <p className="text-sm text-[var(--adm-muted)]">
-            Add, hide, restore, export, or import a language. Adding a language adds its tab
+          <h2 className="adm-glass__title">Languages</h2>
+          <p className="adm-glass__caption mt-1">
+            Add, publish, hide, restore, export, or import a language. Adding a language adds its tab
             everywhere in admin. Import always shows a preview before anything is written.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <label className="inline-flex items-center gap-2 text-sm text-[var(--adm-muted)]">
-            <input
-              type="checkbox"
-              checked={showRetired}
-              onChange={(event) => setShowRetired(event.target.checked)}
-            />
-            Show retired
-          </label>
-        </div>
+        <AdminCheckboxControl
+          checked={showRetired}
+          onChange={(event) => setShowRetired(event.target.checked)}
+          label="Show retired"
+        />
       </div>
 
       {!hasWriteLocales ? (
-        <p role="status" className="text-sm" style={{ color: "var(--adm-warning, #a16207)" }}>
-          Read-only for Shopify locale writes until the Synarava Sync app has the
-          {" "}
-          <code>write_locales</code>
-          {" "}
-          scope. Local Draft/Retired state still works.
+        <p role="status" className="adm-glass__note adm-glass__note--warn">
+          <span className="adm-glass__warn-mark" aria-hidden="true">!</span>
+          <span>
+            Read-only for Shopify locale writes until the Synarava Sync app has the
+            {" "}
+            <code>write_locales</code>
+            {" "}
+            scope. Local Draft/Retired state still works.
+          </span>
         </p>
       ) : null}
 
       {sourceViolation ? (
-        <p role="alert" className="text-sm font-medium" style={{ color: "var(--adm-danger)" }}>{sourceViolation}</p>
+        <p role="alert" className="adm-glass__note adm-glass__note--warn">
+          <span className="adm-glass__warn-mark" aria-hidden="true">!</span>
+          <span>{sourceViolation}</span>
+        </p>
       ) : null}
       {duplicateSegments.length > 0 ? (
-        <p role="alert" className="text-sm font-medium" style={{ color: "var(--adm-danger)" }}>
-          Route segment conflict: {duplicateSegments.join(", ")}
+        <p role="alert" className="adm-glass__note adm-glass__note--warn">
+          <span className="adm-glass__warn-mark" aria-hidden="true">!</span>
+          <span>Route segment conflict: {duplicateSegments.join(", ")}</span>
         </p>
       ) : null}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] text-left text-sm">
+      <div className="adm-glass__table-wrap">
+        <table className="adm-glass__table">
           <thead>
-            <tr className="border-b border-[var(--adm-border)]">
-              <th className="py-2">Code</th>
+            <tr>
+              <th>Code</th>
               <th>Route</th>
               <th>State</th>
               <th>Shopify</th>
@@ -158,7 +214,7 @@ export function LanguagesPanel({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-[var(--adm-muted)]">
+                <td colSpan={5} className="adm-glass__caption py-8 text-center">
                   No languages to show. Add one below, or turn on “Show retired”.
                 </td>
               </tr>
@@ -170,16 +226,27 @@ export function LanguagesPanel({
                 && retentionDaysElapsed(locale.retiredAt)
                 && Boolean(exportChecksums[locale.code]);
               return (
-                <tr key={locale.id} className="border-b border-[var(--adm-border)] align-top">
-                  <td className="py-2">
+                <tr key={locale.id}>
+                  <td>
                     {locale.code}
                     {locale.isDefault ? " (source)" : ""}
                   </td>
                   <td>/{locale.routeSegment}</td>
-                  <td className="capitalize">{state}</td>
+                  <td>
+                    <AdminStatusBadge tone={statusTone(state)}>{state}</AdminStatusBadge>
+                  </td>
                   <td>{locale.shopifyLocale}</td>
-                  <td className="py-2">
+                  <td>
                     <div className="flex flex-wrap gap-2">
+                      {!locale.isDefault && state === "draft" ? (
+                        <AdminButton
+                          variant="primary"
+                          disabled={pending}
+                          onClick={() => setPublishCode(locale.code)}
+                        >
+                          Publish
+                        </AdminButton>
+                      ) : null}
                       {!locale.isDefault && state === "published" ? (
                         <AdminButton variant="ghost" disabled={pending} onClick={() => run("Hide", () => hideLanguageAction(locale.code))}>
                           Hide
@@ -190,17 +257,30 @@ export function LanguagesPanel({
                           Restore
                         </AdminButton>
                       ) : null}
-                      {!locale.isDefault ? (
-                        <AdminButton variant="ghost" disabled={pending} onClick={() => run("Export", async () => { const result = await exportLanguageAction(locale.code); downloadBundle(result.bundle); setExportChecksums((current) => ({ ...current, [locale.code]: result.bundle.checksum, })); return { success: `Exported ${locale.code}.` }; }) }>
+                      {!locale.isDefault && state !== "deleted" ? (
+                        <AdminButton
+                          variant="ghost"
+                          disabled={pending}
+                          onClick={() =>
+                            run("Export", async () => {
+                              const result = await exportLanguageAction(locale.code);
+                              downloadBundle(result.bundle);
+                              setExportChecksums((current) => ({
+                                ...current,
+                                [locale.code]: result.bundle.checksum,
+                              }));
+                              return { success: `Exported ${locale.code}.` };
+                            })
+                          }
+                        >
                           <Download size={14} aria-hidden="true" />
                           Export
                         </AdminButton>
                       ) : null}
                       {!locale.isDefault && state === "retired" ? (
                         <div className="grid min-w-[12rem] gap-1">
-                          <input
-                            className="adm-input"
-                            placeholder={`Type ${locale.code} to delete`}
+                          <AdminTextField
+                            label={`Type ${locale.code} to delete`}
                             value={typedCodes[locale.code] ?? ""}
                             onChange={(event) =>
                               setTypedCodes((current) => ({
@@ -209,7 +289,24 @@ export function LanguagesPanel({
                               }))
                             }
                           />
-                          <AdminButton variant="ghost" disabled={pending || !canDelete} title={ canDelete ? "Delete translation data" : `Export first; retention ${LOCALE_DELETE_RETENTION_DAYS} days` } onClick={() => run("Delete", () => deleteLanguageDataAction({ code: locale.code, typedCode: typedCodes[locale.code] ?? "", exportChecksum: exportChecksums[locale.code] ?? "", })) }>
+                          <AdminButton
+                            variant="ghost"
+                            disabled={pending || !canDelete}
+                            title={
+                              canDelete
+                                ? "Delete translation data"
+                                : `Export first; retention ${LOCALE_DELETE_RETENTION_DAYS} days`
+                            }
+                            onClick={() =>
+                              run("Delete", () =>
+                                deleteLanguageDataAction({
+                                  code: locale.code,
+                                  typedCode: typedCodes[locale.code] ?? "",
+                                  exportChecksum: exportChecksums[locale.code] ?? "",
+                                }),
+                              )
+                            }
+                          >
                             Delete data
                           </AdminButton>
                         </div>
@@ -223,9 +320,9 @@ export function LanguagesPanel({
         </table>
       </div>
 
-      <div className="grid gap-3 border-t pt-4" style={{ borderColor: "var(--adm-border)" }}>
-        <h3 className="text-sm font-semibold">Add language</h3>
-        <p className="text-xs text-[var(--adm-muted)]">
+      <div className="grid gap-3 border-t pt-4" style={{ borderColor: "var(--glass-divider)" }}>
+        <h3 className="adm-glass__section-title">Add language</h3>
+        <p className="adm-glass__caption">
           After you add a language, its locale tab appears on products, collections, pages, and settings.
         </p>
         <div className="grid gap-3 md:grid-cols-3">
@@ -269,77 +366,101 @@ export function LanguagesPanel({
             onChange={(event) => setDraft((current) => ({ ...current, nativeName: event.target.value }))}
           />
         </div>
-        <AdminButton variant="primary" className="w-fit" disabled={pending} onClick={() => run("Add", () => addLanguageAction(draft))}>
+        <AdminButton
+          variant="primary"
+          className="w-fit"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              try {
+                const result = await addLanguageAction(draft);
+                toastResult(result, "Add done.");
+                if (result.success && !result.error) setDraft(EMPTY_DRAFT);
+              } catch (error) {
+                pushToast({
+                  message: error instanceof Error ? error.message : String(error),
+                  tone: "error",
+                });
+              }
+            })
+          }
+        >
           Add
         </AdminButton>
       </div>
 
-      <div className="grid gap-2 border-t pt-4" style={{ borderColor: "var(--adm-border)" }}>
-        <h3 className="text-sm font-semibold">Import language bundle</h3>
-        <p className="text-xs text-[var(--adm-muted)]">
+      <div className="grid gap-2 border-t pt-4" style={{ borderColor: "var(--glass-divider)" }}>
+        <h3 className="adm-glass__section-title">Import language bundle</h3>
+        <p className="adm-glass__caption">
           Choose a JSON export. You will see what differs and must confirm before Synarava is updated.
         </p>
-        <label className="adm-btn-ghost inline-flex w-fit cursor-pointer items-center gap-2">
-          <Upload size={14} aria-hidden="true" />
-          Choose JSON file
-          <input
-            type="file"
-            accept="application/json,.json"
-            className="sr-only"
-            disabled={pending}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              setMessage(null);
-              setConfirmImport(false);
-              startTransition(async () => {
-                try {
-                  const text = await file.text();
-                  const bundle = JSON.parse(text) as LanguageBundle;
-                  const result = await previewImportLanguageAction(bundle);
-                  if (result.error || !result.preview) {
-                    setMessage(result.error ?? "Could not build import preview.");
-                    return;
-                  }
-                  setPendingBundle(bundle);
-                  setImportPreview(result.preview);
-                } catch (error) {
-                  setMessage(error instanceof Error ? error.message : String(error));
+        <AdminImmediateFileButton
+          accept="application/json,.json"
+          disabled={pending}
+          label="Choose JSON file"
+          onFile={(file) => {
+            setConfirmImport(false);
+            startTransition(async () => {
+              try {
+                const text = await file.text();
+                const bundle = JSON.parse(text) as LanguageBundle;
+                const result = await previewImportLanguageAction(bundle);
+                if (result.error || !result.preview) {
+                  pushToast({
+                    message: result.error ?? "Could not build import preview.",
+                    tone: "error",
+                  });
+                  return;
                 }
-              });
-              event.target.value = "";
-            }}
-          />
-        </label>
+                setPendingBundle(bundle);
+                setImportPreview(result.preview);
+              } catch (error) {
+                pushToast({
+                  message: error instanceof Error ? error.message : String(error),
+                  tone: "error",
+                });
+              }
+            });
+          }}
+        />
+        <p className="adm-glass__caption inline-flex items-center gap-2">
+          <Upload size={14} aria-hidden="true" />
+          JSON export from Languages.
+        </p>
       </div>
 
-      {message ? <p className="adm-apply-message" role="status">{message}</p> : null}
+      <AdminConfirmModal
+        open={Boolean(publishCode)}
+        title="Publish language"
+        description={PUBLISH_CONFIRM}
+        confirmLabel="Publish"
+        pending={pending}
+        onCancel={() => setPublishCode(null)}
+        onConfirm={confirmPublish}
+      />
 
       {importPreview ? (
-        <AnimatedModal
+        <AdminModal
           open
           onClose={closeImportPreview}
           ariaLabel="Import preview — confirm before writing"
-          portalClassName="admin-modal-root"
-          zIndexClassName="z-[400]"
-          backdropZIndexClassName="z-[390]"
-          className="adm-panel pointer-events-auto grid max-h-[min(88vh,40rem)] w-full max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0"
+          portalClassName="adm-glass-root"
+          className="adm-glass adm-glass__panel pointer-events-[initial] grid max-h-[min(88vh,40rem)] w-full max-w-3xl grid-rows-[min-content_minmax(0,1fr)_min-content] overflow-hidden p-0"
         >
-          <header className="flex items-start justify-between gap-3 border-b border-[var(--adm-border)] p-5">
+          <header className="adm-glass__header">
             <div>
-              <p className="adm-section-tag">[ IMPORT PREVIEW — REQUIRED ]</p>
-              <h2 className="adm-title-sm mt-2">
+              <h2 className="adm-glass__title">
                 Import
                 {" "}
                 {importPreview.locale.toUpperCase()}
               </h2>
-              <p className="mt-1 text-xs text-[var(--adm-muted)]">
+              <p className="adm-glass__caption mt-1">
                 Nothing is written until you confirm. Review the counts and sample changes below.
               </p>
             </div>
             <AdminButton
               variant="ghost"
-              className="grid size-11 place-items-center p-0"
+              className="adm-glass__close !h-[30px] !w-[30px] !p-0"
               onClick={closeImportPreview}
               disabled={pending}
               aria-label="Close import preview"
@@ -347,49 +468,41 @@ export function LanguagesPanel({
               <X className="size-4" aria-hidden="true" />
             </AdminButton>
           </header>
-          <div className="min-h-0 space-y-4 overflow-y-auto p-5">
-            <ul className="grid gap-2 text-sm sm:grid-cols-2">
-              <li className="rounded-lg border border-[var(--adm-border)] p-3">
-                Products: {importPreview.counts.products}
-              </li>
-              <li className="rounded-lg border border-[var(--adm-border)] p-3">
-                Collections: {importPreview.counts.collections}
-              </li>
-              <li className="rounded-lg border border-[var(--adm-border)] p-3">
-                Pages: {importPreview.counts.pages}
-              </li>
-              <li className="rounded-lg border border-[var(--adm-border)] p-3">
-                Redirects: {importPreview.counts.redirects}
-              </li>
-              <li className="rounded-lg border border-[var(--adm-border)] p-3 sm:col-span-2">
+          <div className="adm-glass__scroll">
+            <ul className="grid gap-2 sm:grid-cols-2">
+              <li className="adm-glass__card">Products: {importPreview.counts.products}</li>
+              <li className="adm-glass__card">Collections: {importPreview.counts.collections}</li>
+              <li className="adm-glass__card">Pages: {importPreview.counts.pages}</li>
+              <li className="adm-glass__card">Redirects: {importPreview.counts.redirects}</li>
+              <li className="adm-glass__card sm:col-span-2">
                 Fields that differ: {importPreview.counts.fieldsChanged}
                 {" · "}
                 New rows: {importPreview.counts.fieldsCreated}
               </li>
             </ul>
             {importPreview.samples.length === 0 ? (
-              <p className="text-sm text-[var(--adm-muted)]" role="status">
+              <p className="adm-glass__caption" role="status">
                 No field values differ from what is stored today. You can still confirm to re-apply the bundle.
               </p>
             ) : (
               <div className="grid gap-3">
-                <h3 className="text-sm font-semibold">Sample changes</h3>
+                <h3 className="adm-glass__section-title">Sample changes</h3>
                 {importPreview.samples.map((sample) => (
                   <article
                     key={`${sample.entityType}:${sample.entityId}:${sample.fieldKey}:${sample.label}`}
-                    className="rounded-lg border border-[var(--adm-border)] p-3 text-sm"
+                    className="adm-glass__card"
                   >
-                    <p className="font-semibold">
+                    <p className="adm-glass__section-title">
                       {sample.entityType}
                       {" · "}
                       {sample.label}
                     </p>
-                    <p className="mt-2 text-xs text-[var(--adm-muted)]">
+                    <p className="adm-glass__caption mt-2">
                       Now:
                       {" "}
                       {sample.before || "— empty —"}
                     </p>
-                    <p className="mt-1 text-xs">
+                    <p className="adm-glass__body mt-1">
                       After import:
                       {" "}
                       {sample.after || "— empty —"}
@@ -397,21 +510,21 @@ export function LanguagesPanel({
                   </article>
                 ))}
                 {importPreview.counts.fieldsChanged > importPreview.samples.length ? (
-                  <p className="text-xs text-[var(--adm-muted)]">
+                  <p className="adm-glass__caption">
                     Showing {importPreview.samples.length} of {importPreview.counts.fieldsChanged} field changes.
                   </p>
                 ) : null}
               </div>
             )}
             <AdminCheckboxControl
-              className="max-w-xl text-xs"
+              className="max-w-xl"
               checked={confirmImport}
               onChange={(event) => setConfirmImport(event.target.checked)}
               label="I reviewed this preview and want to update Synarava with this import."
               labelClassName="text-xs leading-5"
             />
           </div>
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--adm-border)] bg-[var(--adm-panel)] p-4">
+          <footer className="adm-glass__footer">
             <AdminButton variant="secondary" onClick={closeImportPreview} disabled={pending}>
               Cancel
             </AdminButton>
@@ -423,7 +536,7 @@ export function LanguagesPanel({
               {pending ? "Importing…" : "Confirm import"}
             </AdminButton>
           </footer>
-        </AnimatedModal>
+        </AdminModal>
       ) : null}
     </section>
   );

@@ -6,7 +6,7 @@ description: >-
   AdminRichTextField default long copy, AdminLongTextField legacy,
   AdminCollapsiblePanel, AdminPanel, AdminNavTree, AdminSectionTabs,
   AdminEntityList, AdminListWorkspace, AdminButton, AdminIconButton, AdminSignalChip, AdminSortChips,
-  AdminStatusBadge, AdminOrderedList, AdminTextControl, AdminFieldShell). Import from @/components/synarava-cms.
+  AdminStatusBadge, AdminOrderedList, AdminTextControl, AdminFieldShell, AdminImmediateFileButton, AdminModal). Import from @/components/synarava-cms.
   Use whenever editing admin UI, product/collection/page forms, CMS fields,
   validation chrome, labels, adornments, clearable inputs, shared/common
   controls, library migration, or anything under components/admin/.
@@ -78,7 +78,8 @@ When the user says **общий компонент**, **shared control**, or **l
 | Compact equal photo tiles | `AdminMediaTiles` — add/move/remove; matching Add tile; used by product pair photos |
 | Form-level error / success banner | `AdminAlert` — transparent wash, `--adm-danger-ink`. Not `AuthMessage` |
 | SEO search listing preview | `AdminSerpPreview` + `lib/seo/serp-preview` soft 60/160 warnings on SEO fields |
-| Admin dialog / confirm | `AdminModal` / `AdminConfirmModal` — 14px sheet, dimmed page, no bounce. Not storefront `.t-modal` |
+| Admin dialog / confirm | `AdminModal` / `AdminConfirmModal` — 14px sheet, dimmed page, no bounce. Not storefront `.t-modal`. Optional `portalClassName` on `AdminModal` |
+| Detached file pick | `AdminImmediateFileButton` |
 | Sticky band padding / vertical rhythm | `.adm-band` + `--adm-inset-x` (Tailwind `px-adm-inset`); `--sticky-radius` when first sticky under panel |
 | Custom labeled block | `AdminFieldShell` + control |
 | Home section on/off | Keep existing **switch** UI — not checkbox |
