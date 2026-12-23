@@ -60,7 +60,7 @@ export function WornByYou({
                 ) : null}
                 <span
                   aria-hidden="true"
-                  className="absolute right-[66px] top-[34px] grid h-[76px] w-[76px] -rotate-[14deg] place-content-center rounded-full border-[1.5px] border-[#a6192e] text-center font-sans text-[8px] font-bold leading-[1.5] tracking-[0.18em] text-[#a6192e] opacity-55"
+                  className="absolute right-[84px] top-[34px] grid h-[76px] w-[76px] -rotate-[14deg] place-content-center rounded-full border-[1.5px] border-[#a6192e] text-center font-sans text-[8px] font-bold leading-[1.5] tracking-[0.18em] text-[#a6192e] opacity-55"
                 >
                   SYNARAVA
                   <br />
