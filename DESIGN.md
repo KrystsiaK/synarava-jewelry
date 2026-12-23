@@ -15,7 +15,7 @@ A restrained luxury system with two related expressions. The public storefront i
 - **Champagne Signal** (#D8B66A dark / #7B5B1C light) — Single accent for primary actions, focus, active nav, and published state.
 - **Garnet Risk** (#B94A48) — Destructive/error state only.
 
-The public storefront uses neutral porcelain (#F7F7F5) in light mode rather than cream or parchment. Cinematic image-led hero sections may remain dark in either preference when the photography requires it; navigation must always maintain readable contrast over those sections.
+The public storefront uses flat cool pearl (#F5F6F8, tinted sections #ECEEF1) in light mode: no cream, beige or warm gradients, and no grid or tiled-pattern backgrounds anywhere. Cinematic image-led hero sections may remain dark in either preference when the photography requires it; navigation must always maintain readable contrast over those sections.
 
 ## 3. Typography Rules
 
