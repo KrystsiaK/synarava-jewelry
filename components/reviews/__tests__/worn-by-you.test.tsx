@@ -43,10 +43,10 @@ describe("WornByYou", () => {
     expect(render(<WornByYou reviews={null} />).container).toBeEmptyDOMElement();
   });
 
-  it("renders a numbered list whose rows link to the product", () => {
+  it("renders one postcard per review, linking to the product", () => {
     const { container } = render(<WornByYou reviews={threeReviews} />);
-    expect(container.querySelectorAll("ol > li")).toHaveLength(3);
-    expect(screen.getByText("01")).toBeInTheDocument();
+    expect(container.querySelectorAll("ul > li")).toHaveLength(3);
+    expect(screen.getByText("Ana")).toBeInTheDocument();
     expect(screen.getByText("Beautifully made.").closest("a")).toHaveAttribute(
       "href",
       "/en/products/gala-bracelet",
