@@ -119,10 +119,6 @@ export function CollectionsHero({
       ref={heroRef}
       className="relative flex min-h-[94svh] items-end overflow-hidden bg-background pb-14 pt-32 text-foreground md:min-h-screen md:pb-[8vh] md:pt-36"
     >
-      <div
-        aria-hidden="true"
-        className="storefront-theme-grid pointer-events-none absolute inset-0"
-      />
 
       {heroImage ? (
         <motion.div
@@ -391,10 +387,6 @@ export function CollectionsPage({
         qualifier={copy.heroQualifier}
       />
       <div className="relative bg-background py-4 md:py-12">
-        <div
-          aria-hidden="true"
-          className="storefront-theme-grid pointer-events-none absolute inset-0"
-        />
         <div className="relative z-10">
           {collections.map((col, i) => (
             <CollectionRow

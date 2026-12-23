@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { Background, Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type NodeProps, type NodeTypes } from "@xyflow/react";
+import { Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type NodeProps, type NodeTypes } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import { MissionControlMobileList } from "@/components/admin/mission-control/mission-control-mobile-list";
@@ -218,7 +218,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
         onNodeClick={(_, node) => { if (node.type === "group") { const key = String(node.data.group); setExpandedGroups((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; }); } else onSelectNode?.(node.id); }}
         onNodeMouseEnter={(_, node) => node.type === "missionControl" && setHoveredNodeKey(node.id)} onNodeMouseLeave={() => setHoveredNodeKey(null)}
         nodesDraggable nodesConnectable={false} elementsSelectable edgesFocusable={false} nodesFocusable panOnDrag zoomOnScroll minZoom={0.4} maxZoom={1.5} proOptions={{ hideAttribution: false }}>
-        <Background gap={24} size={1} /><Controls showInteractive={false} />
+        <Controls showInteractive={false} />
       </ReactFlow>
       <ul className="sr-only" data-testid="mc-edge-meta" aria-hidden>{renderedEdges.map((edge) => <li key={edge.id} data-testid={`mc-edge-${edge.id}`} data-animated={edge.animated ? "true" : "false"} data-bus={String(edge.data?.busKey ?? "")} />)}</ul>
     </div>
