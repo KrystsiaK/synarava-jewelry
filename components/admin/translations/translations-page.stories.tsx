@@ -60,32 +60,32 @@ function Frame({
 
 function LanguagesShell() {
   return (
-    <section className="adm-panel grid gap-4 p-5 md:p-6" data-component="LanguagesPanel">
+    <section className="adm-glass adm-glass__panel grid gap-4 p-5 md:p-6" data-component="LanguagesPanel">
       <div>
-        <h2 className="text-lg font-semibold">Languages</h2>
-        <p className="text-sm text-[var(--adm-muted)]">
-          Add, hide, restore, export, or import a language. Import always shows a preview before anything is written.
+        <h2 className="adm-glass__title">Languages</h2>
+        <p className="adm-glass__caption">
+          Add, publish, hide, restore, export, or import a language. Import always shows a preview before anything is written.
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[32rem] text-left text-sm">
+      <div className="adm-glass__table-wrap">
+        <table className="adm-glass__table">
           <thead>
-            <tr className="border-b border-[var(--adm-border)]">
-              <th className="py-2">Code</th>
+            <tr>
+              <th>Code</th>
               <th>Route</th>
               <th>State</th>
               <th>Shopify</th>
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-[var(--adm-border)]">
-              <td className="py-2">en (source)</td>
+            <tr>
+              <td>en (source)</td>
               <td>/en</td>
               <td>published</td>
               <td>en</td>
             </tr>
-            <tr className="border-b border-[var(--adm-border)]">
-              <td className="py-2">pt</td>
+            <tr>
+              <td>pt</td>
               <td>/pt</td>
               <td>published</td>
               <td>pt-PT</td>
@@ -93,7 +93,7 @@ function LanguagesShell() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-[var(--adm-muted)]">
+      <p className="adm-glass__caption">
         Import preview is required: counts and sample field changes, then confirm before Synarava is updated.
       </p>
     </section>
@@ -102,11 +102,11 @@ function LanguagesShell() {
 
 function TranslationsPageStory() {
   return (
-    <div className="mx-auto grid max-w-6xl gap-7">
+    <div className="adm-glass adm-glass--page mx-auto grid max-w-6xl gap-7"> {/* pragma: allowlist secret */}
       <header>
-        <h1 className="adm-page-title">Translations</h1>
-        <p className="adm-page-subtitle">
-          Manage languages: add, hide, restore, export, or import a language bundle. Import always
+        <h1 className="adm-glass__title">Translations</h1>
+        <p className="adm-glass__caption mt-2">
+          Manage languages: add, publish, hide, restore, export, or import a language bundle. Import always
           shows a preview before anything is written. Resolve Shopify field differences on the
           Catalog, Collections, Pages, or Shared section that owns the field.
         </p>

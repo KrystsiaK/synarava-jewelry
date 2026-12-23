@@ -491,3 +491,107 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
   box-shadow: var(--glass-panel-shadow);
   color: var(--glass-ink);
 }
+
+/* Languages admin page reuses the same glass tokens — no second token set. */
+.adm-glass--page {
+  color: var(--glass-ink);
+}
+
+.adm-glass--page .adm-glass__title,
+.adm-glass .adm-glass__title {
+  font-family: var(--glass-font);
+}
+
+.adm-glass__table-wrap {
+  overflow-x: auto; /* pragma: allowlist secret */
+  border-radius: var(--glass-card-radius);
+  border: 0.5px solid var(--glass-card-border);
+  background: var(--glass-card-bg);
+}
+
+.adm-glass__table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  color: var(--glass-ink);
+}
+
+.adm-glass__table th,
+.adm-glass__table td {
+  padding: 10px 12px;
+  vertical-align: top;
+  border-bottom: 0.5px solid var(--glass-divider);
+}
+
+.adm-glass__table th {
+  color: var(--glass-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adm-glass__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-glass .adm-field-group,
+.adm-glass--page .adm-field-group {
+  background: var(--glass-card-bg);
+  border-color: var(--glass-card-border);
+  color: var(--glass-ink);
+}
+
+.adm-glass .adm-label,
+.adm-glass--page .adm-label,
+.adm-glass .adm-check__label,
+.adm-glass--page .adm-check__label {
+  color: var(--glass-ink);
+}
+
+.adm-glass .adm-btn-primary,
+.adm-glass--page .adm-btn-primary {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  color: #fff;
+  background-image: var(--glass-gradient);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  box-shadow: 0 8px 24px -10px rgba(139, 92, 255, 0.55);
+}
+
+.adm-glass .adm-btn-secondary,
+.adm-glass--page .adm-btn-secondary,
+.adm-glass .adm-btn-ghost,
+.adm-glass--page .adm-btn-ghost {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--glass-btn-secondary-bg);
+  color: var(--glass-ink);
+  box-shadow: inset 0 0 0 0.5px var(--glass-btn-secondary-border);
+}
+
+.adm-glass .adm-btn-primary:focus-visible,
+.adm-glass .adm-btn-secondary:focus-visible,
+.adm-glass .adm-btn-ghost:focus-visible,
+.adm-glass--page .adm-btn-primary:focus-visible,
+.adm-glass--page .adm-btn-secondary:focus-visible,
+.adm-glass--page .adm-btn-ghost:focus-visible {
+  outline: 3px solid var(--glass-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .adm-glass--page .adm-glass__panel,
+  .adm-glass.adm-glass__panel {
+    padding: var(--glass-space-4);
+    border-radius: 20px;
+  }
+
+  .adm-glass__table {
+    min-width: 32rem;
+  }
+}

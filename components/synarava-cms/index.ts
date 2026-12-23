@@ -198,6 +198,8 @@ export { FieldLabel } from "@/components/admin/shared/field-label";
 
 export { AdminModal, type AdminModalProps } from "@/components/admin/shared/admin-modal";
 
+export { AdminImmediateFileButton } from "@/components/admin/shared/admin-immediate-file-button";
+
 export { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 
 export {
