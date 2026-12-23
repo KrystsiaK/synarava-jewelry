@@ -783,7 +783,7 @@ function EditShowcase({
                 href={localePath(locale, `/products/${product.slug}`)}
                 className="edit-showcase-card group block"
               >
-                <div className="edit-showcase-image relative aspect-[4/5] overflow-hidden bg-[#e3ddd5]">
+                <div className="edit-showcase-image relative aspect-[4/5] overflow-hidden bg-[#e3e5e9]">
                   <Image
                     src={product.image}
                     alt={product.title}
@@ -1144,10 +1144,6 @@ function MaterialLab({ materials: rawMaterials, eyebrow, title, noteLabel }: { m
           style={{ background: "radial-gradient(circle at 64% 42%, rgba(166,25,46,0.16), transparent 32%)" }}
           aria-hidden="true"
         />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.045]" style={{
-          backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-          backgroundSize: "clamp(48px, 6vw, 88px) clamp(48px, 6vw, 88px)",
-        }} aria-hidden="true" />
 
         <div className="relative mx-auto h-full max-w-[90rem]">
           <header className="absolute inset-x-0 top-[4.75rem] z-20 flex items-start justify-between gap-4 md:top-24 md:gap-6">
@@ -1185,10 +1181,10 @@ function MaterialLab({ materials: rawMaterials, eyebrow, title, noteLabel }: { m
                   className="block h-1.5 w-1.5 rounded-full bg-linen/35 will-change-transform"
                   animate={
                     reduceMotion
-                      ? { scale: isActive ? 1.2 : 1, backgroundColor: isActive ? "rgb(166, 25, 46)" : "rgba(247, 247, 245, 0.35)" }
+                      ? { scale: isActive ? 1.2 : 1, backgroundColor: isActive ? "rgb(166, 25, 46)" : "rgba(245, 246, 248, 0.35)" }
                       : {
                           scale: isActive ? 1.35 : 1,
-                          backgroundColor: isActive ? "rgb(166, 25, 46)" : "rgba(247, 247, 245, 0.35)",
+                          backgroundColor: isActive ? "rgb(166, 25, 46)" : "rgba(245, 246, 248, 0.35)",
                         }
                   }
                   transition={reduceMotion ? { duration: 0.12 } : { type: "spring", stiffness: 320, damping: 26, mass: 0.28 }}
@@ -1247,7 +1243,6 @@ function ManifestoQuote({ quote, label, attribution }: { quote?: string; label?:
 
   return (
     <section data-component="ManifestoQuote" className="home-manifesto relative overflow-hidden bg-transparent px-5 py-24 text-linen md:flex md:min-h-screen md:items-center md:justify-center md:px-[4vw] md:py-32">
-      <div className="home-theme-grid pointer-events-none absolute inset-0 select-none opacity-50" />
       <div className="home-manifesto-glow pointer-events-none absolute inset-0 select-none" />
 
       <div
@@ -1362,7 +1357,6 @@ function CompactFinalCTA({
       ref={ref}
       className="home-final-surface home-final-scene relative overflow-hidden px-5 pb-10 pt-20 text-linen"
     >
-      <div className="home-theme-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
       <motion.div
         className="pointer-events-none absolute left-1/2 top-[48%] h-80 w-80 -translate-x-1/2 rounded-full bg-couture-red/20 blur-3xl"
         initial={false}
@@ -1605,7 +1599,6 @@ function DesktopFinalCTA({
       className="home-final-surface home-final-scene relative h-[300svh] text-linen md:h-[280vh]"
     >
       <div className="sticky top-0 h-svh overflow-hidden px-5 py-20 md:px-[4vw] md:py-24">
-        <div className="home-theme-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
         <div className="relative mx-auto h-full max-w-[90rem]">
         <motion.div

@@ -23,7 +23,7 @@ export function WornByYou({
     <section
       data-component="WornByYou"
       aria-labelledby="worn-by-you-title"
-      className="relative z-20 bg-[#F7F7F5] px-[6vw] py-20 text-[#171513] md:py-28"
+      className="relative z-20 bg-[#F5F6F8] px-[6vw] py-20 text-[#171513] md:py-28"
     >
       <div className="mx-auto max-w-[1180px]">
         <p className="font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#a6192e]">
@@ -38,7 +38,7 @@ export function WornByYou({
 
         <ol className="mt-12 border-t border-[#171513] md:mt-16">
           {reviews.map((review, index) => (
-            <li key={review.id} className="border-b border-[#d8d8d4]">
+            <li key={review.id} className="border-b border-[#d8dade]">
               <Link
                 href={localePath(locale, `/products/${review.product.slug}`)}
                 className="group relative grid grid-cols-[40px_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-2 py-7 outline-offset-4 md:grid-cols-[72px_minmax(0,1fr)_220px_120px] md:gap-x-7"
@@ -79,8 +79,7 @@ export function WornByYou({
           ))}
         </ol>
 
-        <div className="mt-8 flex flex-wrap justify-between gap-4 font-sans text-sm text-[#625f5a]">
-          <span>{t("wornByYou.moderation")}</span>
+        <div className="mt-8 flex justify-end font-sans text-sm">
           <Link href={localePath(locale, "/shop")} className="text-[#171513] underline underline-offset-[6px]">
             {t("wornByYou.shop")}
           </Link>

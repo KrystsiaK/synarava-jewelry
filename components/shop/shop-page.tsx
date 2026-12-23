@@ -315,14 +315,6 @@ export function ShopPage({
 
       <div className="relative bg-background pb-16 pt-6 md:pb-24 md:pt-14">
         <h2 className="sr-only">{t("shop.resultsHeading")}</h2>
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-            backgroundSize: "clamp(52px, 7vw, 104px) clamp(52px, 7vw, 104px)",
-          }}
-          aria-hidden="true"
-        />
         <div className="site-shell">
           <FilterSection
             filterProps={{
