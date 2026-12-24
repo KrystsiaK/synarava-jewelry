@@ -584,6 +584,104 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
   outline-offset: 2px;
 }
 
+/* Reviews inbox: list of reviews on the left, the open one on the right */
+.adm-glass--page .adm-glass__inbox.adm-glass__inbox {
+  /* Long reading surface: secondary text at 4.5:1 or better */
+  --glass-ink-secondary: #606168;
+  overflow: hidden;
+  padding: 0;
+  scroll-margin-top: 6rem;
+}
+
+html[data-theme="dark"] .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
+  --glass-ink-secondary: #b3b3bb;
+}
+
+.adm-glass__mail {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-glass__mail:hover {
+  background: var(--glass-note-bg);
+}
+
+.adm-glass__mail[aria-current="true"] {
+  background: rgba(139, 92, 255, 0.13);
+}
+
+.adm-glass__mail:focus-visible,
+.adm-glass__link:focus-visible,
+.adm-glass .adm-glass__language .adm-field--select:focus-visible {
+  outline: 3px solid var(--glass-focus-ring);
+  outline-offset: 2px;
+}
+
+.adm-glass__dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+}
+
+.adm-glass__dot--new {
+  background: #8b5cff;
+}
+
+.adm-glass__dot--warn {
+  background: var(--glass-warn-icon);
+}
+
+.adm-glass__link {
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--glass-ink-tertiary);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.adm-glass__live {
+  color: #1f7a45;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .adm-glass__live {
+  color: #6fd39a;
+}
+
+/* The language reads as a word in the sentence, and is still a real select */
+.adm-glass .adm-glass__language.adm-field-group {
+  display: inline-flex;
+  width: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.adm-glass .adm-glass__language.adm-field-group .adm-field--select {
+  flex: none;
+  width: auto;
+  height: auto;
+  field-sizing: content;
+  padding: 0 16px 0 0;
+  border-radius: 4px;
+  background-position: right 2px center;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--glass-ink-tertiary);
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 767px) {
   .adm-glass--page .adm-glass__panel,
   .adm-glass.adm-glass__panel {

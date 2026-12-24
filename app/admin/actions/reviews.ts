@@ -22,6 +22,7 @@ import {
 import { PRODUCT_REVIEWS_SETTINGS_FIELD_DEFS } from "@/lib/reviews/settings-fields";
 import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
 import {
+  reviewLanguage,
   reviewLanguageLabel,
   reviewOriginalLanguages,
   type ReviewTranslationCopy,
@@ -36,8 +37,8 @@ export type AdminReviewsActionState = {
 export type AdminReviewTranslationActionState = {
   error?: string;
   success?: string;
-  title?: string;
-  body?: string;
+  /** The review's language and translations as stored now, also after a failed translation. */
+  copy?: { locale: string; translations: ReviewTranslationCopy[] };
 };
 
 function parseIds(formData: FormData): string[] {
@@ -204,7 +205,7 @@ export async function changeProductReviewLocaleAction(
 
   let translations: ReviewTranslationCopy[];
   try {
-    translations = await changeProductReviewLocale({ id, locale });
+    translations = await changeProductReviewLocale({ id, locale, confirmed: true });
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : "Could not change the language.",
@@ -240,11 +241,17 @@ export async function saveProductReviewTranslationAction(
     };
   }
 
+  await revalidateReviewedProducts([reviewId]);
   revalidatePath("/admin/reviews");
-  return { success: `Saved ${locale.toUpperCase()} translation.` };
+  return { success: `${reviewLanguageLabel(locale)} text saved.` };
 }
 
-export async function generateProductReviewTranslationAction(
+/**
+ * One click: translate the buyer's words into a site language and save them.
+ * If the review is filed under the wrong language, that is corrected first,
+ * otherwise the slot being translated could be the original itself.
+ */
+export async function translateProductReviewAction(
   reviewId: string,
   targetLocale: string,
 ): Promise<AdminReviewTranslationActionState> {
@@ -258,20 +265,42 @@ export async function generateProductReviewTranslationAction(
   if (!reviewId || typeof reviewId !== "string") {
     return { error: "Review not found." };
   }
+  const review = await db.productReview.findUnique({
+    where: { id: reviewId },
+    select: {
+      locale: true,
+      localeConfirmed: true,
+      body: true,
+      translations: { select: { locale: true, title: true, body: true } },
+    },
+  });
+  if (!review) return { error: "Review not found." };
+
+  const target = String(targetLocale).trim().toLowerCase();
+  const locale = reviewLanguage(review);
+  let translations: ReviewTranslationCopy[] = review.translations;
+  if (locale !== review.locale.toLowerCase()) {
+    translations = await changeProductReviewLocale({ id: reviewId, locale });
+  }
 
   const result = await generateReviewTranslation({
     reviewId,
-    targetLocale,
+    targetLocale: target,
     actor: { username: session.username, sessionId: session.sessionId },
   });
-
-  if (!result.ok) {
-    return { error: result.message };
+  if (result.ok) {
+    const { title, body } = result;
+    await upsertProductReviewTranslation({ reviewId, locale: target, title, body });
+    translations = [
+      ...translations.filter((row) => row.locale.toLowerCase() !== target),
+      { locale: target, title, body },
+    ];
   }
+  await revalidateReviewedProducts([reviewId]);
+  revalidatePath("/admin/reviews");
 
-  return {
-    success: "Draft generated — review and save.",
-    title: result.title,
-    body: result.body,
-  };
+  const copy = { locale, translations };
+  return result.ok
+    ? { success: `Translated to ${reviewLanguageLabel(target)} and saved.`, copy }
+    : { error: result.message, copy };
 }

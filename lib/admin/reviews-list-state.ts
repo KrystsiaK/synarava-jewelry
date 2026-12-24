@@ -100,6 +100,7 @@ export function toAdminReviewListFilters(
     dateTo: state.to.trim() || undefined,
     sort: state.sort,
     page: Number.isFinite(pageNum) && pageNum > 0 ? pageNum : 1,
-    pageSize: 25,
+    // The inbox groups by what needs attention, so a page has to hold plenty.
+    pageSize: 100,
   };
 }

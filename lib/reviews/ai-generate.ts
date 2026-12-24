@@ -141,9 +141,11 @@ export async function generateReviewTranslation(input: {
     });
 
     const json = result.json as { title?: unknown; body?: unknown };
-    const title = typeof json?.title === "string" ? json.title.trim() : "";
+    // No title from the buyer means no title in the translation: never keep an invented one.
+    const hasTitle = Boolean(review.title.trim());
+    const title = hasTitle && typeof json?.title === "string" ? json.title.trim() : "";
     const body = typeof json?.body === "string" ? json.body.trim() : "";
-    if (!title || !body) {
+    if (!body || (hasTitle && !title)) {
       await writeAiGenerationAudit({
         productId: review.productId,
         adminUsername: input.actor.username,

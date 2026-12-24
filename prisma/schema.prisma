@@ -254,6 +254,8 @@ model ProductReview {
   id               String                     @id @default(cuid())
   productId        String
   locale           String
+  /// An admin picked `locale` by hand: automatic language detection must not override it.
+  localeConfirmed  Boolean                    @default(false)
   rating           Int
   title            String                     @default("")
   body             String                     @default("")

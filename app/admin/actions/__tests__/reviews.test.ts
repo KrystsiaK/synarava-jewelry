@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   setProductReviewStatus: vi.fn(),
   setProductReviewsSettings: vi.fn(),
   findMany: vi.fn(),
+  findUnique: vi.fn(),
+  generateReviewTranslation: vi.fn(),
+  upsertProductReviewTranslation: vi.fn(),
   reviewUploadEventFindMany: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateStorefrontPath: vi.fn(),
@@ -28,17 +31,17 @@ vi.mock("@/lib/reviews/mutations", () => ({
     }
   },
   updateProductReviewOriginal: vi.fn(),
-  upsertProductReviewTranslation: vi.fn(),
+  upsertProductReviewTranslation: mocks.upsertProductReviewTranslation,
 }));
 vi.mock("@/lib/reviews/ai-generate", () => ({
-  generateReviewTranslation: vi.fn(),
+  generateReviewTranslation: mocks.generateReviewTranslation,
 }));
 vi.mock("@/lib/reviews/settings", () => ({
   setProductReviewsSettings: mocks.setProductReviewsSettings,
 }));
 vi.mock("@/lib/db", () => ({
   db: {
-    productReview: { findMany: mocks.findMany },
+    productReview: { findMany: mocks.findMany, findUnique: mocks.findUnique },
     reviewUploadEvent: { findMany: mocks.reviewUploadEventFindMany },
   },
 }));
@@ -51,6 +54,7 @@ import {
   changeProductReviewLocaleAction,
   moderateProductReviewsAction,
   saveProductReviewsSettingsAction,
+  translateProductReviewAction,
 } from "../reviews";
 
 describe("admin review actions", () => {
@@ -87,6 +91,46 @@ describe("admin review actions", () => {
     mocks.requireAdminSession.mockRejectedValue(new Error("NEXT_REDIRECT"));
     await expect(changeProductReviewLocaleAction("r1", "pt")).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.changeProductReviewLocale).not.toHaveBeenCalled();
+  });
+
+  describe("translateProductReviewAction", () => {
+    const russian = "Браслет очень понравился, ношу не снимая.";
+    const row = { locale: "pt", localeConfirmed: false, body: russian, translations: [] };
+
+    it("corrects a wrongly filed original, then translates and saves", async () => {
+      mocks.findUnique.mockResolvedValue(row);
+      mocks.changeProductReviewLocale.mockResolvedValue([]);
+      mocks.generateReviewTranslation.mockResolvedValue({ ok: true, title: "", body: "Gostei." });
+
+      const saved = { locale: "pt", title: "", body: "Gostei." };
+      await expect(translateProductReviewAction("r1", "pt")).resolves.toMatchObject({
+        success: expect.stringContaining("Portuguese"),
+        copy: { locale: "ru", translations: [saved] },
+      });
+      expect(mocks.changeProductReviewLocale).toHaveBeenCalledWith({ id: "r1", locale: "ru" });
+      expect(mocks.changeProductReviewLocale.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.generateReviewTranslation.mock.invocationCallOrder[0],
+      );
+      expect(mocks.upsertProductReviewTranslation).toHaveBeenCalledWith({ reviewId: "r1", ...saved });
+      expect(mocks.revalidateStorefrontPath).toHaveBeenCalledWith("/products/lava-ring");
+    });
+
+    it("saves nothing when the translation fails, and keeps a confirmed language", async () => {
+      mocks.findUnique.mockResolvedValue({ ...row, localeConfirmed: true });
+      mocks.generateReviewTranslation.mockResolvedValue({ ok: false, message: "AI timed out" });
+      await expect(translateProductReviewAction("r1", "en")).resolves.toEqual({
+        error: "AI timed out",
+        copy: { locale: "pt", translations: [] },
+      });
+      expect(mocks.changeProductReviewLocale).not.toHaveBeenCalled();
+      expect(mocks.upsertProductReviewTranslation).not.toHaveBeenCalled();
+    });
+
+    it("refuses without a session", async () => {
+      mocks.requireAdminSession.mockRejectedValue(new Error("NEXT_REDIRECT"));
+      await expect(translateProductReviewAction("r1", "en")).resolves.toHaveProperty("error");
+      expect(mocks.findUnique).not.toHaveBeenCalled();
+    });
   });
 
   it("publishes selected reviews when authenticated", async () => {

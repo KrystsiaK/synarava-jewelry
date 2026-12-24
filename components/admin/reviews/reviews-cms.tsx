@@ -1,32 +1,21 @@
 "use client";
-/* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { EyeOff, RotateCcw, Upload } from "lucide-react";
 
 import {
   deleteProductReviewPhotoAction,
   moderateProductReviewsAction,
-  type AdminReviewsActionState,
 } from "@/app/admin/actions/reviews";
-import { ReviewTranslationCard } from "@/components/admin/reviews/review-translation-card";
+import { ReviewDetail, ReviewProductPhoto } from "@/components/admin/reviews/review-detail";
 import type { AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
-  AdminAlert,
   AdminButton,
   AdminConfirmModal,
-  AdminEntityList,
-  AdminIconButton,
-  AdminListWorkspace,
   AdminSelectField,
-  AdminSignalChip,
-  AdminStatusBadge,
   AdminTextField,
 } from "@/components/synarava-cms";
-import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
-import { listStateToSearchString } from "@/lib/list-state";
 import {
   ADMIN_REVIEW_RATING_OPTIONS,
   ADMIN_REVIEW_SORT_OPTIONS,
@@ -34,13 +23,35 @@ import {
   adminReviewsListSchema,
   type AdminReviewsListState,
 } from "@/lib/admin/reviews-list-state";
+import { listStateToSearchString } from "@/lib/list-state";
 import type { AdminReviewListItem, AdminReviewListPage } from "@/lib/reviews/queries";
-import { missingReviewTranslationLocales } from "@/lib/reviews/translations";
-
-const REVIEW_GRID =
-  "xl:grid-cols-[2rem_minmax(0,1.2fr)_4.5rem_5rem_5rem_minmax(0,1.4fr)_8rem]";
+import { reviewLanguageLabel, reviewLocaleView } from "@/lib/reviews/translations";
+import { cn } from "@/lib/ui";
 
 type ProductOption = { id: string; slug: string; name: string };
+
+const STATUS_LABELS = { ALL: "All", PENDING: "New", PUBLISHED: "On the site", HIDDEN: "Hidden" };
+const SORT_LABELS = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  rating_desc: "Best rating first",
+  rating_asc: "Worst rating first",
+};
+
+/** Same order as the work: read the new ones, fix the broken ones, leave the rest. */
+function groupReviews(items: AdminReviewListItem[], requiredLocales: readonly string[]) {
+  const readsWrong = (item: AdminReviewListItem) =>
+    requiredLocales.some((code) =>
+      ["missing", "wrong"].includes(reviewLocaleView(item, code).state),
+    );
+  const live = items.filter((item) => item.status === "PUBLISHED");
+  return [
+    { label: "New", dot: "new", items: items.filter((item) => item.status === "PENDING") },
+    { label: "Wrong language on the site", dot: "warn", items: live.filter(readsWrong) },
+    { label: "On the site", dot: null, items: live.filter((item) => !readsWrong(item)) },
+    { label: "Hidden", dot: null, items: items.filter((item) => item.status === "HIDDEN") },
+  ].filter((group) => group.items.length > 0);
+}
 
 export function ReviewsCms({
   initialPage,
@@ -62,13 +73,21 @@ export function ReviewsCms({
   const [page, setPage] = useState(initialPage);
   const [state, setState] = useState(initialListState);
   const [queryDraft, setQueryDraft] = useState(initialListState.q);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [hideConfirmIds, setHideConfirmIds] = useState<string[] | null>(null);
-  const [suspectPublishIds, setSuspectPublishIds] = useState<string[] | null>(null);
-  const [actionState, setActionState] = useState<AdminReviewsActionState>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** Phones show the list or the review, not both. */
+  const [isOpen, setIsOpen] = useState(false);
+  const [confirming, setConfirming] = useState<"hide" | "publish" | null>(null);
   const [isPending, startTransition] = useTransition();
+  const inboxRef = useRef<HTMLElement>(null);
 
-  function navigate(next: AdminReviewsListState) {
+  const groups = groupReviews(page.items, requiredTranslationLocales);
+  const selected = page.items.find((item) => item.id === selectedId) ?? groups[0]?.items[0];
+  const activeFilters = (["status", "product", "rating", "locale", "from", "to"] as const).filter(
+    (key) => state[key] !== "" && state[key] !== "ALL",
+  ).length;
+
+  function navigate(patch: Partial<AdminReviewsListState>) {
+    const next = { ...state, page: "1", ...patch };
     setState(next);
     const qs = listStateToSearchString(adminReviewsListSchema, next);
     startTransition(() => {
@@ -76,64 +95,40 @@ export function ReviewsCms({
     });
   }
 
-  function toggleId(id: string) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  function search() {
+    if (queryDraft !== state.q) navigate({ q: queryDraft });
   }
 
-  function toggleAll() {
-    setSelected((current) => {
-      if (current.size === page.items.length) return new Set();
-      return new Set(page.items.map((item) => item.id));
-    });
+  function patchItem(id: string, patch: Partial<AdminReviewListItem>) {
+    setPage((current) => ({
+      ...current,
+      items: current.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
   }
 
-  function requestPublish(ids: string[]) {
-    const suspects = page.items.filter(
-      (item) => ids.includes(item.id) && (item.signals?.length ?? 0) > 0,
-    );
-    if (suspects.length > 0) {
-      setSuspectPublishIds(ids);
-      return;
-    }
-    runModerate(ids, "PUBLISHED");
-  }
-
-  function runModerate(
-    ids: string[],
-    status: "PUBLISHED" | "HIDDEN" | "PENDING",
-    confirmSuspect = false,
-  ) {
-    if (ids.length === 0) return;
+  function moderate(id: string, status: "PUBLISHED" | "HIDDEN", confirmSuspect = false) {
     startTransition(async () => {
       const formData = new FormData();
       formData.set("status", status);
+      formData.set("ids", id);
       if (confirmSuspect) formData.set("confirmSuspect", "true");
-      for (const id of ids) formData.append("ids", id);
       const result = await moderateProductReviewsAction(formData);
-      setActionState(result);
       if (result.error) pushToast({ message: result.error, tone: "error" });
       if (result.success) {
-        pushToast({ message: result.success, tone: "success" });
-        setPage((current) => ({
-          ...current,
-          items: current.items.map((item) =>
-            ids.includes(item.id) ? { ...item, status } : item,
-          ),
-        }));
-        setSelected(new Set());
+        pushToast({
+          message: status === "PUBLISHED" ? "The review is on the site." : "Hidden from the site.",
+          tone: "success",
+        });
+        // It moves to another group: keep the same review open.
+        setSelectedId(id);
+        patchItem(id, { status });
         router.refresh();
       }
-      setHideConfirmIds(null);
-      setSuspectPublishIds(null);
+      setConfirming(null);
     });
   }
 
-  function removePhoto(reviewId: string, photoId: string) {
+  function removePhoto(item: AdminReviewListItem, photoId: string) {
     startTransition(async () => {
       const formData = new FormData();
       formData.set("photoId", photoId);
@@ -141,433 +136,234 @@ export function ReviewsCms({
       if (result.error) pushToast({ message: result.error, tone: "error" });
       if (result.success) {
         pushToast({ message: result.success, tone: "success" });
-        setPage((current) => ({
-          ...current,
-          items: current.items.map((item) =>
-            item.id === reviewId
-              ? { ...item, photos: item.photos.filter((photo) => photo.id !== photoId) }
-              : item,
-          ),
-        }));
+        patchItem(item.id, { photos: item.photos.filter((photo) => photo.id !== photoId) });
         router.refresh();
       }
     });
   }
 
-  const empty = page.items.length === 0;
-
   return (
-    <div data-component="ReviewsCms" className="grid gap-6">
-      <AdminListWorkspace.Root>
-        <AdminListWorkspace.Header
-          tag="[ REVIEWS TABLE ]"
-          title="Buyer reviews"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <AdminButton
-                variant="secondary"
-                disabled={selected.size === 0 || isPending}
-                onClick={() => requestPublish([...selected])}
-              >
-                Publish
-              </AdminButton>
-              <AdminButton
-                variant="secondary"
-                disabled={selected.size === 0 || isPending}
-                onClick={() => runModerate([...selected], "PENDING")}
-              >
-                Pending
-              </AdminButton>
-              <AdminButton
-                variant="danger"
-                disabled={selected.size === 0 || isPending}
-                onClick={() => setHideConfirmIds([...selected])}
-              >
-                Hide
-              </AdminButton>
-            </div>
-          }
-        />
-        <AdminListWorkspace.Body>
-          <AdminAlert message={actionState.error} />
-          <div
-            className="adm-inset-x grid gap-3 border-b py-4 md:grid-cols-3 xl:grid-cols-4"
-            style={{ borderColor: "var(--adm-border)" }}
-          >
-            <AdminTextField
-              label="Search"
-              value={queryDraft}
-              onChange={(event) => setQueryDraft(event.target.value)}
-              onBlur={() => navigate({ ...state, q: queryDraft, page: "1" })}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  navigate({ ...state, q: queryDraft, page: "1" });
+    <section
+      ref={inboxRef}
+      data-component="ReviewsCms"
+      className="adm-glass adm-glass__panel adm-glass__inbox grid lg:min-h-[40rem] lg:grid-cols-[21rem_minmax(0,1fr)]"
+    >
+      <div
+        className={cn("min-w-0 lg:border-r", isOpen && "max-lg:hidden")}
+        style={{ borderColor: "var(--glass-divider)" }}
+      >
+        <div className="grid gap-3 p-4">
+          <AdminTextField
+            label="Search"
+            value={queryDraft}
+            onChange={(event) => setQueryDraft(event.target.value)}
+            onBlur={search}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                search();
+              }
+            }}
+            placeholder="Text, name, email, product"
+          />
+          <details open={activeFilters > 0 || undefined}>
+            <summary className="adm-glass__caption w-fit cursor-pointer font-semibold">
+              Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+            </summary>
+            <div className="mt-3 grid gap-3">
+              <AdminSelectField
+                label="Status"
+                value={state.status}
+                onChange={(event) =>
+                  navigate({ status: event.target.value as AdminReviewsListState["status"] })
                 }
-              }}
-              placeholder="Text, name, email, product"
-            />
-            <AdminSelectField
-              label="Status"
-              value={state.status}
-              onChange={(event) =>
-                navigate({
-                  ...state,
-                  status: event.target.value as AdminReviewsListState["status"],
-                  page: "1",
-                })
-              }
-            >
-              {ADMIN_REVIEW_STATUS_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </AdminSelectField>
-            <AdminSelectField
-              label="Product"
-              value={state.product}
-              onChange={(event) =>
-                navigate({ ...state, product: event.target.value, page: "1" })
-              }
-            >
-              <option value="ALL">All products</option>
-              {products.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name}
-                </option>
-              ))}
-            </AdminSelectField>
-            <AdminSelectField
-              label="Rating"
-              value={state.rating}
-              onChange={(event) =>
-                navigate({
-                  ...state,
-                  rating: event.target.value as AdminReviewsListState["rating"],
-                  page: "1",
-                })
-              }
-            >
-              {ADMIN_REVIEW_RATING_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value === "ALL" ? "All ratings" : `${value}★`}
-                </option>
-              ))}
-            </AdminSelectField>
-            <AdminSelectField
-              label="Locale"
-              value={state.locale}
-              onChange={(event) =>
-                navigate({
-                  ...state,
-                  locale: event.target.value as AdminReviewsListState["locale"],
-                  page: "1",
-                })
-              }
-            >
-              {(
-                ["ALL", ...localeTabs.map((tab) => tab.code)].filter(
-                  (value, index, all) => all.indexOf(value) === index,
-                ) as string[]
-              ).map((value) => (
-                <option key={value} value={value}>
-                  {value === "ALL" ? "All locales" : value.toUpperCase()}
-                </option>
-              ))}
-            </AdminSelectField>
-            <AdminSelectField
-              label="Sort"
-              value={state.sort}
-              onChange={(event) =>
-                navigate({
-                  ...state,
-                  sort: event.target.value as AdminReviewsListState["sort"],
-                  page: "1",
-                })
-              }
-            >
-              {ADMIN_REVIEW_SORT_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </AdminSelectField>
-            <AdminTextField
-              label="From"
-              type="date"
-              value={state.from}
-              onChange={(event) =>
-                navigate({ ...state, from: event.target.value, page: "1" })
-              }
-            />
-            <AdminTextField
-              label="To"
-              type="date"
-              value={state.to}
-              onChange={(event) =>
-                navigate({ ...state, to: event.target.value, page: "1" })
-              }
-            />
-          </div>
-
-          <AdminEntityList.Root>
-            <AdminEntityList.Header
-              gridClassName={REVIEW_GRID}
-              leading={
-                <input
-                  type="checkbox"
-                  aria-label="Select all reviews on this page"
-                  checked={page.items.length > 0 && selected.size === page.items.length}
-                  onChange={toggleAll}
+              >
+                {ADMIN_REVIEW_STATUS_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {STATUS_LABELS[value]}
+                  </option>
+                ))}
+              </AdminSelectField>
+              <AdminSelectField
+                label="Product"
+                value={state.product}
+                onChange={(event) => navigate({ product: event.target.value })}
+              >
+                <option value="ALL">All products</option>
+                {products.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name}
+                  </option>
+                ))}
+              </AdminSelectField>
+              <AdminSelectField
+                label="Rating"
+                value={state.rating}
+                onChange={(event) =>
+                  navigate({ rating: event.target.value as AdminReviewsListState["rating"] })
+                }
+              >
+                {ADMIN_REVIEW_RATING_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {value === "ALL" ? "All ratings" : `${value}★`}
+                  </option>
+                ))}
+              </AdminSelectField>
+              <AdminSelectField
+                label="Written in"
+                value={state.locale}
+                onChange={(event) => navigate({ locale: event.target.value })}
+              >
+                <option value="ALL">Any language</option>
+                {[...new Set([...localeTabs.map((tab) => tab.code), state.locale])]
+                  .filter((code) => code !== "ALL")
+                  .map((code) => (
+                    <option key={code} value={code}>
+                      {reviewLanguageLabel(code)}
+                    </option>
+                  ))}
+              </AdminSelectField>
+              <AdminSelectField
+                label="Sort"
+                value={state.sort}
+                onChange={(event) =>
+                  navigate({ sort: event.target.value as AdminReviewsListState["sort"] })
+                }
+              >
+                {ADMIN_REVIEW_SORT_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {SORT_LABELS[value]}
+                  </option>
+                ))}
+              </AdminSelectField>
+              <div className="grid grid-cols-2 gap-3">
+                <AdminTextField
+                  label="From"
+                  type="date"
+                  value={state.from}
+                  onChange={(event) => navigate({ from: event.target.value })}
                 />
-              }
-              columns={[
-                { key: "product", label: "Product" },
-                { key: "rating", label: "Rating" },
-                { key: "locale", label: "Locale" },
-                { key: "status", label: "Status" },
-                { key: "review", label: "Review" },
-                { key: "actions", label: "Actions", align: "end" },
-              ]}
-            />
-            {empty ? (
-              <div className="px-4 py-10 text-sm" style={{ color: "var(--adm-muted)" }}>
-                No reviews match these filters.
+                <AdminTextField
+                  label="To"
+                  type="date"
+                  value={state.to}
+                  onChange={(event) => navigate({ to: event.target.value })}
+                />
               </div>
-            ) : (
-              page.items.map((item) => (
-                <ReviewRow
-                  key={item.id}
-                  item={item}
-                  localeTabs={localeTabs}
-                  requiredTranslationLocales={requiredTranslationLocales}
-                  selected={selected.has(item.id)}
-                  onToggle={() => toggleId(item.id)}
-                  pending={isPending}
-                  onPublish={() => requestPublish([item.id])}
-                  onPending={() => runModerate([item.id], "PENDING")}
-                  onHide={() => setHideConfirmIds([item.id])}
-                  onRemovePhoto={(photoId) => removePhoto(item.id, photoId)}
-                  onItemChange={(next) =>
-                    setPage((current) => ({
-                      ...current,
-                      items: current.items.map((row) =>
-                        row.id === next.id ? next : row,
-                      ),
-                    }))
-                  }
-                />
-              ))
-            )}
-          </AdminEntityList.Root>
+            </div>
+          </details>
+        </div>
 
-          <div
-            className="flex items-center justify-between gap-3 px-4 py-4 text-xs"
-            style={{ color: "var(--adm-muted)" }}
-          >
-            <span>
-              Page {page.page} · {page.total} total
-            </span>
-            <div className="flex gap-2">
+        <nav aria-label="Reviews" className="px-2.5 pb-3 lg:max-h-[44rem] lg:overflow-y-auto">
+          {groups.length === 0 ? (
+            <p className="adm-glass__caption px-3 py-6">No reviews match these filters.</p>
+          ) : null}
+          {groups.map((group) => (
+            <section key={group.label} aria-label={group.label}>
+              <h2 className="adm-glass__caption px-3 pb-1.5 pt-3 font-semibold">
+                {group.label} · {group.items.length}
+              </h2>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="adm-glass__mail"
+                  aria-current={item.id === selected?.id}
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    setIsOpen(true);
+                    // On phones the review replaces the list: start at its top, not mid-text.
+                    if (window.innerWidth < 1024) inboxRef.current?.scrollIntoView();
+                  }}
+                >
+                  <ReviewProductPhoto src={item.productImageUrl} size={48} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{item.authorName}</span>
+                    <span className="adm-glass__caption block truncate">{item.productName}</span>
+                    <span className="adm-glass__caption block truncate">
+                      {item.body || item.title || `${item.rating}★`}
+                    </span>
+                  </span>
+                  {group.dot ? (
+                    <span className={`adm-glass__dot adm-glass__dot--${group.dot}`} aria-hidden="true" />
+                  ) : null}
+                </button>
+              ))}
+            </section>
+          ))}
+          {page.total > page.pageSize ? (
+            <div className="flex items-center justify-between gap-2 px-3 pt-4">
               <AdminButton
                 variant="secondary"
                 disabled={page.page <= 1 || isPending}
-                onClick={() => navigate({ ...state, page: String(page.page - 1) })}
+                onClick={() => navigate({ page: String(page.page - 1) })}
               >
                 Previous
               </AdminButton>
+              <span className="adm-glass__caption">Page {page.page}</span>
               <AdminButton
                 variant="secondary"
                 disabled={page.page * page.pageSize >= page.total || isPending}
-                onClick={() => navigate({ ...state, page: String(page.page + 1) })}
+                onClick={() => navigate({ page: String(page.page + 1) })}
               >
                 Next
               </AdminButton>
             </div>
-          </div>
-        </AdminListWorkspace.Body>
-      </AdminListWorkspace.Root>
+          ) : null}
+        </nav>
+      </div>
+
+      <div className={cn("flex min-w-0 flex-col", !isOpen && "max-lg:hidden")}>
+        <button
+          type="button"
+          className="adm-glass__link mx-5 mt-5 w-fit lg:hidden"
+          onClick={() => setIsOpen(false)}
+        >
+          All reviews
+        </button>
+        {selected ? (
+          <ReviewDetail
+            key={selected.id}
+            item={selected}
+            locales={localeTabs.map((tab) => tab.code.toLowerCase())}
+            requiredLocales={requiredTranslationLocales}
+            pending={isPending}
+            onPublish={() =>
+              selected.signals.length > 0
+                ? setConfirming("publish")
+                : moderate(selected.id, "PUBLISHED")
+            }
+            onHide={() => setConfirming("hide")}
+            onRemovePhoto={(photoId) => removePhoto(selected, photoId)}
+            onItemChange={(patch) => {
+              // The fix may move it to another group: keep the same review open.
+              setSelectedId((current) => current ?? selected.id);
+              patchItem(selected.id, patch);
+            }}
+          />
+        ) : null}
+      </div>
 
       <AdminConfirmModal
-        open={Boolean(hideConfirmIds)}
+        open={confirming === "hide"}
         title="Hide review?"
-        description="Hidden reviews leave the storefront and JSON-LD aggregate. You can restore them to Pending or Published later."
+        description="Visitors will no longer see it. You can publish it again at any time."
         confirmLabel="Hide"
         tone="danger"
         pending={isPending}
-        onCancel={() => setHideConfirmIds(null)}
-        onConfirm={() => {
-          if (hideConfirmIds) runModerate(hideConfirmIds, "HIDDEN");
-        }}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => selected && moderate(selected.id, "HIDDEN")}
       />
       <AdminConfirmModal
-        open={Boolean(suspectPublishIds)}
+        open={confirming === "publish"}
         title="Publish flagged review?"
-        description="One or more selected reviews have upload risk signals (duplicate image, rate pressure, etc.). Confirm only after a manual check."
+        description="Its photos have upload warnings. Publish only after you have looked at them."
         confirmLabel="Publish anyway"
         tone="danger"
         pending={isPending}
-        onCancel={() => setSuspectPublishIds(null)}
-        onConfirm={() => {
-          if (suspectPublishIds) runModerate(suspectPublishIds, "PUBLISHED", true);
-        }}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => selected && moderate(selected.id, "PUBLISHED", true)}
       />
-    </div>
-  );
-}
-
-function ReviewRow({
-  item,
-  localeTabs,
-  requiredTranslationLocales,
-  selected,
-  onToggle,
-  pending,
-  onPublish,
-  onPending,
-  onHide,
-  onRemovePhoto,
-  onItemChange,
-}: {
-  item: AdminReviewListItem;
-  localeTabs: AdminLocaleTab[];
-  requiredTranslationLocales: readonly string[];
-  selected: boolean;
-  onToggle: () => void;
-  pending: boolean;
-  onPublish: () => void;
-  onPending: () => void;
-  onHide: () => void;
-  onRemovePhoto: (photoId: string) => void;
-  onItemChange: (next: AdminReviewListItem) => void;
-}) {
-  const tone =
-    item.status === "PUBLISHED"
-      ? "published"
-      : item.status === "HIDDEN"
-        ? "archived"
-        : "pending";
-  const translations = item.translations ?? [];
-  const missing = missingReviewTranslationLocales(
-    { locale: item.locale, title: item.title, body: item.body },
-    translations,
-    requiredTranslationLocales,
-  );
-  const publishBlocked = missing.length > 0;
-
-  return (
-    <div className="border-b" style={{ borderColor: "var(--adm-border)" }}>
-      <AdminEntityList.Row gridClassName={REVIEW_GRID}>
-        <input
-          type="checkbox"
-          aria-label={`Select review by ${item.authorName}`}
-          checked={selected}
-          onChange={onToggle}
-        />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
-            {item.productName}
-          </p>
-          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
-            /{item.productSlug}
-          </p>
-        </div>
-        <span className="text-sm tabular-nums">{item.rating}★</span>
-        <span className="text-xs uppercase">{item.locale}</span>
-        <AdminStatusBadge tone={tone}>{item.status}</AdminStatusBadge>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium" style={{ color: "var(--adm-ink)" }}>
-            {item.title || "(no title)"}
-          </p>
-          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
-            {item.authorName} · {item.authorEmail}
-          </p>
-          <p className="mt-1 line-clamp-2 text-xs" style={{ color: "var(--adm-muted)" }}>
-            {item.body || "—"}
-          </p>
-          {publishBlocked ? (
-            <p className="mt-1 text-xs" style={{ color: "var(--adm-danger-ink)" }}>
-              Fill translations: {missing.map((code) => code.toUpperCase()).join(", ")}
-            </p>
-          ) : null}
-          {(item.signals?.length ?? 0) > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {[...new Set(item.signals.map((signal) => signal.signal))].map((signal) => {
-                const meta =
-                  REVIEW_UPLOAD_SIGNAL_LABELS[
-                    signal as keyof typeof REVIEW_UPLOAD_SIGNAL_LABELS
-                  ];
-                return (
-                  <AdminSignalChip
-                    key={signal}
-                    label={meta?.en ?? signal}
-                    tooltip={meta?.en ?? signal}
-                    tone="warn"
-                    icon={<span aria-hidden="true">!</span>}
-                    value={meta?.short ?? signal}
-                  />
-                );
-              })}
-            </div>
-          ) : null}
-          {(item.photos?.length ?? 0) > 0 ? (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {item.photos.map((photo) => (
-                <li key={photo.id} className="relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/admin/api/review-photo/${encodeURIComponent(photo.id)}`}
-                    alt=""
-                    width={64}
-                    height={64}
-                    className="size-16 object-cover"
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-0 top-0 bg-background/90 px-1 text-[10px]"
-                    onClick={() => onRemovePhoto(photo.id)}
-                    disabled={pending}
-                    aria-label={`Remove photo ${photo.position + 1}`}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
-          <AdminIconButton
-            label="Publish"
-            tooltip={
-              publishBlocked
-                ? `Fill translations: ${missing.map((code) => code.toUpperCase()).join(", ")}`
-                : (item.signals?.length ?? 0) > 0
-                  ? "Flagged upload — confirm before publish"
-                  : "Publish to storefront"
-            }
-            onClick={onPublish}
-            disabled={pending || publishBlocked}
-          >
-            <Upload className="size-3.5" aria-hidden="true" />
-          </AdminIconButton>
-          <AdminIconButton label="Pending" tooltip="Return to pending" onClick={onPending} disabled={pending}>
-            <RotateCcw className="size-3.5" aria-hidden="true" />
-          </AdminIconButton>
-          <AdminIconButton label="Hide" tooltip="Hide from storefront" onClick={onHide} disabled={pending}>
-            <EyeOff className="size-3.5" aria-hidden="true" />
-          </AdminIconButton>
-        </div>
-      </AdminEntityList.Row>
-      <div className="adm-inset-x pb-4">
-        <ReviewTranslationCard
-          item={{ ...item, translations }}
-          localeTabs={localeTabs}
-          requiredTranslationLocales={requiredTranslationLocales}
-          onItemChange={onItemChange}
-        />
-      </div>
-    </div>
+    </section>
   );
 }

@@ -1,4 +1,5 @@
 import { BOOTSTRAP_LOCALES } from "@/lib/i18n/locales";
+import { detectReviewLanguage } from "@/lib/reviews/detect-language";
 
 /**
  * Bootstrap fallback only (tests / cold paths). Prefer
@@ -36,9 +37,51 @@ function hasText(value: string | null | undefined): boolean {
   return Boolean(value?.trim());
 }
 
-/** A locale translation is filled when title and body are both non-empty. */
-export function isReviewTranslationFilled(copy: ReviewTranslationCopy): boolean {
-  return hasText(copy.title) && hasText(copy.body);
+/** A locale translation is filled when it has a body, and a title if the original has one. */
+export function isReviewTranslationFilled(
+  copy: ReviewTranslationCopy,
+  original: { title: string },
+): boolean {
+  return hasText(copy.body) && (hasText(copy.title) || !hasText(original.title));
+}
+
+/** The language the buyer wrote in: an admin's choice, else what the text says, else the form's. */
+export function reviewLanguage(review: {
+  locale: string;
+  localeConfirmed: boolean;
+  body: string;
+}): string {
+  const stored = review.locale.trim().toLowerCase();
+  return review.localeConfirmed ? stored : (detectReviewLanguage(review.body) ?? stored);
+}
+
+export type ReviewLocaleView = {
+  /** own: the buyer's words. missing: visitors get the original. wrong: a "translation" in another language. */
+  state: "own" | "translated" | "missing" | "wrong";
+  /** Language visitors really read on this locale's pages. */
+  shownIn: string;
+};
+
+/** What visitors of one locale really read, for the admin. */
+export function reviewLocaleView(
+  review: ReviewOriginalCopy & {
+    localeConfirmed: boolean;
+    translations: readonly ReviewTranslationCopy[];
+  },
+  code: string,
+): ReviewLocaleView {
+  const language = reviewLanguage(review);
+  const row = review.translations.find((item) => item.locale.toLowerCase() === code);
+  const showsOriginal =
+    code === review.locale.trim().toLowerCase()
+    || !row
+    || !isReviewTranslationFilled(row, review)
+    || row.body.trim() === review.body.trim();
+  if (showsOriginal) {
+    return { state: code === language ? "own" : "missing", shownIn: language };
+  }
+  const shownIn = detectReviewLanguage(row.body) ?? code;
+  return { state: shownIn === code ? "translated" : "wrong", shownIn };
 }
 
 /**
@@ -59,7 +102,7 @@ export function missingReviewTranslationLocales(
     .filter((code) => code !== originalCode)
     .filter((code) => {
       const row = byLocale.get(code);
-      return !row || !isReviewTranslationFilled(row);
+      return !row || !isReviewTranslationFilled(row, original);
     });
 }
 
@@ -80,7 +123,7 @@ export function resolveReviewPublicCopy(
     return { title: original.title, body: original.body };
   }
   const match = (translations ?? []).find((row) => row.locale.toLowerCase() === code);
-  if (match && isReviewTranslationFilled(match)) {
+  if (match && isReviewTranslationFilled(match, original)) {
     return { title: match.title, body: match.body };
   }
   // Partial translation: still fall back field-by-field to original.
