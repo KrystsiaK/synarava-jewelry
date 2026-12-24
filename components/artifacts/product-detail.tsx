@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 
 import { ProductPurchasePanel } from "@/components/commerce/product-purchase-panel";
+import { ProductPairingCarousel } from "@/components/commerce/product-pairing-carousel";
 import { ProductPairingAwareGallery } from "@/components/commerce/product-pairing-gallery";
 import {
   ProductPairingSelectionProvider,
@@ -96,7 +97,7 @@ function HeroSpacer() {
 
 /**
  * On phones the hero dissolves (`max-lg:contents`) so its blocks interleave with
- * the reviews by `order`: photo, title + purchase, reviews, story, specs.
+ * the rest by `order`: photo, title + purchase, pairings, reviews, story, specs.
  * On desktop it is one row: the text column runs from the top edge of
  * the photo to its bottom edge.
  */
@@ -112,8 +113,6 @@ function ProductHero({
   freeShippingMinimum: FreeShippingMoney | null;
 }) {
   const { t, locale, plural } = useTranslations();
-  const pairing = useOptionalProductPairingSelection();
-  const hasPairs = (pairing?.partners.length ?? 0) > 0;
   const heroDescription =
     product.shortDescription.trim() ||
     truncateText(plainTextFromRichText(product.description), 220);
@@ -122,7 +121,6 @@ function ProductHero({
   return (
     <header
       data-component="ProductHero"
-      data-pairing={hasPairs ? "true" : undefined}
       className="max-lg:contents lg:pb-14 lg:pt-7"
     >
       <div className="site-shell max-lg:contents lg:grid lg:grid-cols-12 lg:gap-x-10 xl:gap-x-16">
@@ -163,11 +161,7 @@ function ProductHero({
                 reveal
                 text={product.title}
                 accentClassName="italic text-couture-red"
-                className={`text-balance tracking-[-0.02em] text-[1.875rem] leading-[1.02] md:text-[2.75rem] lg:leading-[0.98] -ml-[0.12em] !pb-[0.34em] !pt-[0.16em] ${
-                  hasPairs
-                    ? "lg:text-[clamp(1.9rem,3.1vw,2.65rem)]"
-                    : "lg:text-[clamp(2.4rem,min(5.3vw,8svh),4.75rem)]"
-                }`}
+                className="text-balance tracking-[-0.02em] text-[1.875rem] leading-[1.02] md:text-[2.75rem] lg:text-[clamp(2.4rem,min(5.3vw,8svh),4.75rem)] lg:leading-[0.98] -ml-[0.12em] !pb-[0.34em] !pt-[0.16em]"
               />
             </div>
           </div>
@@ -1043,6 +1037,7 @@ export function ProductDetail({
           isSignedIn={isSignedIn}
           freeShippingMinimum={freeShippingMinimum}
         />
+        <ProductPairingCarousel />
         {reviews && formTimingToken ? (
           <ProductReviews
             productSlug={product.slug}

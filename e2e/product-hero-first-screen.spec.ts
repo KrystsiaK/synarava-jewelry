@@ -334,14 +334,13 @@ test.describe("ProductHero first screen", () => {
       }
 
       await page.goto(`/en/products/${base.slug}`);
-      await expect(page.locator('[data-component="ProductHero"][data-pairing="true"]')).toBeVisible();
       await expect(page.locator('[data-component="ProductPairingCarousel"]')).toHaveCount(1);
       if (state.enabled) {
         await expect(page.locator('[data-component="AnnouncementMarquee"]')).toBeVisible();
       } else {
         await expect(page.locator('[data-component="AnnouncementMarquee"]')).toHaveCount(0);
       }
-      // Fold check: data-pairing="true" with base Add to cart (carousel visible).
+      // Fold check: base Add to cart; the pairings sit below the hero.
       // Kit CTA fold at 1440×900 remains covered by product-pairings.spec.ts.
 
       for (const viewport of FOLD_VIEWPORTS) {

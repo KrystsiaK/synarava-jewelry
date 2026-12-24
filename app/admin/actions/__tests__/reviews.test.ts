@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  changeProductReviewLocale: vi.fn(),
   requireAdminSession: vi.fn(),
   setProductReviewStatus: vi.fn(),
   setProductReviewsSettings: vi.fn(),
@@ -13,7 +14,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/admin-session", () => ({
   requireAdminSession: mocks.requireAdminSession,
 }));
+vi.mock("@/lib/reviews/site-locales", () => ({
+  getReviewSiteLocales: async () => ["en", "pt", "ru"],
+}));
 vi.mock("@/lib/reviews/mutations", () => ({
+  changeProductReviewLocale: mocks.changeProductReviewLocale,
   setProductReviewStatus: mocks.setProductReviewStatus,
   ReviewPublishTranslationsError: class ReviewPublishTranslationsError extends Error {
     missingLocales: string[];
@@ -43,6 +48,7 @@ vi.mock("@/lib/content/revalidate-storefront", () => ({
 }));
 
 import {
+  changeProductReviewLocaleAction,
   moderateProductReviewsAction,
   saveProductReviewsSettingsAction,
 } from "../reviews";
@@ -64,6 +70,23 @@ describe("admin review actions", () => {
     formData.append("ids", "r1");
     await expect(moderateProductReviewsAction(formData)).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.setProductReviewStatus).not.toHaveBeenCalled();
+  });
+
+  it("changes the original language only with a session and a known language", async () => {
+    mocks.changeProductReviewLocale.mockResolvedValue([]);
+    await expect(changeProductReviewLocaleAction("r1", "xx")).resolves.toHaveProperty("error");
+    expect(mocks.changeProductReviewLocale).not.toHaveBeenCalled();
+
+    // Polish is not a site locale, buyers still write in it.
+    await expect(changeProductReviewLocaleAction("r1", "pl")).resolves.toMatchObject({
+      success: expect.stringContaining("Polish"),
+      translations: [],
+    });
+
+    mocks.changeProductReviewLocale.mockClear();
+    mocks.requireAdminSession.mockRejectedValue(new Error("NEXT_REDIRECT"));
+    await expect(changeProductReviewLocaleAction("r1", "pt")).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.changeProductReviewLocale).not.toHaveBeenCalled();
   });
 
   it("publishes selected reviews when authenticated", async () => {

@@ -32,8 +32,8 @@ beforeEach(() => {
   });
 });
 
-describe("ProductPairingCarousel equal grid", () => {
-  it("places cards in an equal CSS grid that does not size from title length", () => {
+describe("ProductPairingCarousel row", () => {
+  it("gives every card the same width, which does not size from title length", () => {
     mocks.useOptionalProductPairingSelection.mockReturnValue({
       partners: [
         {
@@ -73,11 +73,9 @@ describe("ProductPairingCarousel equal grid", () => {
 
     render(<ProductPairingCarousel />);
 
-    const grid = document.querySelector('[data-pairing-grid="equal"]');
-    expect(grid).toBeTruthy();
-    expect(grid).toHaveClass("grid");
-    expect(grid).toHaveClass("grid-cols-2");
-    expect(grid).toHaveClass("md:grid-cols-4");
+    const items = screen.getAllByRole("listitem");
+    expect(new Set(items.map((item) => item.className)).size).toBe(1);
+    expect(items[0]).toHaveClass("w-36", "shrink-0");
 
     const cards = screen.getAllByRole("button");
     expect(cards).toHaveLength(3);
@@ -88,7 +86,6 @@ describe("ProductPairingCarousel equal grid", () => {
       expect(card.className).not.toMatch(/shrink-0/);
     }
 
-    const titles = grid!.querySelectorAll(".line-clamp-2");
-    expect(titles).toHaveLength(3);
+    expect(document.querySelectorAll(".line-clamp-2")).toHaveLength(3);
   });
 });

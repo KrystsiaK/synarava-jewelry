@@ -679,13 +679,6 @@ body:has(.artifact-nav[data-overlay="true"]) #main-content > .announcement-marqu
   }
 }
 
-/* Short desktop fold (e.g. 1280×720): smaller pairing photos keep Add to cart on screen. */
-@media (min-width: 1024px) and (max-height: 760px) {
-  [data-component="ProductPairingCarousel"] button span.relative.block {
-    max-height: 4.25rem;
-  }
-}
-
 /*
  * Header glass: frosted fallback by default (Safari/Firefox).
  * Blink upgrades to SVG refraction via html[data-backdrop-filter-url="true"]
