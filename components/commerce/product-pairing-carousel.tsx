@@ -21,7 +21,7 @@ export function ProductPairingCarousel() {
       </p>
       <ul
         data-pairing-grid="equal"
-        className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-2 md:grid-cols-4"
       >
         {pairing.partners.map((partner) => {
           const selected = pairing.selectedPartner?.product.slug === partner.product.slug;

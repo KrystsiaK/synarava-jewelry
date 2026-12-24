@@ -52,11 +52,11 @@
   "privacyConsent": {
     "eyebrow": "Scelte sulla privacy",
     "title": "La Sua privacy, la Sua scelta",
-    "description": "Utilizziamo l’archiviazione necessaria per il funzionamento del negozio. Con il Suo consenso, possiamo anche ricordare le preferenze, misurare l’uso del sito e supportare pubblicità pertinenti. Rifiutare i cookie opzionali non limita gli acquisti.",
+    "description": "Cookie per statistiche e pubblicità",
     "policyLink": "Leggere i dettagli sui cookie",
-    "acceptAll": "Accetta tutti",
-    "rejectAll": "Rifiuta gli opzionali",
-    "customize": "Personalizza",
+    "acceptAll": "Accetta",
+    "rejectAll": "Rifiuta",
+    "customize": "Scegli",
     "preferencesTitle": "Preferenze cookie",
     "preferencesDescription": "Scelga ciascuna finalità opzionale separatamente. Può tornare in qualsiasi momento da Impostazioni cookie nel piè di pagina.",
     "necessaryTitle": "Strettamente necessari",
@@ -359,17 +359,12 @@
     "unavailableBackToCart": "Torna al carrello"
   },
   "product": {
-    "stock": {
-      "one": "{count} disponibile",
-      "other": "{count} disponibili"
-    },
     "optionUnavailable": "Questa opzione non è disponibile",
     "restockNotice": "Di nuovo disponibile tra circa 10 giorni",
     "shopifyUnavailable": "Non disponibile",
     "selectOption": "Seleziona un’opzione",
     "currentlyUnavailable": "Al momento non disponibile",
     "outOfStock": "Esaurito",
-    "availableWithoutCount": "Disponibile",
     "imageUnavailable": "Immagine non disponibile",
     "galleryLabel": "Immagini del prodotto",
     "showImage": "Mostra immagine {current} di {total}",
@@ -457,11 +452,17 @@
       "soldOut": "Esaurito",
       "addKit": "Aggiungi set",
       "addCurrentOnly": "Aggiungi solo {title}",
-      "kitTotal": "Totale del set {total}",
       "partnerSectionLabel": "Pezzo da abbinare",
-      "partnerEyebrow": "Indossato con",
-      "kitUnavailableNotice": "{title} è esaurito",
-      "kitTotalLabel": "Totale del set"
+      "partnerEyebrow": "Indossato con"
+    },
+    "aboutPiece": "Il gioiello",
+    "trust": {
+      "freeShipping": "Spedizione gratuita",
+      "portugal": "Portogallo",
+      "portugalFrom": "Portogallo, da {amount}",
+      "returnDays": "entro 14 giorni",
+      "steel": "Acciaio {grade}",
+      "goldPlated": "placcato oro {karat}"
     }
   },
   "profile": {
@@ -622,7 +623,6 @@
   },
   "reviews": {
     "title": "Recensioni dei clienti",
-    "noRatings": "Ancora nessuna valutazione",
     "count": {
       "one": "{count} recensione",
       "other": "{count} recensioni"
@@ -647,7 +647,6 @@
     "publish": "Invia recensione",
     "storedNotice": "Le recensioni possono essere moderate prima di apparire. La Sua e-mail non viene mai mostrata pubblicamente.",
     "firstTitle": "Sia il primo a recensire questo pezzo.",
-    "firstBody": "Condivida dettagli che aiutino un altro cliente a scegliere con fiducia.",
     "verifiedBuyer": "Acquirente verificato",
     "merchantReply": "Risposta Synarava",
     "form": {
@@ -685,7 +684,9 @@
       "visibilityDevice": "Visibile solo su questo dispositivo.",
       "hide": "Nascondi su questo dispositivo",
       "hideAria": "Nascondi questa recensione in attesa su questo dispositivo"
-    }
+    },
+    "otherPiecesTitle": "Recensioni di altri pezzi Synarava",
+    "write": "Scrivi una recensione"
   },
   "service": {
     "contactTitle": "Le serve una risposta specifica?",

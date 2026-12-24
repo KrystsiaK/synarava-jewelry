@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { createReviewFormTimingToken } from "@/lib/reviews/photo-security";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 import { ProductReviews } from "../product-reviews";
 
 const reviews = [
@@ -49,6 +50,8 @@ describe("ProductReviews", () => {
       />,
     );
 
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Write a review" }));
     expect(screen.getByRole("radiogroup", { name: "Your rating" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "5 stars" })).toBeInTheDocument();
     expect(screen.getByLabelText("Review (optional)")).toHaveAttribute("maxlength", "2000");
@@ -56,6 +59,21 @@ describe("ProductReviews", () => {
     expect(screen.getByLabelText(/^Photos/i)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit review" })).toBeInTheDocument();
+  });
+
+  it("shows other pieces' reviews, labelled so, only while the product has none", () => {
+    const otherReviews = [
+      { id: "o1", rating: 5, quote: "Lovely clasp.", authorFirstName: "Marta", product: { slug: "sun-ring", title: "Sun Ring" } },
+    ] as unknown as WornByYouReview[];
+    const common = { productSlug: "lava-ring", locale: "en" as const, formTimingToken: token, otherReviews };
+    const { rerender } = render(
+      <ProductReviews {...common} data={{ reviews: [], average: null, count: 0 }} />,
+    );
+    expect(screen.getByRole("heading", { name: "Reviews of other Synarava pieces" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sun Ring" })).toHaveAttribute("href", "/en/products/sun-ring");
+
+    rerender(<ProductReviews {...common} data={{ reviews, average: 5, count: 1 }} />);
+    expect(screen.queryByText("Lovely clasp.")).not.toBeInTheDocument();
   });
 
   it("renders a signed-in pending draft card above published reviews", () => {

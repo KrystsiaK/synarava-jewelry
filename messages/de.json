@@ -107,18 +107,23 @@
   "product": {
     "restockNotice": "Wieder verfügbar in etwa 10 Tagen",
     "outOfStock": "Nicht vorrätig",
-    "availableWithoutCount": "Verfügbar",
     "pairings": {
       "carouselLabel": "Zusammen tragen",
       "carouselTitle": "Zusammen tragen",
       "soldOut": "Ausverkauft",
       "addKit": "Set hinzufügen",
       "addCurrentOnly": "Nur {title}",
-      "kitTotal": "Set insgesamt {total}",
       "partnerSectionLabel": "Partnerstück",
-      "partnerEyebrow": "Getragen mit",
-      "kitUnavailableNotice": "{title} ist nicht vorrätig",
-      "kitTotalLabel": "Set-Summe"
+      "partnerEyebrow": "Getragen mit"
+    },
+    "aboutPiece": "Über das Stück",
+    "trust": {
+      "freeShipping": "Kostenloser Versand",
+      "portugal": "Portugal",
+      "portugalFrom": "Portugal ab {amount}",
+      "returnDays": "innerhalb von 14 Tagen",
+      "steel": "Stahl {grade}",
+      "goldPlated": "{karat} vergoldet"
     }
   },
   "announcement": {
@@ -154,7 +159,9 @@
       "visibilityDevice": "Nur auf diesem Gerät sichtbar.",
       "hide": "Auf diesem Gerät ausblenden",
       "hideAria": "Diese ausstehende Bewertung auf diesem Gerät ausblenden"
-    }
+    },
+    "otherPiecesTitle": "Bewertungen anderer Synarava-Stücke",
+    "write": "Bewertung schreiben"
   },
   "wornByYou": {
     "eyebrow": "Verzeichnis der Briefe",

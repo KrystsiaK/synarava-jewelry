@@ -93,6 +93,7 @@ function ProductMediaGalleryInner({
   const [zoomed, setZoomed] = useState(false);
   const [failedSources, setFailedSources] = useState<Set<string>>(() => new Set());
   const zoomScrollRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef<number | null>(null);
   const active = media[activeIndex] ?? media[0];
   const count = media.length;
 
@@ -129,9 +130,9 @@ function ProductMediaGalleryInner({
 
   return (
     <section data-component="ProductMediaGallery" aria-label={t("product.galleryLabel")} className="min-w-0">
-      <div className="grid gap-3 md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-4">
+      <div className="relative grid md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-4">
         <div
-          className="order-2 flex snap-x gap-2 overflow-x-auto pb-1 md:order-1 md:grid md:max-h-[42rem] md:content-start md:overflow-y-auto md:pb-0" // pragma: allowlist secret
+          className="order-2 flex justify-center max-md:absolute max-md:inset-x-0 max-md:bottom-7 max-md:z-10 md:order-1 md:grid md:max-h-[42rem] md:content-start md:justify-stretch md:gap-2 md:overflow-y-auto" // pragma: allowlist secret
         >
           {media.map((item, index) => {
             const companion = "companionSrc" in item ? item.companionSrc : undefined;
@@ -142,10 +143,15 @@ function ProductMediaGalleryInner({
               aria-label={t("product.showImage", { current: index + 1, total: count })}
               aria-pressed={index === activeIndex}
               onClick={() => select(index)}
-              className="relative aspect-square size-14 shrink-0 snap-start overflow-hidden border border-foreground/16 bg-surface transition-[border-color,opacity] duration-200 hover:border-foreground/55 aria-pressed:border-couture-red aria-pressed:opacity-100 md:h-[4.5rem] md:w-full"
+              className="group/thumb relative grid h-6 min-w-6 shrink-0 place-items-center overflow-hidden transition-[border-color] duration-200 md:h-[4.5rem] md:w-full md:border md:border-foreground/16 md:bg-surface md:hover:border-foreground/55 md:aria-pressed:border-couture-red"
             >
+              {/* Phones: a dot over the photo instead of a thumbnail. */}
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 bg-white/65 shadow-[0_0_3px_rgba(0,0,0,0.45)] transition-[width] duration-200 group-aria-pressed/thumb:w-[1.125rem] group-aria-pressed/thumb:bg-white md:hidden"
+              />
               {companion ? (
-                <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
+                <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10 max-md:hidden">
                   <span className="relative">
                     <Image src={item.src} alt="" fill sizes="36px" className="object-cover" onError={() => markFailed(item.src)} />
                   </span>
@@ -154,20 +160,17 @@ function ProductMediaGalleryInner({
                   </span>
                 </span>
               ) : failedSources.has(item.src) ? (
-                <span className="absolute inset-0 grid place-items-center text-xs text-foreground/55" aria-hidden="true">×</span>
+                <span className="absolute inset-0 grid place-items-center text-xs text-foreground/55 max-md:hidden" aria-hidden="true">×</span>
               ) : (
                 <Image
                   src={item.src}
                   alt=""
                   fill
                   sizes="72px"
-                  className="object-cover"
+                  className="object-cover max-md:hidden"
                   onError={() => markFailed(item.src)}
                 />
               )}
-              <span className="absolute bottom-1 right-1 bg-background/88 px-1 py-0.5 text-[0.58rem] font-semibold tabular-nums text-foreground md:hidden">
-                {String(index + 1).padStart(2, "0")}
-              </span>
             </button>
             );
           })}
@@ -177,7 +180,14 @@ function ProductMediaGalleryInner({
           type="button"
           aria-label={t("product.enlargeImage", { current: activeIndex + 1, total: count })}
           onClick={() => setLightboxOpen(true)}
-          className="group relative order-1 max-lg:h-[min(45svh,24rem)] overflow-hidden bg-surface md:order-2 md:h-[min(70svh,42rem)]"
+          onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(event) => {
+            const delta = (event.changedTouches[0]?.clientX ?? 0) - (touchStartX.current ?? 0);
+            if (touchStartX.current == null || count < 2 || Math.abs(delta) < 40) return;
+            event.preventDefault(); // a swipe must not also open the lightbox
+            move(delta < 0 ? 1 : -1);
+          }}
+          className="group relative order-1 h-[var(--pdp-photo-height)] touch-pan-y overflow-hidden bg-surface md:order-2"
         >
           {activeCompanion ? (
             <span className="absolute inset-0 grid grid-cols-2 gap-px bg-foreground/10">
@@ -222,10 +232,10 @@ function ProductMediaGalleryInner({
               onError={() => markFailed(active.src)}
             />
           )}
-          <span className="absolute left-3 top-3 bg-background/90 px-2.5 py-1.5 text-[0.65rem] font-semibold tracking-[0.14em] text-foreground backdrop-blur-sm">
+          <span className="absolute left-3 top-3 max-md:hidden bg-background/90 px-2.5 py-1.5 text-[0.65rem] font-semibold tracking-[0.14em] text-foreground backdrop-blur-sm">
             {position}
           </span>
-          <span className="absolute bottom-3 right-3 flex min-h-11 items-center gap-2 bg-background/92 px-3.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-background">
+          <span className="absolute bottom-3 right-3 flex max-md:hidden min-h-11 items-center gap-2 bg-background/92 px-3.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-background">
             <ZoomIcon /> {t("product.viewLarger")}
           </span>
         </button>

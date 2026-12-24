@@ -154,19 +154,12 @@
     "wornTogetherWith": "Носится вместе с {titles}"
   },
   "product": {
-    "stock": {
-      "one": "{count} в наличии",
-      "few": "{count} в наличии",
-      "many": "{count} в наличии",
-      "other": "{count} в наличии"
-    },
     "optionUnavailable": "Этот вариант недоступен",
     "restockNotice": "Снова в наличии примерно через 10 дней",
     "shopifyUnavailable": "Недоступно",
     "selectOption": "Выберите вариант",
     "currentlyUnavailable": "Сейчас недоступно",
     "outOfStock": "Нет в наличии",
-    "availableWithoutCount": "В наличии",
     "imageUnavailable": "Изображение недоступно",
     "galleryLabel": "Изображения изделия",
     "showImage": "Показать изображение {current} из {total}",
@@ -256,16 +249,21 @@
       "soldOut": "Нет в наличии",
       "addKit": "Добавить комплект",
       "addCurrentOnly": "Только {title}",
-      "kitTotal": "Итого комплект {total}",
       "partnerSectionLabel": "Парный товар",
-      "partnerEyebrow": "Носится с",
-      "kitUnavailableNotice": "{title} — нет в наличии",
-      "kitTotalLabel": "Итого комплект"
+      "partnerEyebrow": "Носится с"
+    },
+    "aboutPiece": "Об украшении",
+    "trust": {
+      "freeShipping": "Доставка бесплатно",
+      "portugal": "Португалия",
+      "portugalFrom": "Португалия, от {amount}",
+      "returnDays": "в течение 14 дней",
+      "steel": "Сталь {grade}",
+      "goldPlated": "позолота {karat}"
     }
   },
   "reviews": {
     "title": "Отзывы покупателей",
-    "noRatings": "Пока нет оценок",
     "count": {
       "one": "{count} отзыв",
       "few": "{count} отзыва",
@@ -294,7 +292,6 @@
     "publish": "Отправить отзыв",
     "storedNotice": "Отзывы могут пройти модерацию перед публикацией. Ваш email никогда не показывается публично.",
     "firstTitle": "Будьте первым, кто оценит это изделие.",
-    "firstBody": "Поделитесь деталями, которые помогут другому покупателю выбрать увереннее.",
     "verifiedBuyer": "Проверенный покупатель",
     "merchantReply": "Ответ Synarava",
     "form": {
@@ -332,7 +329,9 @@
       "visibilityDevice": "Видите только на этом устройстве.",
       "hide": "Скрыть на этом устройстве",
       "hideAria": "Скрыть этот отзыв на проверке на этом устройстве"
-    }
+    },
+    "otherPiecesTitle": "Отзывы о других украшениях Synarava",
+    "write": "Написать отзыв"
   },
   "legal": {
     "common": {
