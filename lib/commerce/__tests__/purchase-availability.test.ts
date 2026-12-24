@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { purchaseStockSignal } from "@/lib/commerce/purchase-availability";
 
 describe("purchaseStockSignal", () => {
-  it("shows a green in-stock count when purchasable with positive qty", () => {
+  it("is available, without a stock count, when purchasable", () => {
     expect(
       purchaseStockSignal({
         selectedVariant: { available: true, stockOnHand: 3 },
@@ -11,13 +11,11 @@ describe("purchaseStockSignal", () => {
       }),
     ).toEqual({
       canPurchase: true,
-      showInStockDot: true,
-      labelKind: "in_stock_count",
-      stockOnHand: 3,
+      labelKind: "available",
     });
   });
 
-  it("keeps CTA enabled at zero qty without a green 0-in-stock signal (CONTINUE/untracked)", () => {
+  it("keeps CTA enabled at zero qty (CONTINUE/untracked)", () => {
     expect(
       purchaseStockSignal({
         selectedVariant: { available: true, stockOnHand: 0 },
@@ -25,9 +23,7 @@ describe("purchaseStockSignal", () => {
       }),
     ).toEqual({
       canPurchase: true,
-      showInStockDot: false,
       labelKind: "available",
-      stockOnHand: 0,
     });
   });
 
@@ -39,9 +35,7 @@ describe("purchaseStockSignal", () => {
       }),
     ).toEqual({
       canPurchase: false,
-      showInStockDot: false,
       labelKind: "out_of_stock",
-      stockOnHand: 0,
     });
   });
 

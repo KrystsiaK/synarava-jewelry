@@ -41,16 +41,19 @@ import { hasFitFilm } from "@/lib/catalog/taxonomy";
 import { characteristicGroupLabel, characteristicUnit } from "@/lib/products/characteristics";
 import { normalizeLocale } from "@/lib/i18n/locales";
 import { formatDisplayTitle } from "@/lib/ui/display-title-words";
-import { ShareNetwork as Share2, Star } from "@phosphor-icons/react/ssr";
+import { Plus, ShareNetwork as Share2, Star } from "@phosphor-icons/react/ssr";
 import { ProductReviews } from "@/components/reviews/product-reviews";
+import { ProductTrust } from "@/components/commerce/product-trust";
 import { WishlistHeartButton } from "@/components/commerce/wishlist-heart-button";
 import { truncateText } from "@/lib/text/truncate";
 import { useCanHover } from "@/lib/hooks/use-can-hover";
+import type { FreeShippingMoney } from "@/lib/content/announcement-bar-fields";
 import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ─── Share ──────────────────────────────────────────────────────── */
-function ShareButton({ title, compact = false }: { title: string; compact?: boolean }) {
+function ShareButton({ title }: { title: string }) {
   const { t } = useTranslations();
   const [copied, setCopied] = useState(false);
 
@@ -73,12 +76,10 @@ function ShareButton({ title, compact = false }: { title: string; compact?: bool
     <button
       type="button"
       onClick={handleShare}
-      className={`inline-flex items-center text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline ${
-        compact ? "gap-1.5 text-xs" : "gap-2 text-sm"
-      }`}
+      className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
     >
       <Share2
-        className={`text-couture-red ${compact ? "size-4" : "size-5"}`}
+        className="size-5 text-couture-red"
         weight="regular"
         aria-hidden="true"
       />
@@ -88,14 +89,27 @@ function ShareButton({ title, compact = false }: { title: string; compact?: bool
 }
 
 /* ─── Hero ───────────────────────────────────────────────────────── */
+/** Shares out the height left beside the photo, capped so no odd hole opens up. */
+function HeroSpacer() {
+  return <div aria-hidden="true" className="max-h-24 min-h-6 grow max-lg:hidden" />;
+}
+
+/**
+ * On phones the hero dissolves (`max-lg:contents`) so its blocks interleave with
+ * the reviews by `order`: photo, title + purchase, reviews, story, specs.
+ * On desktop it is one row: the text column runs from the top edge of
+ * the photo to its bottom edge.
+ */
 function ProductHero({
   product,
   reviews,
   isSignedIn,
+  freeShippingMinimum,
 }: {
   product: ProductSummary;
   reviews: ProductReviewsData | null;
   isSignedIn: boolean;
+  freeShippingMinimum: FreeShippingMoney | null;
 }) {
   const { t, locale, plural } = useTranslations();
   const pairing = useOptionalProductPairingSelection();
@@ -109,19 +123,11 @@ function ProductHero({
     <header
       data-component="ProductHero"
       data-pairing={hasPairs ? "true" : undefined}
-      className={`bg-background text-foreground max-lg:pt-1 lg:flex lg:min-h-[var(--first-screen-height)] lg:flex-col lg:pt-6 ${
-        hasPairs ? "pt-[4.75rem]" : "pt-24 md:pt-28"
-      }`}
+      className="max-lg:contents lg:pb-14 lg:pt-7"
     >
-      <div
-        className={`site-shell grid lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:gap-x-10 xl:gap-x-16 ${
-          hasPairs
-            ? "gap-2 pb-4 pt-0.5 md:pt-1 lg:pt-0 lg:pb-5"
-            : "max-lg:gap-3 gap-6 pb-10 pt-3 md:pt-5 lg:pt-0 lg:pb-5"
-        }`}
-      >
+      <div className="site-shell max-lg:contents lg:grid lg:grid-cols-12 lg:gap-x-10 xl:gap-x-16">
         <motion.div
-          className="max-lg:order-1 lg:order-2 lg:col-span-7 lg:col-start-6 lg:min-h-0"
+          className="max-lg:order-1 md:max-lg:px-16 lg:order-2 lg:col-span-7"
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.75, ease }}
@@ -129,128 +135,80 @@ function ProductHero({
           <ProductPairingAwareGallery product={product} />
         </motion.div>
 
-        <motion.div
-          className="flex max-lg:order-2 flex-col lg:col-span-5 lg:order-1 lg:row-start-1 lg:h-full lg:min-h-0"
-        >
-          <div className="flex flex-col max-lg:contents lg:min-h-0 lg:flex-1 lg:justify-between">
-            <div className="order-2 lg:order-1">
-              <motion.nav
-                aria-label="Breadcrumb"
-                className={`flex items-center gap-2 text-[0.65rem] font-sans font-semibold uppercase tracking-[0.18em] text-foreground/52 md:text-[0.68rem] ${
-                  hasPairs ? "mb-1 md:mb-1.5" : "mb-3 md:mb-4"
-                }`}
-                initial={{ opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, ease }}
-              >
-                <ol className="flex min-w-0 flex-wrap items-center gap-2">
-                  {breadcrumbs.map((item, index) => (
-                    <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
-                      {index > 0 ? <span className="text-foreground/20" aria-hidden="true">/</span> : null}
-                      {item.href ? (
-                        <Link href={localePath(locale, item.href)} className="transition-colors hover:text-couture-red">
-                          {item.label}
-                        </Link>
-                      ) : (
-                        <span className="max-w-48 truncate text-foreground/60" aria-current="page">
-                          {item.label}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </motion.nav>
-
+        <div className="max-lg:contents lg:order-1 lg:col-span-5 lg:flex lg:flex-col">
+          <div className="max-lg:contents">
+            <nav
+              aria-label="Breadcrumb"
+              className="max-lg:order-4 pt-8 text-[0.65rem] font-semibold uppercase leading-none tracking-[0.18em] text-foreground/60 max-lg:px-5 md:max-lg:px-16 lg:mb-6 lg:pt-0 lg:text-[0.68rem]"
+            >
+              <ol className="flex min-w-0 flex-wrap items-center gap-2">
+                {breadcrumbs.map((item, index) => (
+                  <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
+                    {index > 0 ? <span className="text-foreground/20" aria-hidden="true">/</span> : null}
+                    {item.href ? (
+                      <Link href={localePath(locale, item.href)} className="transition-colors hover:text-couture-red">
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span className="max-w-48 truncate" aria-current="page">
+                        {item.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div className="max-lg:order-2 max-lg:px-5 md:max-lg:px-16 max-md:relative max-md:z-10 max-md:-mt-[1.625rem] max-md:bg-background max-md:pt-[1.875rem] max-md:[clip-path:polygon(0_1.125rem,100%_0,100%_100%,0_100%)] md:max-lg:pt-6">
               <DisplayHeading
                 reveal
                 text={product.title}
                 accentClassName="italic text-couture-red"
-                className={`text-balance tracking-[-0.035em] leading-[1] max-lg:leading-[0.95] ${
+                className={`text-balance tracking-[-0.02em] text-[1.875rem] leading-[1.02] md:text-[2.75rem] lg:leading-[0.98] -ml-[0.12em] !pb-[0.34em] !pt-[0.16em] ${
                   hasPairs
-                    ? "max-w-[16ch] text-[clamp(1.7rem,3.1vw,2.65rem)]"
-                    : "max-w-[12ch] text-[clamp(1.85rem,7vw,2.35rem)] lg:text-[clamp(2.4rem,min(5.5vw,8svh),5.5rem)] lg:[&_.type-reveal]:my-0 lg:[&_.type-reveal]:py-0"
+                    ? "lg:text-[clamp(1.9rem,3.1vw,2.65rem)]"
+                    : "lg:text-[clamp(2.4rem,min(5.3vw,8svh),4.75rem)]"
                 }`}
               />
-
-              {heroDescription ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8, ease, delay: 0.55 }}
-                >
-                  <ExpandableText
-                    summary={heroDescription}
-                    description={product.description}
-                    className={
-                      hasPairs
-                        ? "mt-1 max-w-[60ch] md:mt-1.5"
-                        : "mt-4 max-w-[60ch] md:mt-6 lg:mt-3"
-                    }
-                  />
-                </motion.div>
-              ) : null}
-
-              <motion.div
-                className={`flex flex-wrap items-center ${
-                  hasPairs
-                    ? "mt-0.5 gap-x-3 gap-y-1 text-xs md:mt-1"
-                    : "mt-3 gap-4 md:mt-4"
-                }`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.7, ease, delay: 0.68 }}
-              >
-                {reviews?.average != null && reviews.count > 0 ? (
-                  <a
-                    href="#reviews"
-                    className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
-                  >
-                    <Star className="size-5 text-couture-red" weight="fill" aria-hidden="true" />
-                    <span className="font-semibold tabular-nums">{reviews.average.toFixed(1)}</span>
-                    <span>· {plural("reviews.count", reviews.count)}</span>
-                  </a>
-                ) : null}
-                <ShareButton title={product.title} compact={hasPairs} />
-                <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
-              </motion.div>
             </div>
-
-            <motion.div
-              className={
-                hasPairs
-                  ? "order-1 max-lg:mt-0 lg:order-2 md:max-lg:mt-2"
-                  : "order-1 max-lg:-mt-1 lg:order-2 mt-7 md:mt-9 lg:mt-0"
-              }
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease, delay: 0.2 }}
-            >
-              <ProductPurchasePanel product={product} mobileBelowGallery />
-            </motion.div>
           </div>
 
-          {!hasPairs ? (
-            <motion.div
-              className="order-3 lg:order-3 mt-8 lg:mt-6"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease, delay: 0.55 }}
-            >
-              <ProductSpecifications product={product} />
-            </motion.div>
-          ) : null}
-        </motion.div>
+          <HeroSpacer />
 
-        {hasPairs ? (
-          <motion.div
-            className="order-4 lg:col-span-12 lg:order-3"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease, delay: 0.4 }}
-          >
-            <ProductPairingDetails product={product} />
-          </motion.div>
-        ) : null}
+          <div className="max-lg:order-5 pb-10 pt-5 max-lg:px-5 md:max-lg:px-16 lg:p-0">
+            <h2 className="mb-3 font-serif text-[1.7rem] leading-[1.1] lg:hidden">
+              {t("product.aboutPiece")}
+            </h2>
+            {heroDescription ? (
+              <ExpandableText
+                summary={heroDescription}
+                description={product.description}
+                className="max-w-[60ch]"
+              />
+            ) : null}
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+              {reviews?.average != null && reviews.count > 0 ? (
+                <a
+                  href="#reviews"
+                  className="inline-flex items-center gap-2 text-sm text-foreground/68 underline-offset-4 hover:text-couture-red hover:underline"
+                >
+                  <Star className="size-5 text-couture-red" weight="fill" aria-hidden="true" />
+                  <span className="font-semibold tabular-nums">{reviews.average.toFixed(1)}</span>
+                  <span>· {plural("reviews.count", reviews.count)}</span>
+                </a>
+              ) : null}
+              <ShareButton title={product.title} />
+              <WishlistHeartButton productSlug={product.slug} isSignedIn={isSignedIn} />
+            </div>
+          </div>
+
+          <HeroSpacer />
+
+          <div className="max-lg:order-2 pb-6 pt-3.5 max-lg:px-5 md:max-lg:px-16 lg:p-0">
+            <ProductPurchasePanel product={product}>
+              <ProductTrust product={product} freeShippingMinimum={freeShippingMinimum} />
+            </ProductPurchasePanel>
+          </div>
+        </div>
       </div>
     </header>
   );
@@ -334,7 +292,6 @@ export function ProductPairingDetails({ product }: { product: ProductSummary }) 
   return (
     <section
       data-component="ProductPairingDetails"
-      className="border-t border-foreground/14 pt-8"
       aria-label={t("product.specifications.title")}
     >
       <DisplayHeading
@@ -434,7 +391,6 @@ export function ProductSpecifications({
   return (
     <section
       data-component="ProductSpecifications"
-      className={showHeading ? "border-t border-foreground/14 pt-6" : undefined}
     >
       {showHeading ? (
         <>
@@ -453,18 +409,26 @@ export function ProductSpecifications({
       ) : null}
 
       {specificationGroups.length > 0 ? (
-        <div className={`${showHeading || product.categoryName ? "mt-6" : ""} grid content-start gap-7`}>
-          {specificationGroups.map(([group, rows]) => {
+        <div className={`${showHeading || product.categoryName ? "mt-6" : ""} grid content-start lg:gap-x-10 lg:gap-y-8 ${showHeading ? "lg:grid-cols-4" : ""}`}>
+          {specificationGroups.map(([group, rows], index) => {
             const headingId = `${headingIdPrefix}spec-${group.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
             return (
-            <section key={group} aria-labelledby={headingId}>
-              <h3
-                id={headingId}
-                className="mb-2 font-serif text-lg text-foreground/88"
-              >
-                {group}
-              </h3>
-              <dl className="grid border-t border-foreground/12">
+            // Phones fold the later groups; desktop always shows every group's content.
+            <details
+              key={group}
+              open={index < 2}
+              className="group/spec border-b border-foreground/12 lg:border-0 lg:[&::details-content]:[content-visibility:visible]"
+            >
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 lg:min-h-0 lg:pb-2 [&::-webkit-details-marker]:hidden">
+                <h3 id={headingId} className="font-serif text-xl text-foreground/88">
+                  {group}
+                </h3>
+                <Plus
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-couture-red transition-transform group-open/spec:rotate-45 motion-reduce:transition-none lg:hidden"
+                />
+              </summary>
+              <dl className="grid border-t border-foreground/12 max-lg:[&>div:last-child]:border-b-0">
                 {rows.map((row) => (
                   <div
                     key={`${row.label}-${row.value}`}
@@ -495,7 +459,7 @@ export function ProductSpecifications({
                   </div>
                 ))}
               </dl>
-            </section>
+            </details>
             );
           })}
         </div>
@@ -996,6 +960,8 @@ export function ProductDetail({
   relatedProducts = [],
   pairingPartners = [],
   viewerPendingDrafts = [],
+  otherReviews = null,
+  freeShippingMinimum = null,
 }: {
   product: ProductSummary;
   fitVideoSrc?: string;
@@ -1006,6 +972,9 @@ export function ProductDetail({
   relatedProducts?: ProductSummary[];
   pairingPartners?: ProductPairingPartner[];
   viewerPendingDrafts?: ViewerPendingDraft[];
+  /** Reviews of other pieces, shown (and labelled so) while this one has none. */
+  otherReviews?: WornByYouReview[] | null;
+  freeShippingMinimum?: FreeShippingMoney | null;
 }) {
   const trackedProduct = useRef<string | null>(null);
   const { locale } = useTranslations();
@@ -1067,20 +1036,37 @@ export function ProductDetail({
     <main data-component="ProductDetail"
       className="product-detail-experience artifact-shell max-lg:min-h-0 min-h-screen overflow-x-clip bg-background text-foreground"
     >
-      <ProductHero product={product} reviews={reviews ?? null} isSignedIn={isSignedIn} />
+      <div className="max-lg:flex max-lg:flex-col">
+        <ProductHero
+          product={product}
+          reviews={reviews ?? null}
+          isSignedIn={isSignedIn}
+          freeShippingMinimum={freeShippingMinimum}
+        />
+        {reviews && formTimingToken ? (
+          <ProductReviews
+            productSlug={product.slug}
+            locale={locale}
+            data={reviews}
+            otherReviews={otherReviews}
+            formTimingToken={formTimingToken}
+            viewerPendingDrafts={viewerPendingDrafts}
+          />
+        ) : null}
+        <div className="max-lg:order-6 border-t border-foreground/10 py-10 lg:border-0 lg:py-16">
+          <div className="site-shell">
+            {pairingPartners.length > 0 ? (
+              <ProductPairingDetails product={product} />
+            ) : (
+              <ProductSpecifications product={product} />
+            )}
+          </div>
+        </div>
+      </div>
       <MaterialsSection product={product} />
       <CraftSection product={product} fitVideoSrc={fitVideoSrc} />
       <LookbookSection product={product} />
       <RelatedProductsSection products={relatedProducts} />
-      {reviews && formTimingToken ? (
-        <ProductReviews
-          productSlug={product.slug}
-          locale={locale}
-          data={reviews}
-          formTimingToken={formTimingToken}
-          viewerPendingDrafts={viewerPendingDrafts}
-        />
-      ) : null}
       <ProductFooter product={product} />
     </main>
   );

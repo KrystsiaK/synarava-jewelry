@@ -19,6 +19,7 @@ import { test } from "./support/fixtures";
 
 const FOLD_VIEWPORT = { width: 390, height: 844, label: "390x844" } as const;
 const MIN_MAIN_PHOTO_HEIGHT_PX = 300;
+const MAX_COOKIE_LINE_HEIGHT_PX = 56;
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
 /** Storefront gallery reads `commerceMedia` from extras.media (see catalog.ts); paths must be allowlisted/local. */
@@ -247,6 +248,12 @@ test.describe("mobile PDP conversion", () => {
     await expect(banner).toBeVisible();
     const bannerBox = await banner.boundingBox();
     expect(bannerBox).not.toBeNull();
-    expect(bannerBox!.height).toBeLessThanOrEqual(FOLD_VIEWPORT.height * 0.35 + 1);
+    expect(bannerBox!.height).toBeLessThanOrEqual(MAX_COOKIE_LINE_HEIGHT_PX);
+
+    // First visit on a small phone: button and purchase conditions stay above the cookie line.
+    await page.setViewportSize({ width: 375, height: 667 });
+    const trustBox = await page.locator('[data-component="ProductTrust"]').boundingBox();
+    const lineBox = await banner.boundingBox();
+    expect(trustBox!.y + trustBox!.height).toBeLessThanOrEqual(lineBox!.y);
   });
 });

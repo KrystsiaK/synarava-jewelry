@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { getProductBySlug, listShopProducts } from "@/lib/content/catalog";
+import { listShopListingProducts } from "@/lib/content/shop-listing";
 import { getShopifyRelatedProductIds } from "@/lib/shopify/recommendations";
 import { pickRelatedProducts } from "@/lib/catalog/related-products";
 import { getSiteVideos } from "@/lib/site-videos";
@@ -21,6 +22,9 @@ import {
   getProductReviewsBundle,
   getViewerPendingDraftsForProduct,
 } from "@/lib/content/product-reviews";
+import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
+import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
+import { getAnnouncementBarSetting } from "@/lib/content/announcement-bar";
 import { createReviewFormTimingToken } from "@/lib/reviews/photo-security";
 import { getShopifyCustomerProfile } from "@/lib/shopify/customer-account/api";
 import {
@@ -84,12 +88,20 @@ export default async function ProductDetailPage({ params }: Props) {
   const relatedIds = product.shopifyProductId
     ? await getShopifyRelatedProductIds(product.shopifyProductId).catch(() => [])
     : [];
-  const [reviewBundle, rankedProducts, categoryProducts] = await Promise.all([
+  const [reviewBundle, announcementBar, rankedProducts, categoryProducts] = await Promise.all([
     getProductReviewsBundle(product.sourceSlug, locale),
+    getAnnouncementBarSetting(),
     relatedIds.length ? listShopProducts({}, { shopifyProductIds: relatedIds, limit: relatedIds.length, locale }) : Promise.resolve([]),
     product.categorySlug ? listShopProducts({ category: product.categorySlug }, { limit: 9, locale }) : Promise.resolve([]),
   ]);
   const reviews = reviewBundle.display;
+  const [otherPublished, listing] = reviews.count === 0
+    ? await Promise.all([
+        listPublishedStorefrontReviews(locale, 12),
+        listShopListingProducts(locale),
+      ])
+    : [null, []];
+  const otherReviews = toWornByYouReviews(otherPublished, listing);
   const relatedProducts = pickRelatedProducts(product, [...rankedProducts, ...categoryProducts], relatedIds);
 
   const productId = await getProductIdBySourceSlug(product.sourceSlug);
@@ -138,6 +150,11 @@ export default async function ProductDetailPage({ params }: Props) {
         relatedProducts={relatedProducts}
         pairingPartners={pairingPartners}
         viewerPendingDrafts={viewerPendingDrafts}
+        otherReviews={otherReviews}
+        // Last Shopify observation = what checkout really charges; our own value is the fallback.
+        freeShippingMinimum={
+          announcementBar.shopifySnapshot?.freeShippingMinSubtotal ?? announcementBar.threshold
+        }
       />
     </>
   );

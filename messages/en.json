@@ -52,11 +52,11 @@
   "privacyConsent": {
     "eyebrow": "Privacy choices",
     "title": "Your privacy, your choice",
-    "description": "We use necessary storage to run the shop. With your permission, we may also remember preferences, measure site use, and support relevant advertising. Rejecting optional cookies will not limit shopping.",
+    "description": "Cookies for statistics and ads",
     "policyLink": "Read our cookie details",
-    "acceptAll": "Accept all",
-    "rejectAll": "Reject optional",
-    "customize": "Customize",
+    "acceptAll": "Accept",
+    "rejectAll": "Reject",
+    "customize": "Choose",
     "preferencesTitle": "Cookie preferences",
     "preferencesDescription": "Choose each optional purpose separately. You can return anytime from Cookie settings in the footer.",
     "necessaryTitle": "Strictly necessary",
@@ -359,17 +359,12 @@
     "unavailableBackToCart": "Back to cart"
   },
   "product": {
-    "stock": {
-      "one": "{count} in stock",
-      "other": "{count} in stock"
-    },
     "optionUnavailable": "This option is unavailable",
     "restockNotice": "Back in stock in about 10 days",
     "shopifyUnavailable": "Unavailable",
     "selectOption": "Select an option",
     "currentlyUnavailable": "Currently unavailable",
     "outOfStock": "Out of stock",
-    "availableWithoutCount": "Available",
     "imageUnavailable": "Image unavailable",
     "galleryLabel": "Product images",
     "showImage": "Show image {current} of {total}",
@@ -457,11 +452,17 @@
       "soldOut": "Sold out",
       "addKit": "Add set",
       "addCurrentOnly": "Add {title} only",
-      "kitTotal": "Set total {total}",
       "partnerSectionLabel": "Wear-together partner",
-      "partnerEyebrow": "Worn with",
-      "kitUnavailableNotice": "{title} is out of stock",
-      "kitTotalLabel": "Set total"
+      "partnerEyebrow": "Worn with"
+    },
+    "aboutPiece": "About the piece",
+    "trust": {
+      "freeShipping": "Free shipping",
+      "portugal": "Portugal",
+      "portugalFrom": "Portugal from {amount}",
+      "returnDays": "within 14 days",
+      "steel": "{grade} steel",
+      "goldPlated": "{karat} gold plated"
     }
   },
   "profile": {
@@ -622,7 +623,6 @@
   },
   "reviews": {
     "title": "Customer reviews",
-    "noRatings": "No ratings yet",
     "count": {
       "one": "{count} review",
       "other": "{count} reviews"
@@ -647,7 +647,6 @@
     "publish": "Submit review",
     "storedNotice": "Reviews may be moderated before they appear. Your email is never shown publicly.",
     "firstTitle": "Be the first to review this piece.",
-    "firstBody": "Share details that would help another customer choose with confidence.",
     "verifiedBuyer": "Verified buyer",
     "merchantReply": "Synarava reply",
     "form": {
@@ -685,7 +684,9 @@
       "visibilityDevice": "Visible only on this device.",
       "hide": "Hide on this device",
       "hideAria": "Hide this pending review on this device"
-    }
+    },
+    "otherPiecesTitle": "Reviews of other Synarava pieces",
+    "write": "Write a review"
   },
   "service": {
     "contactTitle": "Need a specific answer?",

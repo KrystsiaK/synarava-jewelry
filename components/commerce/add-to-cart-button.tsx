@@ -34,6 +34,8 @@ type AddToCartButtonProps = {
   disabled?: boolean;
   unavailableLabel?: string;
   label?: string;
+  /** Formatted price shown inside the primary button. */
+  price?: string;
   variant?: "primary" | "secondary";
 };
 
@@ -58,6 +60,7 @@ export function AddToCartButton({
   disabled = false,
   unavailableLabel,
   label,
+  price,
   variant = "primary",
 }: AddToCartButtonProps) {
   const router = useRouter();
@@ -253,6 +256,7 @@ export function AddToCartButton({
           type="button"
           onClick={handleAdd}
           disabled={isPending || disabled}
+          trailing={price}
         >
           {buttonLabel}
         </PrimaryCtaButton>

@@ -13,6 +13,7 @@ export function MagneticButton({
   onClick,
   disabled,
   type = "button",
+  magnetic = true,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -20,6 +21,8 @@ export function MagneticButton({
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
+  /** Off for full-width buttons: the pull grows with width and breaks alignment. */
+  magnetic?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const x = useMotionValue(0);
@@ -46,7 +49,7 @@ export function MagneticButton({
     ref: ref as React.Ref<never>,
     className,
     style: { x: sx, y: sy },
-    onMouseMove: handleMouseMove,
+    onMouseMove: magnetic ? handleMouseMove : undefined,
     onMouseLeave: reset,
     whileTap: { scale: 0.96 as number },
   };

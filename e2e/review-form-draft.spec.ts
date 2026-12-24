@@ -23,6 +23,7 @@ test.describe("review form draft UX", () => {
     test.skip((await productLink.count()) === 0, "No products in this environment");
     await productLink.click();
     await page.locator("#reviews").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Write a review" }).click();
 
     const body = page.locator('textarea[name="body"]');
     await expect(body).toHaveAttribute("minlength", "3");
@@ -43,6 +44,7 @@ test.describe("review form draft UX", () => {
     test.skip((await productLink.count()) === 0, "No products in this environment");
     await productLink.click();
     await page.locator("#reviews").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Write a review" }).click();
 
     const picker = page.getByTestId("review-photo-picker");
     await picker.setInputFiles([FIXTURE_JPEG, FIXTURE_JPEG]);
