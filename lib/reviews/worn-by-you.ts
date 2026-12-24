@@ -20,17 +20,16 @@ export function reviewAuthorFirstName(displayName: string): string {
   return displayName.trim().split(/\s+/).filter(Boolean)[0] ?? "";
 }
 
-/**
- * Join published reviews with the storefront listing. Reviews of products that
- * are not listed are dropped (no page to link to). Returns null below the
- * minimum (callers must render nothing).
- */
-export function toWornByYouReviews(
-  data: (ProductReviewsData & { productIds: Record<string, string> }) | null | undefined,
-  products: ReadonlyArray<{ id: string; slug: string; title: string; image: string }>,
-): WornByYouReview[] | null {
+type StorefrontReviews = ProductReviewsData & { productIds: Record<string, string> };
+type ListedProducts = ReadonlyArray<{ id: string; slug: string; title: string; image: string }>;
+
+/** Reviews of products that are not listed are dropped (no page to link to). */
+function joinListedReviews(
+  data: StorefrontReviews | null | undefined,
+  products: ListedProducts,
+): WornByYouReview[] {
   const byId = new Map(products.map((product) => [product.id, product]));
-  const rows = (data?.reviews ?? []).flatMap((review) => {
+  return (data?.reviews ?? []).flatMap((review) => {
     const product = byId.get(data!.productIds[review.id]);
     if (!product) return [];
     return [{
@@ -41,5 +40,34 @@ export function toWornByYouReviews(
       product: { slug: product.slug, title: product.title, image: product.image },
     }];
   });
+}
+
+/** Home / About index, newest first. Null below the minimum (callers must render nothing). */
+export function toWornByYouReviews(
+  data: StorefrontReviews | null | undefined,
+  products: ListedProducts,
+): WornByYouReview[] | null {
+  const rows = joinListedReviews(data, products);
   return rows.length < WORN_BY_YOU_MIN_REVIEWS ? null : rows.slice(0, WORN_BY_YOU_MAX_ROWS);
+}
+
+/**
+ * Up to three reviews for a product page without its own: best rating first,
+ * then the more detailed text (length stops counting at 200 characters), then
+ * the newest. One per sender, matched on the first name visitors see.
+ */
+export function pickBestReviews(
+  data: StorefrontReviews | null | undefined,
+  products: ListedProducts,
+): WornByYouReview[] {
+  const detail = (review: WornByYouReview) => Math.min(review.quote.trim().length, 200);
+  const senders = new Set<string>();
+  return joinListedReviews(data, products)
+    .filter((review) => review.quote.trim())
+    .sort((a, b) => b.rating - a.rating || detail(b) - detail(a))
+    .filter((review) => {
+      const sender = review.authorFirstName.toLowerCase() || review.id;
+      return !senders.has(sender) && senders.add(sender);
+    })
+    .slice(0, 3);
 }

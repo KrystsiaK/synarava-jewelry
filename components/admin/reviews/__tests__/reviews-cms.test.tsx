@@ -11,6 +11,10 @@ vi.mock("@/components/admin/shared/admin-toast", () => ({
 }));
 
 vi.mock("@/app/admin/actions/reviews", () => ({
+  changeProductReviewLocaleAction: vi.fn(async () => ({
+    success: "ok",
+    translations: [{ locale: "en", title: "Bela", body: "Adoro" }],
+  })),
   moderateProductReviewsAction: vi.fn(async () => ({ success: "ok", updated: 1 })),
   deleteProductReviewPhotoAction: vi.fn(async () => ({ success: "ok" })),
   deleteProductReviewAction: vi.fn(async () => ({ success: "ok" })),
@@ -112,6 +116,25 @@ describe("ReviewsCms", () => {
     // Prefer the row icon action (aria-label), not the disabled bulk button.
     await user.click(screen.getAllByRole("button", { name: "Hide" }).at(-1)!);
     expect(screen.getByRole("heading", { name: /Hide review/i })).toBeInTheDocument();
+  });
+
+  it("moves the texts when the original language is corrected", async () => {
+    const user = userEvent.setup();
+    render(
+      <ReviewsCms
+        initialPage={samplePage}
+        initialListState={initialListState}
+        products={[]}
+        localeTabs={localeTabs}
+        requiredTranslationLocales={requiredTranslationLocales}
+      />,
+    );
+    await user.selectOptions(screen.getByLabelText("Original is written in"), "pt");
+    // The submitted text is now the Portuguese original; the old PT text sits under English.
+    expect(await screen.findByText("Title (original)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Original is written in")).toHaveValue("pt");
+    await user.click(screen.getByRole("tab", { name: /English/ }));
+    expect(screen.getByLabelText("Title (EN)")).toHaveValue("Bela");
   });
 
   it("exposes status filter options", () => {

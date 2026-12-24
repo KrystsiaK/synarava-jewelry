@@ -11,6 +11,7 @@ import { getRequiredReviewTranslationLocales } from "@/lib/reviews/required-tran
 import {
   formatMissingReviewTranslationsError,
   missingReviewTranslationLocales,
+  type ReviewTranslationCopy,
 } from "@/lib/reviews/translations";
 
 export type ReviewPhotoCreateInput = {
@@ -240,6 +241,43 @@ export async function updateProductReviewOriginal(input: {
   });
   await db.productReviewTranslation.deleteMany({
     where: { reviewId: input.id },
+  });
+}
+
+/**
+ * Correct the language of the submitted original (the form records the site
+ * language, not the one the buyer wrote in). The text stays the original. Copy
+ * already stored under the new language moves to the old one, so two swapped
+ * texts end up in their own places. A plain duplicate of the original is dropped.
+ */
+export async function changeProductReviewLocale(input: {
+  id: string;
+  locale: string;
+}): Promise<ReviewTranslationCopy[]> {
+  const locale = input.locale.trim().toLowerCase();
+  return db.$transaction(async (tx) => {
+    const review = await tx.productReview.findUnique({
+      where: { id: input.id },
+      select: { locale: true, body: true, translations: { where: { locale } } },
+    });
+    if (!review) throw new Error("Review not found.");
+
+    // Same language: a translation row for it cannot exist, so only the no-op update runs.
+    const [displaced] = review.translations;
+    if (displaced?.body.trim() === review.body.trim()) {
+      await tx.productReviewTranslation.delete({ where: { id: displaced.id } });
+    } else if (displaced) {
+      await tx.productReviewTranslation.update({
+        where: { id: displaced.id },
+        data: { locale: review.locale.toLowerCase() },
+      });
+    }
+    const updated = await tx.productReview.update({
+      where: { id: input.id },
+      data: { locale },
+      select: { translations: { select: { locale: true, title: true, body: true } } },
+    });
+    return updated.translations;
   });
 }
 

@@ -18,6 +18,7 @@ import {
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { db } from "@/lib/db";
 import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
+import { reviewLanguageLabel } from "@/lib/reviews/translations";
 
 export type ReviewAiGenerateResult =
   | { ok: true; title: string; body: string }
@@ -53,7 +54,7 @@ function localeLabel(code: string): string {
   if (code === "it") return "Italian (formal Lei)";
   if (code === "fr") return "French (formal vous)";
   if (code === "en") return "English";
-  return code;
+  return reviewLanguageLabel(code);
 }
 
 /**

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { toProductReviewsData } from "@/lib/reviews/map-public";
 import {
   WORN_BY_YOU_MAX_ROWS,
+  pickBestReviews,
   toWornByYouReviews,
 } from "@/lib/reviews/worn-by-you";
 
@@ -11,6 +12,7 @@ const products = [{ id: "p1", slug: "gala", title: "Gala", image: "/gala.jpg" }]
 function publishedRow(
   id: string,
   overrides: Partial<{
+    rating: number;
     body: string;
     authorName: string;
     status: "PUBLISHED" | "PENDING" | "HIDDEN";
@@ -19,8 +21,8 @@ function publishedRow(
 ) {
   return {
     id,
-    rating: 5,
-    title: `Title ${id}`,
+    rating: overrides.rating ?? 5,
+    title: overrides.body === "" ? "" : `Title ${id}`,
     body: overrides.body ?? `Body ${id}`,
     authorName: overrides.authorName ?? "Ana S.",
     status: overrides.status ?? ("PUBLISHED" as const),
@@ -78,5 +80,27 @@ describe("toWornByYouReviews", () => {
       translations: [{ locale: "pt", title: "Adorei", body: "Trabalho belo." }],
     });
     expect(toWornByYouReviews(build(rows, "pt"), products)?.[0]?.quote).toBe("Trabalho belo.");
+  });
+});
+
+describe("pickBestReviews", () => {
+  it("takes the three best, one per sender, and skips empty or unlisted ones", () => {
+    const rows = [
+      publishedRow("empty", { authorName: "Zoe", body: "" }),
+      publishedRow("low", { authorName: "Leo", rating: 3, body: "A long and detailed text about it." }),
+      publishedRow("short", { authorName: "Tatyana K.", body: "Fast." }),
+      publishedRow("long", { authorName: "tatyana", body: "Light on the wrist, I like it." }),
+      publishedRow("mia", { authorName: "Mia", body: "Soft and warm." }),
+      publishedRow("four", { authorName: "Ana", rating: 4, body: "Nice." }),
+      publishedRow("unlisted", { authorName: "Bob", body: "The most detailed text of them all, by far." }),
+    ];
+    const data = build(rows);
+    data.productIds.unlisted = "hidden";
+    expect(pickBestReviews(data, products).map((review) => review.id)).toEqual(["long", "mia", "four"]);
+  });
+
+  it("still shows a single review and handles none", () => {
+    expect(pickBestReviews(build([publishedRow("1")]), products)).toHaveLength(1);
+    expect(pickBestReviews(null, products)).toEqual([]);
   });
 });

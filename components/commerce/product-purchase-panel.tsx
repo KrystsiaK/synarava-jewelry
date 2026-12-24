@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { AddToCartButton } from "@/components/commerce/add-to-cart-button";
-import { ProductPairingCarousel } from "@/components/commerce/product-pairing-carousel";
 import { useOptionalProductPairingSelection } from "@/components/commerce/product-pairing-selection";
 import { useProductVariantSelection } from "@/components/commerce/use-product-variant-selection";
 import { ArtifactButton } from "@/components/ui";
@@ -151,15 +150,6 @@ function KitSummaryLine({
   );
 }
 
-/** Pairings sit above the button on desktop, below the conditions on phones (first screen). */
-function PairingSlot() {
-  return (
-    <div className="order-last empty:hidden lg:order-first">
-      <ProductPairingCarousel />
-    </div>
-  );
-}
-
 const PANEL_CLASS = "flex flex-col gap-3.5 lg:gap-4";
 
 function StandalonePurchase({ product, children }: ProductPurchasePanelProps) {
@@ -174,7 +164,6 @@ function StandalonePurchase({ product, children }: ProductPurchasePanelProps) {
 
   return (
     <div data-component="ProductPurchasePanel" className={PANEL_CLASS}>
-      <PairingSlot />
       <OptionButtons
         product={product}
         selection={selection}
@@ -227,7 +216,6 @@ function KitPurchase({
       data-pairing="kit"
       className="flex flex-col gap-2.5"
     >
-      <PairingSlot />
       <UnavailableNotice signal={primarySignal} />
       <SaleLine line={primary.selectedVariant ?? product} />
 

@@ -8,6 +8,18 @@ export const REVIEW_SITE_LOCALES: readonly string[] = BOOTSTRAP_LOCALES.map(
   (locale) => locale.code,
 );
 
+/** Buyers write in languages the site does not have, so the original may use any of these. */
+const REVIEW_ORIGINAL_LANGUAGES = ["en", "pt", "ru", "es", "fr", "it", "de", "pl", "uk", "nl"];
+
+/** Choices for a review's original language: the usual ones plus every site locale. */
+export function reviewOriginalLanguages(siteLocales: readonly string[]): string[] {
+  return [...new Set([...REVIEW_ORIGINAL_LANGUAGES, ...siteLocales.map((code) => code.toLowerCase())])];
+}
+
+export function reviewLanguageLabel(code: string): string {
+  return new Intl.DisplayNames("en", { type: "language" }).of(code) ?? code;
+}
+
 export type ReviewTranslationCopy = {
   locale: string;
   title: string;
