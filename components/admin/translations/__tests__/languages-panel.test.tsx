@@ -107,6 +107,14 @@ const IT_DELETED: StorefrontLocaleRecord = {
   deletedAt: new Date("2026-10-15T00:00:00.000Z"),
 };
 
+/** The toast fires inside the transition: a click before `pending` clears hits a disabled control and is lost. */
+async function toasted(toast: { message: string; tone: string }) {
+  await waitFor(() => {
+    expect(mocks.pushToast).toHaveBeenCalledWith(toast);
+    expect(document.querySelector('input[type="file"]')).toBeEnabled();
+  });
+}
+
 function localeRow(code: string) {
   return screen.getByRole("row", { name: new RegExp(`^${code}\\b`, "i") });
 }
@@ -181,12 +189,10 @@ describe("LanguagesPanel", () => {
     await fillAddForm(user);
     await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Added fr as Draft.",
         tone: "success",
       });
-    });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -197,12 +203,10 @@ describe("LanguagesPanel", () => {
     await fillAddForm(user);
     await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Locale already registered as fr.",
         tone: "error",
       });
-    });
   });
 
   it("clears the add form after success and keeps values after error", async () => {
@@ -222,12 +226,10 @@ describe("LanguagesPanel", () => {
     await fillAddForm(user);
     await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Code and route segment are required.",
         tone: "error",
       });
-    });
     expect(screen.getByLabelText("Code")).toHaveValue("fr");
     expect(screen.getByLabelText("Name")).toHaveValue("French");
   });
@@ -238,65 +240,47 @@ describe("LanguagesPanel", () => {
     await user.click(screen.getByRole("checkbox", { name: /show retired/i }));
 
     await user.click(within(localeRow("pt")).getByRole("button", { name: "Hide" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Hid pt.", tone: "success" });
-    });
+    await toasted({ message: "Hid pt.", tone: "success" });
 
     mocks.hideLanguageAction.mockResolvedValue({ error: "The default locale cannot be hidden." });
     await user.click(within(localeRow("pt")).getByRole("button", { name: "Hide" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "The default locale cannot be hidden.",
         tone: "error",
       });
-    });
 
     await user.click(within(localeRow("de")).getByRole("button", { name: "Restore" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Restored de.", tone: "success" });
-    });
+    await toasted({ message: "Restored de.", tone: "success" });
 
     mocks.restoreLanguageAction.mockResolvedValue({ error: "Only retired locales can be restored." });
     await user.click(within(localeRow("de")).getByRole("button", { name: "Restore" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Only retired locales can be restored.",
         tone: "error",
       });
-    });
 
     await user.click(within(localeRow("pt")).getByRole("button", { name: /export/i }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Exported pt.", tone: "success" });
-    });
+    await toasted({ message: "Exported pt.", tone: "success" });
 
     mocks.exportLanguageAction.mockRejectedValue(new Error("Export failed."));
     await user.click(within(localeRow("pt")).getByRole("button", { name: /export/i }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Export failed.", tone: "error" });
-    });
+    await toasted({ message: "Export failed.", tone: "error" });
 
     mocks.exportLanguageAction.mockResolvedValue({
       bundle: { locale: "de", checksum: "de-sum", schemaVersion: 1 },
     });
     await user.click(within(localeRow("de")).getByRole("button", { name: /export/i }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Exported de.", tone: "success" });
-    });
+    await toasted({ message: "Exported de.", tone: "success" });
     await user.type(screen.getByLabelText("Type de to delete"), "de");
     await user.click(within(localeRow("de")).getByRole("button", { name: "Delete data" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Deleted de.", tone: "success" });
-    });
+    await toasted({ message: "Deleted de.", tone: "success" });
 
     mocks.deleteLanguageDataAction.mockResolvedValue({ error: "Type the language code exactly to confirm deletion." });
     await user.click(within(localeRow("de")).getByRole("button", { name: "Delete data" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Type the language code exactly to confirm deletion.",
         tone: "error",
       });
-    });
 
     const file = new File(["{}"], "bundle.json", { type: "application/json" });
     const input = document.querySelector('input[type="file"]');
@@ -307,18 +291,14 @@ describe("LanguagesPanel", () => {
     });
     await user.click(screen.getByRole("checkbox", { name: /i reviewed this preview/i }));
     await user.click(screen.getByRole("button", { name: "Confirm import" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Imported pt.", tone: "success" });
-    });
+    await toasted({ message: "Imported pt.", tone: "success" });
 
     mocks.previewImportLanguageAction.mockResolvedValue({ error: "Could not build import preview." });
     await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file);
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Could not build import preview.",
         tone: "error",
       });
-    });
 
     mocks.previewImportLanguageAction.mockResolvedValue({
       preview: {
@@ -341,9 +321,7 @@ describe("LanguagesPanel", () => {
     });
     await user.click(screen.getByRole("checkbox", { name: /i reviewed this preview/i }));
     await user.click(screen.getByRole("button", { name: "Confirm import" }));
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({ message: "Import failed.", tone: "error" });
-    });
+    await toasted({ message: "Import failed.", tone: "error" });
   });
 
   it("shows Publish on draft rows and hides it on published and deleted rows", async () => {
@@ -377,11 +355,9 @@ describe("LanguagesPanel", () => {
     await user.click(within(localeRow("ru")).getByRole("button", { name: "Publish" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publish" }));
 
-    await waitFor(() => {
-      expect(mocks.pushToast).toHaveBeenCalledWith({
+    await toasted({
         message: "Deleted locale data must be imported before restore.",
         tone: "error",
       });
-    });
   });
 });
