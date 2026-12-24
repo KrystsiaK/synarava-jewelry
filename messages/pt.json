@@ -52,11 +52,11 @@
   "privacyConsent": {
     "eyebrow": "Opções de privacidade",
     "title": "A sua privacidade, a sua escolha",
-    "description": "Usamos armazenamento necessário para o funcionamento da loja. Com a sua autorização, podemos também memorizar preferências, medir a utilização do site e apoiar publicidade relevante. Recusar cookies opcionais não limita as compras.",
+    "description": "Cookies para estatísticas e anúncios",
     "policyLink": "Consultar os detalhes dos cookies",
-    "acceptAll": "Aceitar todos",
-    "rejectAll": "Recusar opcionais",
-    "customize": "Personalizar",
+    "acceptAll": "Aceitar",
+    "rejectAll": "Recusar",
+    "customize": "Escolher",
     "preferencesTitle": "Preferências de cookies",
     "preferencesDescription": "Escolha cada finalidade opcional separadamente. Pode voltar a qualquer momento através de Definições de cookies no rodapé.",
     "necessaryTitle": "Estritamente necessários",
@@ -359,17 +359,12 @@
     "unavailableBackToCart": "Voltar ao carrinho"
   },
   "product": {
-    "stock": {
-      "one": "{count} em stock",
-      "other": "{count} em stock"
-    },
     "optionUnavailable": "Esta opção não está disponível",
     "restockNotice": "De volta ao stock em cerca de 10 dias",
     "shopifyUnavailable": "Indisponível",
     "selectOption": "Selecione uma opção",
     "currentlyUnavailable": "Indisponível neste momento",
     "outOfStock": "Esgotado",
-    "availableWithoutCount": "Disponível",
     "imageUnavailable": "Imagem indisponível",
     "galleryLabel": "Imagens do produto",
     "showImage": "Mostrar imagem {current} de {total}",
@@ -457,11 +452,17 @@
       "soldOut": "Esgotado",
       "addKit": "Adicionar conjunto",
       "addCurrentOnly": "Adicionar só {title}",
-      "kitTotal": "Total do conjunto {total}",
       "partnerSectionLabel": "Peça para usar em conjunto",
-      "partnerEyebrow": "Usar com",
-      "kitUnavailableNotice": "{title} está esgotado",
-      "kitTotalLabel": "Total do conjunto"
+      "partnerEyebrow": "Usar com"
+    },
+    "aboutPiece": "Sobre a peça",
+    "trust": {
+      "freeShipping": "Envio gratuito",
+      "portugal": "Portugal",
+      "portugalFrom": "Portugal, desde {amount}",
+      "returnDays": "até 14 dias",
+      "steel": "Aço {grade}",
+      "goldPlated": "banho de ouro {karat}"
     }
   },
   "profile": {
@@ -622,7 +623,6 @@
   },
   "reviews": {
     "title": "Avaliações de clientes",
-    "noRatings": "Ainda sem avaliações",
     "count": {
       "one": "{count} avaliação",
       "other": "{count} avaliações"
@@ -647,7 +647,6 @@
     "publish": "Enviar avaliação",
     "storedNotice": "As avaliações podem ser moderadas antes de aparecerem. O seu email nunca é mostrado publicamente.",
     "firstTitle": "Seja a primeira pessoa a avaliar esta peça.",
-    "firstBody": "Partilhe detalhes que ajudem outra pessoa a escolher com confiança.",
     "verifiedBuyer": "Comprador verificado",
     "merchantReply": "Resposta da Synarava",
     "form": {
@@ -685,7 +684,9 @@
       "visibilityDevice": "Visível apenas neste dispositivo.",
       "hide": "Ocultar neste dispositivo",
       "hideAria": "Ocultar esta avaliação pendente neste dispositivo"
-    }
+    },
+    "otherPiecesTitle": "Avaliações de outras peças Synarava",
+    "write": "Escrever avaliação"
   },
   "service": {
     "contactTitle": "Precisa de uma resposta específica?",

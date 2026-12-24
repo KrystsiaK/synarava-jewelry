@@ -1,74 +1,31 @@
 /**
  * Shared storefront purchase availability presentation.
- * One rule for stock label + CTA disable — no per-button ad-hoc checks.
+ * One rule for the stock label + CTA disable — no per-button ad-hoc checks.
  *
  * `available` comes from catalog (`isVariantPurchasable` + Shopify snapshot).
- * When available but local count is 0 (CONTINUE / untracked), keep the CTA
- * enabled but never show a green “0 in stock” signal.
+ * The remaining count is never shown to shoppers: a line is either purchasable
+ * (no label) or it says why not.
  */
 
 export type PurchaseStockSignal = {
   /** Whether add-to-cart may proceed for the selected line. */
   canPurchase: boolean;
-  /** Green stock dot only when there is a positive count. */
-  showInStockDot: boolean;
-  /** Kind of label the purchase panel should render. */
-  labelKind:
-    | "in_stock_count"
-    | "available"
-    | "out_of_stock"
-    | "select_option"
-    | "shopify_unavailable";
-  stockOnHand: number;
+  labelKind: "available" | "out_of_stock" | "select_option" | "shopify_unavailable";
 };
 
 export function purchaseStockSignal(input: {
-  selectedVariant: { available: boolean; stockOnHand: number } | null | undefined;
+  selectedVariant: { available: boolean } | null | undefined;
   purchasableVariantCount: number;
 }): PurchaseStockSignal {
   const { selectedVariant, purchasableVariantCount } = input;
 
   if (purchasableVariantCount === 0) {
-    return {
-      canPurchase: false,
-      showInStockDot: false,
-      labelKind: "shopify_unavailable",
-      stockOnHand: 0,
-    };
+    return { canPurchase: false, labelKind: "shopify_unavailable" };
   }
-
   if (!selectedVariant) {
-    return {
-      canPurchase: false,
-      showInStockDot: false,
-      labelKind: "select_option",
-      stockOnHand: 0,
-    };
+    return { canPurchase: false, labelKind: "select_option" };
   }
-
-  if (!selectedVariant.available) {
-    return {
-      canPurchase: false,
-      showInStockDot: false,
-      labelKind: "out_of_stock",
-      stockOnHand: selectedVariant.stockOnHand,
-    };
-  }
-
-  if (selectedVariant.stockOnHand > 0) {
-    return {
-      canPurchase: true,
-      showInStockDot: true,
-      labelKind: "in_stock_count",
-      stockOnHand: selectedVariant.stockOnHand,
-    };
-  }
-
-  // Oversell / untracked at zero: purchasable, but no green “0 in stock”.
-  return {
-    canPurchase: true,
-    showInStockDot: false,
-    labelKind: "available",
-    stockOnHand: selectedVariant.stockOnHand,
-  };
+  return selectedVariant.available
+    ? { canPurchase: true, labelKind: "available" }
+    : { canPurchase: false, labelKind: "out_of_stock" };
 }

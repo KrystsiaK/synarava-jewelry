@@ -40,21 +40,21 @@ describe("PrivacyConsentManager", () => {
     const user = userEvent.setup();
     render(<PrivacyConsentManager />);
 
-    expect(screen.getByRole("button", { name: "Accept all" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reject optional" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Customize" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reject optional" }));
+    await user.click(screen.getByRole("button", { name: "Reject" }));
 
     expect(document.cookie).toContain(`${PRIVACY_CONSENT_COOKIE}=`);
-    expect(screen.queryByRole("button", { name: "Accept all" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
   });
 
   it("opens the shared preferences form from Customize on first visit", async () => {
     const user = userEvent.setup();
     render(<PrivacyConsentManager />);
 
-    await user.click(screen.getByRole("button", { name: "Customize" }));
+    await user.click(screen.getByRole("button", { name: "Choose" }));
 
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Cookie preferences" })).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe("PrivacyConsentManager", () => {
     ).not.toThrow();
 
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Accept all" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
     });
   });
 });

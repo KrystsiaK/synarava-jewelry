@@ -6,7 +6,6 @@ import Link from "next/link";
 
 import { CookiePreferencesForm } from "@/components/privacy/cookie-preferences-form";
 import { AnimatedModal } from "@/components/ui/animated-modal";
-import { ArtifactButton } from "@/components/ui/artifact-button";
 import { useTranslations } from "@/lib/i18n/context";
 import { localePath } from "@/lib/i18n/routing";
 import { initializeClientTelemetry, publishClientTelemetry } from "@/lib/telemetry/client";
@@ -155,6 +154,10 @@ function ConsentDestinations({
   );
 }
 
+/** Accept, reject and choose look the same: no option is pushed on the visitor. */
+const BAR_BUTTON_CLASS =
+  "min-h-11 shrink-0 px-1.5 font-semibold transition-colors last:-mr-1.5 hover:text-couture-red sm:px-3";
+
 export function PrivacyConsentManager({
   initialConsent,
   shopifyConfig,
@@ -258,45 +261,42 @@ export function PrivacyConsentManager({
 
       {!consent && !preferencesOpen ? (
         <section
-          aria-labelledby="privacy-consent-title"
-          className="fixed inset-x-2 bottom-2 z-[70] max-h-[35dvh] overflow-y-scroll border border-foreground/20 bg-background/96 p-3 shadow-2xl backdrop-blur-xl sm:bottom-6 sm:left-6 sm:right-6 sm:max-h-none sm:max-w-xl sm:overflow-visible sm:p-7"
+          aria-label={t("privacyConsent.title")}
+          className="fixed inset-x-0 bottom-0 z-[70] border-t border-foreground/14 bg-background pb-[env(safe-area-inset-bottom)] text-xs"
           data-slot="privacy-consent-banner"
         >
-          <p className="label-mono text-[0.62rem] text-accent sm:text-xs">{t("privacyConsent.eyebrow")}</p>
-          <h2
-            id="privacy-consent-title"
-            className="mt-1 font-serif text-lg leading-snug sm:mt-3 sm:text-2xl sm:leading-tight"
-          >
-            {t("privacyConsent.title")}
-          </h2>
-          <p className="mt-1.5 text-xs leading-5 text-foreground/70 sm:mt-3 sm:text-sm sm:leading-6">
-            {t("privacyConsent.description")}{" "}
-            <Link href={`${localePath(locale, "/privacy")}#cookies`} className="underline underline-offset-4 hover:text-foreground">
-              {t("privacyConsent.policyLink")}
+          <div className="site-shell flex min-h-11 items-center gap-x-1">
+            <Link
+              href={`${localePath(locale, "/privacy")}#cookies`}
+              title={t("privacyConsent.policyLink")}
+              className="mr-auto leading-tight text-foreground/70 underline-offset-4 hover:underline"
+            >
+              {t("privacyConsent.description")}
             </Link>
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:mt-5 sm:grid-cols-3 sm:gap-2">
-            <ArtifactButton
-              size="sm"
-              variant="secondary"
-              className="col-span-2 sm:col-span-1"
+            <button
+              type="button"
+              className={BAR_BUTTON_CLASS}
               onClick={() => save({ preferences: true, analytics: true, marketing: true })}
             >
               {t("privacyConsent.acceptAll")}
-            </ArtifactButton>
-            <ArtifactButton size="sm" variant="secondary" onClick={() => save(DEFAULT_PRIVACY_CHOICES)}>
+            </button>
+            <button
+              type="button"
+              className={BAR_BUTTON_CLASS}
+              onClick={() => save(DEFAULT_PRIVACY_CHOICES)}
+            >
               {t("privacyConsent.rejectAll")}
-            </ArtifactButton>
-            <ArtifactButton
-              size="sm"
-              variant="secondary"
+            </button>
+            <button
+              type="button"
+              className={BAR_BUTTON_CLASS}
               onClick={() => {
                 setDraft(consent ?? DEFAULT_PRIVACY_CHOICES);
                 setPreferencesOpen(true);
               }}
             >
               {t("privacyConsent.customize")}
-            </ArtifactButton>
+            </button>
           </div>
         </section>
       ) : null}

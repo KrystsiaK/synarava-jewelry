@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 
 import type { ProductReviewActionState } from "@/app/actions/product-reviews";
 import {
@@ -19,22 +20,30 @@ import {
 } from "@/lib/reviews/draft-storage";
 import { REVIEW_PHOTO_TRANSPORT } from "@/lib/reviews/photo-config";
 import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
-import { DisplayHeading } from "@/components/ui";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
+import { localePath } from "@/lib/i18n/routing";
+import { ArtifactButton, DisplayHeading } from "@/components/ui";
 
 export type { ViewerPendingDraft };
 
 const initialState: ProductReviewActionState = {};
 
+const CARD_CLASS =
+  "flex w-[17.5rem] shrink-0 snap-start flex-col bg-white p-5 [html[data-theme=dark]_&]:bg-background lg:w-[calc((100%_-_2.5rem)/3)] lg:p-6";
+
 export function ProductReviews({
   productSlug,
   locale,
   data,
+  otherReviews = null,
   formTimingToken,
   viewerPendingDrafts = [],
 }: {
   productSlug: string;
   locale: Locale;
   data: ProductReviewsData;
+  /** Reviews of other pieces, used only while this one has none of its own. */
+  otherReviews?: WornByYouReview[] | null;
   formTimingToken: string;
   viewerPendingDrafts?: ViewerPendingDraft[];
 }) {
@@ -49,6 +58,8 @@ export function ProductReviews({
     null,
   );
   const [deviceDrafts, setDeviceDrafts] = useState<ReviewDraftCardModel[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const formId = useId();
   const photoFilesRef = useRef<File[]>([]);
 
   const displayedAverage = state.average ?? data.average;
@@ -168,144 +179,160 @@ export function ProductReviews({
     });
   }
 
+  const showOthers = displayedReviews.length === 0 && (otherReviews?.length ?? 0) > 0;
+
   return (
     <section
       id="reviews"
       data-component="ProductReviews"
-      className="scroll-mt-24 border-y border-foreground/10 bg-surface py-16 md:py-24"
+      className="order-3 scroll-mt-24 bg-surface py-8 lg:py-14"
     >
-      <div className="site-shell">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-16">
-          <div>
-            <DisplayHeading
-              as="h2"
-              text={t("reviews.title")}
-              className="text-[clamp(2.1rem,4vw,3.8rem)] leading-[1.12]"
-            />
-            <div className="mt-5 flex items-center gap-3">
-              {displayedAverage == null ? (
-                <span className="text-sm text-foreground/58">{t("reviews.noRatings")}</span>
-              ) : (
-                <>
-                  <span className="font-serif text-3xl tabular-nums">
-                    {displayedAverage.toFixed(1)}
-                  </span>
-                  <ReviewStars
-                    rating={displayedAverage}
-                    label={plural("reviews.star", displayedAverage)}
-                  />
-                  <span className="text-sm text-foreground/58">
-                    {plural("reviews.count", displayedCount)}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="mt-8 border-t border-foreground/12 pt-8">
-              <ReviewForm
-                productSlug={productSlug}
-                locale={locale}
-                state={state}
-                formAction={formAction}
-                pending={pending}
-                selectedRating={selectedRating}
-                onSelectRating={setSelectedRating}
-                formTimingToken={formTimingToken}
-                formResetKey={formResetKey}
-                photoResetToken={photoResetToken}
-                showThanks={showThanks}
-                thanksNotice={thanksNotice}
-                onFilesChange={(files) => {
-                  photoFilesRef.current = files;
-                }}
-                onResumeEditing={() => {
-                  if (showThanks) setShowThanks(false);
-                }}
+      <div className="site-shell grid gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-y-7">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <DisplayHeading
+            as="h2"
+            text={t(showOthers ? "reviews.otherPiecesTitle" : "reviews.title")}
+            className="text-[1.7rem] leading-[1.1] lg:text-[2.6rem]"
+          />
+          {displayedAverage == null ? null : (
+            <div className="flex items-center gap-2.5">
+              <span className="font-serif text-2xl tabular-nums">{displayedAverage.toFixed(1)}</span>
+              <ReviewStars
+                rating={displayedAverage}
+                label={plural("reviews.star", displayedAverage)}
               />
+              <span className="text-sm text-foreground/68">
+                {plural("reviews.count", displayedCount)}
+              </span>
             </div>
-          </div>
+          )}
+        </div>
 
-          <div className="grid content-start gap-6">
+        {drafts.length + displayedReviews.length > 0 || showOthers ? (
+          <ul className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:scroll-px-0 md:px-0 lg:col-span-2 lg:gap-5">
             {drafts.map((draft) => (
-              <ReviewDraftCard
-                key={`draft-${draft.id}`}
-                draft={draft}
-                onHide={
-                  draft.visibility === "device"
-                    ? () => {
-                        removeReviewDraft(draft.id);
-                        setDeviceDrafts((current) =>
-                          current.filter((item) => item.id !== draft.id),
-                        );
-                      }
-                    : undefined
-                }
-              />
+              <li key={`draft-${draft.id}`} className="w-[17.5rem] shrink-0 snap-start lg:w-[calc((100%_-_2.5rem)/3)]">
+                <ReviewDraftCard
+                  draft={draft}
+                  onHide={
+                    draft.visibility === "device"
+                      ? () => {
+                          removeReviewDraft(draft.id);
+                          setDeviceDrafts((current) =>
+                            current.filter((item) => item.id !== draft.id),
+                          );
+                        }
+                      : undefined
+                  }
+                />
+              </li>
             ))}
-            {displayedReviews.length === 0 && drafts.length === 0 ? (
-              <div className="border-t border-foreground/14 py-8">
-                <p className="font-serif text-2xl">{t("reviews.firstTitle")}</p>
-                <p className="mt-3 max-w-md text-sm leading-6 text-foreground/58">
-                  {t("reviews.firstBody")}
-                </p>
-              </div>
-            ) : (
-              displayedReviews.map((review) => (
-                <article key={review.id} className="border-t border-foreground/14 py-6 first:pt-0">
-                  <ReviewStars
-                    rating={review.rating}
-                    label={plural("reviews.star", review.rating)}
-                  />
-                  {review.title ? (
-                    <h3 className="mt-4 font-serif text-2xl">{review.title}</h3>
-                  ) : null}
-                  {review.body ? (
-                    <p className="mt-3 max-w-[68ch] text-sm leading-7 text-foreground/72">
-                      {review.body}
+            {displayedReviews.map((review) => (
+              <li key={review.id} className={CARD_CLASS}>
+                <ReviewStars rating={review.rating} label={plural("reviews.star", review.rating)} />
+                {review.title ? (
+                  <h3 className="mt-3 font-serif text-xl leading-tight">{review.title}</h3>
+                ) : null}
+                {review.body ? (
+                  <p className="mt-2 text-sm leading-6 text-foreground/80">{review.body}</p>
+                ) : null}
+                {review.photos && review.photos.length > 0 ? (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {review.photos.map((photo) => (
+                      <li key={photo.id}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/media/review-photo/${encodeURIComponent(photo.id)}`}
+                          alt={review.title || t("reviews.title")}
+                          width={72}
+                          height={72}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-[4.5rem] object-cover"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {review.merchantReply ? (
+                  <div className="mt-4 border-l border-couture-red/55 pl-3">
+                    <p className="text-xs font-semibold text-foreground/68">
+                      {t("reviews.merchantReply")}
                     </p>
-                  ) : null}
-                  {review.photos && review.photos.length > 0 ? (
-                    <ul className="mt-4 flex flex-wrap gap-2">
-                      {review.photos.map((photo) => (
-                        <li key={photo.id}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/media/review-photo/${encodeURIComponent(photo.id)}`}
-                            alt={review.title || t("reviews.title")}
-                            width={96}
-                            height={96}
-                            loading="lazy"
-                            decoding="async"
-                            className="size-24 object-cover"
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-foreground/50">
-                    <span className="font-semibold text-foreground/72">
-                      {review.authorDisplayName}
-                    </span>
-                    {review.verificationStatus === "verified_buyer" ? (
-                      <span className="border border-foreground/16 px-2 py-1">
-                        {t("reviews.verifiedBuyer")}
-                      </span>
-                    ) : null}
+                    <p className="mt-1 text-sm leading-6 text-foreground/72">
+                      {review.merchantReply}
+                    </p>
                   </div>
-                  {review.merchantReply ? (
-                    <div className="mt-5 border-l border-couture-red/55 pl-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/52">
-                        {t("reviews.merchantReply")}
-                      </p>
-                      <p className="mt-2 text-sm leading-6 text-foreground/68">
-                        {review.merchantReply}
-                      </p>
-                    </div>
+                ) : null}
+                <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 text-xs text-foreground/68">
+                  <span className="font-semibold text-foreground">{review.authorDisplayName}</span>
+                  {review.verificationStatus === "verified_buyer" ? (
+                    <span>{t("reviews.verifiedBuyer")}</span>
                   ) : null}
-                </article>
-              ))
-            )}
-          </div>
+                </p>
+              </li>
+            ))}
+            {showOthers
+              ? otherReviews?.map((review) => (
+                  <li key={review.id} className={CARD_CLASS}>
+                    <ReviewStars rating={review.rating} label={plural("reviews.star", review.rating)} />
+                    <p className="mt-2 text-sm leading-6 text-foreground/80">{review.quote}</p>
+                    <p className="mt-auto pt-4 text-xs text-foreground/68">
+                      {review.authorFirstName ? (
+                        <>
+                          <span className="font-semibold text-foreground">{review.authorFirstName}</span>
+                          {" · "}
+                        </>
+                      ) : null}
+                      <Link
+                        href={localePath(locale, `/products/${review.product.slug}`)}
+                        className="underline-offset-4 hover:text-couture-red hover:underline"
+                      >
+                        {review.product.title}
+                      </Link>
+                    </p>
+                  </li>
+                ))
+              : null}
+          </ul>
+        ) : (
+          <p className="text-sm text-foreground/68 lg:col-span-2">{t("reviews.firstTitle")}</p>
+        )}
+
+        <ArtifactButton
+          type="button"
+          variant="secondary"
+          size="md"
+          className="lg:col-start-2 lg:row-start-1"
+          aria-expanded={formOpen}
+          aria-controls={formId}
+          onClick={() => setFormOpen((open) => !open)}
+        >
+          {t("reviews.write")}
+        </ArtifactButton>
+
+        {/* Stays mounted while closed so a half-written review survives. */}
+        <div id={formId} hidden={!formOpen} className="max-w-2xl pt-3 lg:col-span-2">
+          <ReviewForm
+            productSlug={productSlug}
+            locale={locale}
+            state={state}
+            formAction={formAction}
+            pending={pending}
+            selectedRating={selectedRating}
+            onSelectRating={setSelectedRating}
+            formTimingToken={formTimingToken}
+            formResetKey={formResetKey}
+            photoResetToken={photoResetToken}
+            showThanks={showThanks}
+            thanksNotice={thanksNotice}
+            onFilesChange={(files) => {
+              photoFilesRef.current = files;
+            }}
+            onResumeEditing={() => {
+              if (showThanks) setShowThanks(false);
+            }}
+          />
         </div>
       </div>
     </section>

@@ -6,8 +6,8 @@ import type { ProductSummary } from "@/lib/content/catalog";
 import { TranslationProvider } from "@/lib/i18n/context";
 
 vi.mock("@/components/commerce/add-to-cart-button", () => ({
-  AddToCartButton: ({ merchandiseId, disabled }: { merchandiseId?: string; disabled?: boolean }) => (
-    <button type="button" disabled={disabled} data-merchandise-id={merchandiseId}>Add</button>
+  AddToCartButton: ({ merchandiseId, disabled, price }: { merchandiseId?: string; disabled?: boolean; price?: string }) => (
+    <button type="button" disabled={disabled} aria-label="Add" data-merchandise-id={merchandiseId}>{price}</button>
   ),
 }));
 
@@ -67,10 +67,10 @@ describe("ProductPurchasePanel", () => {
       "data-merchandise-id",
       "gid://shopify/ProductVariant/small",
     );
-    expect(screen.getByText("2 in stock")).toBeInTheDocument();
+    expect(screen.queryByText(/in stock/i)).not.toBeInTheDocument();
   });
 
-  it("updates the merchandise id, price, and stock when an option changes", () => {
+  it("updates the merchandise id and price, never a stock count, when an option changes", () => {
     render(<ProductPurchasePanel product={product} />);
     fireEvent.click(screen.getByRole("button", { name: "Large" }));
     expect(screen.getByRole("button", { name: "Add" })).toHaveAttribute(
@@ -78,7 +78,7 @@ describe("ProductPurchasePanel", () => {
       "gid://shopify/ProductVariant/large",
     );
     expect(screen.getByText("€34.00")).toBeInTheDocument();
-    expect(screen.getByText("1 in stock")).toBeInTheDocument();
+    expect(screen.queryByText(/in stock/i)).not.toBeInTheDocument();
   });
 
   it("disables an option that has no available linked variant", () => {
@@ -120,7 +120,7 @@ describe("ProductPurchasePanel", () => {
     expect(screen.getByText(RESTOCK_NOTICE)).toBeInTheDocument();
   });
 
-  it("keeps add enabled at zero qty without a green 0-in-stock label when still available", () => {
+  it("keeps add enabled at zero qty when still available", () => {
     const oversell = {
       ...product,
       variantDetails: product.variantDetails.map((variant) => ({
@@ -132,15 +132,14 @@ describe("ProductPurchasePanel", () => {
 
     renderPanel(oversell);
 
-    expect(screen.getByText("Available")).toBeInTheDocument();
-    expect(screen.queryByText(/0 in stock/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/stock/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add" })).not.toBeDisabled();
   });
 
   it("hides the restock notice when the selected variant is in stock", () => {
     renderPanel(product);
 
-    expect(screen.getByText("2 in stock")).toBeInTheDocument();
+    expect(screen.queryByText(/in stock/i)).not.toBeInTheDocument();
     expect(screen.queryByText(RESTOCK_NOTICE)).not.toBeInTheDocument();
   });
 
@@ -252,8 +251,11 @@ describe("ProductPurchasePanel", () => {
     expect(screen.queryByRole("navigation", { name: "Purchase information" })).not.toBeInTheDocument();
   });
 
-  it("keeps the repeated compact purchase action free of duplicate service navigation", () => {
-    render(<ProductPurchasePanel product={product} compact />);
-    expect(screen.queryByRole("navigation", { name: "Purchase information" })).not.toBeInTheDocument();
+  it("shows the old price and discount of the selected variant", () => {
+    render(<ProductPurchasePanel product={{ ...product, variantDetails: [
+      { ...product.variantDetails[0], priceAmount: 30, compareAtPrice: "€40.00", compareAtAmount: 40 },
+    ] } as ProductSummary} />);
+    expect(screen.getByText("€40.00")).toBeInTheDocument();
+    expect(screen.getByText("−25%")).toBeInTheDocument();
   });
 });

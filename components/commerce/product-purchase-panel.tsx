@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { AddToCartButton } from "@/components/commerce/add-to-cart-button";
@@ -16,13 +17,9 @@ import { discountPercent } from "@/lib/shopify/money";
 
 type ProductPurchasePanelProps = {
   product: ProductSummary;
-  compact?: boolean;
-  /** Tighter hero panel below gallery on <lg without changing desktop chrome. */
-  mobileBelowGallery?: boolean;
+  /** Purchase conditions, rendered right under the add-to-cart button. */
+  children?: ReactNode;
 };
-
-const MOBILE_PANEL_LAYOUT_CLASS =
-  "max-lg:space-y-4 max-lg:border-0 max-lg:py-2 max-lg:[&_.mb-4]:mb-3 max-lg:[&_.space-y-5]:space-y-4";
 
 function OptionButtons({
   product,
@@ -74,97 +71,44 @@ function OptionButtons({
   );
 }
 
-function stockLabel(
-  signal: ReturnType<typeof purchaseStockSignal>,
-  t: ReturnType<typeof useTranslations>["t"],
-  plural: ReturnType<typeof useTranslations>["plural"],
-) {
-  switch (signal.labelKind) {
-    case "in_stock_count":
-      return plural("product.stock", signal.stockOnHand);
-    case "available":
-      return t("product.availableWithoutCount");
-    case "out_of_stock":
-      return t("product.outOfStock");
-    case "shopify_unavailable":
-      return t("product.shopifyUnavailable");
-    case "select_option":
-      return t("product.selectOption");
-  }
-}
+type StockSignal = ReturnType<typeof purchaseStockSignal>;
 
-function unavailableCtaLabel(
-  signal: ReturnType<typeof purchaseStockSignal>,
-  t: ReturnType<typeof useTranslations>["t"],
-) {
+/** Why a line cannot be bought. Purchasable lines have no stock label. */
+function unavailableLabel(signal: StockSignal, t: ReturnType<typeof useTranslations>["t"]) {
   if (signal.labelKind === "shopify_unavailable") return t("product.shopifyUnavailable");
   if (signal.labelKind === "select_option") return t("product.selectOption");
   return t("product.outOfStock");
 }
 
-function StockStatusRow({
-  signal,
-  restockNotice,
-}: {
-  signal: ReturnType<typeof purchaseStockSignal>;
-  restockNotice: string;
-}) {
-  const { t, plural } = useTranslations();
-  const dotClass = signal.showInStockDot
-    ? "bg-emerald-600"
-    : signal.canPurchase
-      ? "bg-foreground/35"
-      : "bg-couture-red";
+function UnavailableNotice({ signal }: { signal: StockSignal }) {
+  const { t } = useTranslations();
+  if (signal.canPurchase) return null;
+  const restockNotice =
+    signal.labelKind === "out_of_stock" ? t("product.restockNotice").trim() : "";
 
   return (
-    <div className="space-y-1">
-      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-foreground/62">
-        <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
-        {stockLabel(signal, t, plural)}
+    <div className="space-y-1 text-xs font-semibold uppercase tracking-[0.13em] text-foreground/62">
+      <p className="flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-couture-red" aria-hidden="true" />
+        {unavailableLabel(signal, t)}
       </p>
-      {restockNotice ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.13em] text-foreground/62">
-          {restockNotice}
-        </p>
-      ) : null}
+      {restockNotice ? <p>{restockNotice}</p> : null}
     </div>
   );
 }
 
-function PriceBlock({
-  product,
-  selectedVariant,
-  compact = false,
-}: {
-  product: ProductSummary;
-  selectedVariant: ProductSummary["variantDetails"][number] | null;
-  compact?: boolean;
-}) {
-  const price = selectedVariant ? selectedVariant.price : product.price;
-  const compareAtPrice = selectedVariant ? selectedVariant.compareAtPrice : product.compareAtPrice;
-  const discount = discountPercent(
-    selectedVariant ? selectedVariant.priceAmount : product.priceAmount,
-    selectedVariant ? selectedVariant.compareAtAmount : product.compareAtAmount,
-  );
+/** Old price and discount of the selected variant; the current price sits in the button. */
+function SaleLine({ line }: { line: ProductSummary | ProductSummary["variantDetails"][number] }) {
+  const discount = discountPercent(line.priceAmount, line.compareAtAmount);
+  if (discount == null) return null;
 
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
-      <p
-        className={`font-serif text-foreground ${
-          compact ? "text-xl md:text-2xl" : "text-2xl md:text-3xl"
-        }`}
-      >
-        {price}
-      </p>
-      {compareAtPrice && compareAtPrice !== price ? (
-        <p className="text-sm text-foreground/48 line-through">{compareAtPrice}</p>
-      ) : null}
-      {discount != null ? (
-        <span className="bg-couture-red px-2 py-0.5 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-white">
-          −{discount}%
-        </span>
-      ) : null}
-    </div>
+    <p className="flex items-center gap-3 text-sm">
+      <s className="text-foreground/60">{line.compareAtPrice}</s>
+      <span className="bg-couture-red px-2 py-0.5 text-[0.68rem] font-semibold tracking-[0.1em] text-white">
+        −{discount}%
+      </span>
+    </p>
   );
 }
 
@@ -177,7 +121,7 @@ function KitSummaryLine({
   state: ReturnType<typeof useProductVariantSelection>;
   emphasize?: boolean;
 }) {
-  const { t, plural, locale } = useTranslations();
+  const { t, locale } = useTranslations();
   const price = state.selectedVariant ? state.selectedVariant.price : product.price;
   const signal = purchaseStockSignal({
     selectedVariant: state.selectedVariant,
@@ -198,84 +142,60 @@ function KitSummaryLine({
         >
           {product.title}
         </Link>
-        <span className="text-foreground/40"> · </span>
-        <span>{stockLabel(signal, t, plural)}</span>
+        {signal.canPurchase ? null : (
+          <span className="text-couture-red"> · {unavailableLabel(signal, t)}</span>
+        )}
       </span>
       <span className="shrink-0 tabular-nums text-foreground">{price}</span>
     </p>
   );
 }
 
-function StandalonePurchase({
-  product,
-  compact,
-  mobileBelowGallery,
-  showPairings,
-}: {
-  product: ProductSummary;
-  compact: boolean;
-  mobileBelowGallery: boolean;
-  showPairings: boolean;
-}) {
-  const { t } = useTranslations();
-  const {
-    purchasableVariants,
-    selection,
-    selectedVariant,
-    chooseOption,
-  } = useProductVariantSelection(product);
+/** Pairings sit above the button on desktop, below the conditions on phones (first screen). */
+function PairingSlot() {
+  return (
+    <div className="order-last empty:hidden lg:order-first">
+      <ProductPairingCarousel />
+    </div>
+  );
+}
 
+const PANEL_CLASS = "flex flex-col gap-3.5 lg:gap-4";
+
+function StandalonePurchase({ product, children }: ProductPurchasePanelProps) {
+  const { t } = useTranslations();
+  const { purchasableVariants, selection, selectedVariant, chooseOption } =
+    useProductVariantSelection(product);
   const signal = purchaseStockSignal({
     selectedVariant,
     purchasableVariantCount: purchasableVariants.length,
   });
-  const restockNotice =
-    selectedVariant && !selectedVariant.available
-      ? t("product.restockNotice").trim()
-      : "";
-
-  const layoutClass =
-    compact
-      ? "space-y-4"
-      : mobileBelowGallery
-        ? `border-y border-foreground/14 py-5 md:py-6 ${MOBILE_PANEL_LAYOUT_CLASS}`
-        : "border-y border-foreground/14 py-5 md:py-6";
+  const line = selectedVariant ?? product;
 
   return (
-    <div
-      data-component="ProductPurchasePanel"
-      className={layoutClass}
-    >
-      <div className={compact ? "mb-3 space-y-3" : "mb-4 space-y-3"}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <PriceBlock product={product} selectedVariant={selectedVariant ?? null} />
-          <StockStatusRow signal={signal} restockNotice={restockNotice} />
-        </div>
-        {showPairings ? <ProductPairingCarousel /> : null}
-      </div>
-
-      <div className={compact ? "space-y-4" : "space-y-5"}>
-        <OptionButtons
-          product={product}
-          selection={selection}
-          purchasableVariants={purchasableVariants}
-          chooseOption={chooseOption}
-        />
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <AddToCartButton
-            productSlug={product.slug}
-            merchandiseId={selectedVariant?.merchandiseId ?? undefined}
-            shopifyProductId={product.shopifyProductId}
-            sku={selectedVariant?.sku || product.sku}
-            itemName={product.title}
-            value={selectedVariant ? selectedVariant.priceAmount : product.priceAmount}
-            currency={product.currency}
-            disabled={!signal.canPurchase}
-            unavailableLabel={unavailableCtaLabel(signal, t)}
-          />
-        </div>
-      </div>
+    <div data-component="ProductPurchasePanel" className={PANEL_CLASS}>
+      <PairingSlot />
+      <OptionButtons
+        product={product}
+        selection={selection}
+        purchasableVariants={purchasableVariants}
+        chooseOption={chooseOption}
+      />
+      <UnavailableNotice signal={signal} />
+      <SaleLine line={line} />
+      <AddToCartButton
+        productSlug={product.slug}
+        merchandiseId={selectedVariant?.merchandiseId ?? undefined}
+        shopifyProductId={product.shopifyProductId}
+        sku={selectedVariant?.sku || product.sku}
+        itemName={product.title}
+        value={line.priceAmount}
+        price={line.price}
+        currency={product.currency}
+        disabled={!signal.canPurchase}
+        unavailableLabel={unavailableLabel(signal, t)}
+      />
+      {children}
     </div>
   );
 }
@@ -283,14 +203,8 @@ function StandalonePurchase({
 function KitPurchase({
   product,
   partnerProduct,
-  compact,
-  mobileBelowGallery,
-}: {
-  product: ProductSummary;
-  partnerProduct: ProductSummary;
-  compact: boolean;
-  mobileBelowGallery: boolean;
-}) {
+  children,
+}: ProductPurchasePanelProps & { partnerProduct: ProductSummary }) {
   const { t, locale } = useTranslations();
   const primary = useProductVariantSelection(product);
   const secondary = useProductVariantSelection(partnerProduct);
@@ -303,157 +217,94 @@ function KitPurchase({
     selectedVariant: secondary.selectedVariant,
     purchasableVariantCount: secondary.purchasableVariants.length,
   });
-  const kitAvailable = primarySignal.canPurchase && secondarySignal.canPurchase;
   const primaryPrice = primary.selectedVariant?.priceAmount ?? product.priceAmount;
   const secondaryPrice = secondary.selectedVariant?.priceAmount ?? partnerProduct.priceAmount;
   const kitTotal = primaryPrice + secondaryPrice;
-
-  const unavailableTitles = [
-    !primarySignal.canPurchase ? product.title : null,
-    !secondarySignal.canPurchase ? partnerProduct.title : null,
-  ].filter(Boolean) as string[];
-
-  const primaryRestock =
-    primary.selectedVariant && !primary.selectedVariant.available
-      ? t("product.restockNotice").trim()
-      : "";
-
-  const layoutClass =
-    compact
-      ? "space-y-3"
-      : mobileBelowGallery
-        ? `border-y border-foreground/14 py-2 md:py-2.5 ${MOBILE_PANEL_LAYOUT_CLASS}`
-        : "border-y border-foreground/14 py-2 md:py-2.5";
 
   return (
     <div
       data-component="ProductPurchasePanel"
       data-pairing="kit"
-      className={layoutClass}
+      className="flex flex-col gap-2.5"
     >
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <PriceBlock
-            product={product}
-            selectedVariant={primary.selectedVariant ?? null}
-            compact
-          />
-          <StockStatusRow signal={primarySignal} restockNotice={primaryRestock} />
-        </div>
-        <ProductPairingCarousel />
-      </div>
+      <PairingSlot />
+      <UnavailableNotice signal={primarySignal} />
+      <SaleLine line={primary.selectedVariant ?? product} />
 
-      <div className="space-y-1.5 border-t border-foreground/14 pt-2">
+      <div className="space-y-1.5">
         <KitSummaryLine product={product} state={primary} />
         <KitSummaryLine product={partnerProduct} state={secondary} emphasize />
+      </div>
 
-        {product.options.length > 0 || partnerProduct.options.length > 0 ? (
-          <div className="space-y-4 pt-1">
-            <OptionButtons
-              product={product}
-              selection={primary.selection}
-              purchasableVariants={primary.purchasableVariants}
-              chooseOption={primary.chooseOption}
-            />
-            <OptionButtons
-              product={partnerProduct}
-              selection={secondary.selection}
-              purchasableVariants={secondary.purchasableVariants}
-              chooseOption={secondary.chooseOption}
-            />
-          </div>
-        ) : null}
-
-        {unavailableTitles.length > 0 ? (
-          <ul className="space-y-1 text-xs font-semibold uppercase tracking-[0.13em] text-couture-red">
-            {unavailableTitles.map((title) => (
-              <li key={title}>
-                {t("product.pairings.kitUnavailableNotice", { title })}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <p className="flex items-baseline justify-between gap-4 font-serif text-lg text-foreground md:text-xl">
-          <span>{t("product.pairings.kitTotalLabel")}</span>
-          <span className="tabular-nums">
-            {formatCurrency(kitTotal, product.currency, locale)}
-          </span>
-        </p>
-
-        <div
-          data-kit-ctas="stacked"
-          className="grid grid-cols-1 gap-1 [&_[data-component=AddToCartButton]]:block [&_a]:w-full [&_button]:w-full [&_button]:!h-12 [&_button]:!min-h-12"
-        >
-          <AddToCartButton
-            lines={[
-              {
-                productSlug: product.slug,
-                merchandiseId: primary.selectedVariant?.merchandiseId ?? undefined,
-                shopifyProductId: product.shopifyProductId,
-                sku: primary.selectedVariant?.sku || product.sku,
-                itemName: product.title,
-                price: primaryPrice,
-              },
-              {
-                productSlug: partnerProduct.slug,
-                merchandiseId: secondary.selectedVariant?.merchandiseId ?? undefined,
-                shopifyProductId: partnerProduct.shopifyProductId,
-                sku: secondary.selectedVariant?.sku || partnerProduct.sku,
-                itemName: partnerProduct.title,
-                price: secondaryPrice,
-              },
-            ]}
-            value={kitTotal}
-            currency={product.currency}
-            disabled={!kitAvailable}
-            label={t("product.pairings.addKit")}
-            unavailableLabel={t("product.outOfStock")}
+      {product.options.length > 0 || partnerProduct.options.length > 0 ? (
+        <div className="space-y-4">
+          <OptionButtons
+            product={product}
+            selection={primary.selection}
+            purchasableVariants={primary.purchasableVariants}
+            chooseOption={primary.chooseOption}
           />
-          <AddToCartButton
-            productSlug={product.slug}
-            merchandiseId={primary.selectedVariant?.merchandiseId ?? undefined}
-            shopifyProductId={product.shopifyProductId}
-            sku={primary.selectedVariant?.sku || product.sku}
-            itemName={product.title}
-            value={primaryPrice}
-            currency={product.currency}
-            disabled={!primarySignal.canPurchase}
-            label={t("product.pairings.addCurrentOnly", { title: product.title })}
-            variant="secondary"
-            unavailableLabel={unavailableCtaLabel(primarySignal, t)}
+          <OptionButtons
+            product={partnerProduct}
+            selection={secondary.selection}
+            purchasableVariants={secondary.purchasableVariants}
+            chooseOption={secondary.chooseOption}
           />
         </div>
+      ) : null}
+
+      <div data-kit-ctas="stacked" className="grid gap-1.5 [&_button]:w-full">
+        <AddToCartButton
+          lines={[
+            {
+              productSlug: product.slug,
+              merchandiseId: primary.selectedVariant?.merchandiseId ?? undefined,
+              shopifyProductId: product.shopifyProductId,
+              sku: primary.selectedVariant?.sku || product.sku,
+              itemName: product.title,
+              price: primaryPrice,
+            },
+            {
+              productSlug: partnerProduct.slug,
+              merchandiseId: secondary.selectedVariant?.merchandiseId ?? undefined,
+              shopifyProductId: partnerProduct.shopifyProductId,
+              sku: secondary.selectedVariant?.sku || partnerProduct.sku,
+              itemName: partnerProduct.title,
+              price: secondaryPrice,
+            },
+          ]}
+          value={kitTotal}
+          price={formatCurrency(kitTotal, product.currency, locale)}
+          currency={product.currency}
+          disabled={!primarySignal.canPurchase || !secondarySignal.canPurchase}
+          label={t("product.pairings.addKit")}
+          unavailableLabel={t("product.outOfStock")}
+        />
+        <AddToCartButton
+          productSlug={product.slug}
+          merchandiseId={primary.selectedVariant?.merchandiseId ?? undefined}
+          shopifyProductId={product.shopifyProductId}
+          sku={primary.selectedVariant?.sku || product.sku}
+          itemName={product.title}
+          value={primaryPrice}
+          currency={product.currency}
+          disabled={!primarySignal.canPurchase}
+          label={t("product.pairings.addCurrentOnly", { title: product.title })}
+          variant="secondary"
+          unavailableLabel={unavailableLabel(primarySignal, t)}
+        />
       </div>
+      {children}
     </div>
   );
 }
 
-/** Hero + compact panels share partner selection via ProductPairingSelectionProvider. */
-export function ProductPurchasePanel({
-  product,
-  compact = false,
-  mobileBelowGallery = false,
-}: ProductPurchasePanelProps) {
-  const pairing = useOptionalProductPairingSelection();
-  const showPairings = (pairing?.partners.length ?? 0) > 0;
-
-  if (pairing?.selectedPartner) {
-    return (
-      <KitPurchase
-        product={product}
-        partnerProduct={pairing.selectedPartner.product}
-        compact={compact}
-        mobileBelowGallery={mobileBelowGallery}
-      />
-    );
-  }
-  return (
-    <StandalonePurchase
-      product={product}
-      compact={compact}
-      mobileBelowGallery={mobileBelowGallery}
-      showPairings={showPairings}
-    />
+/** Partner selection is shared via ProductPairingSelectionProvider. */
+export function ProductPurchasePanel(props: ProductPurchasePanelProps) {
+  const partner = useOptionalProductPairingSelection()?.selectedPartner;
+  return partner ? (
+    <KitPurchase {...props} partnerProduct={partner.product} />
+  ) : (
+    <StandalonePurchase {...props} />
   );
 }
