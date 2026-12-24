@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-syntax -- test doubles / harness fixtures; not production admin UI */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, getNodeText, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,11 +51,33 @@ function setupUser() {
   return userEvent.setup({ delay: null });
 }
 
-/** Scope label queries to one area — document-wide getByLabelText walks ~2k nodes. */
-function area(id: "shared-header" | "shared-footer" | "shared-home" | "shared-product" | "shared-cookies" | "shared-contact" | "shared-reviews") {
+type AreaId = "shared-header" | "shared-footer" | "shared-home" | "shared-product" | "shared-cookies" | "shared-contact" | "shared-reviews";
+
+function area(id: AreaId) {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing area #${id}`);
   return within(node);
+}
+
+/**
+ * Same exact-name match as getByLabelText, which costs ~0.75s per call on this
+ * ~2k-node form and pushed the test past its timeout on a loaded CI runner.
+ */
+function fieldsLabeled(label: string, areaId?: AreaId) {
+  const root = areaId ? document.getElementById(areaId)! : document;
+  const byLabel = [...root.querySelectorAll("label")]
+    .filter((node) => getNodeText(node).trim() === label || [...node.children].some((child) => child.textContent?.trim() === label))
+    .map((node) => node.control);
+  const byAria = [...root.querySelectorAll<HTMLElement>("[aria-label]")].filter(
+    (node) => node.getAttribute("aria-label") === label,
+  );
+  return [...new Set([...byLabel, ...byAria])].filter((node) => node !== null);
+}
+
+function field(areaId: AreaId, label: string) {
+  const found = fieldsLabeled(label, areaId);
+  if (found.length !== 1) throw new Error(`Expected one "${label}" in #${areaId}, found ${found.length}`);
+  return found[0]!;
 }
 
 function sharedAreaTab(name: RegExp | string) {
@@ -68,8 +90,8 @@ function localeTab(name: string) {
   return within(list as HTMLElement).getByRole("tab", { name });
 }
 
-function setLabeledValue(scope: ReturnType<typeof within>, label: string, value: string) {
-  fireEvent.change(scope.getByLabelText(label), { target: { value } });
+function setLabeledValue(areaId: AreaId, label: string, value: string) {
+  fireEvent.change(field(areaId, label), { target: { value } });
 }
 
 beforeEach(() => {
@@ -92,15 +114,14 @@ describe("StorefrontCopyEditor", () => {
     );
 
     await user.click(sharedAreaTab(/^Footer/));
-    const footer = area("shared-footer");
-    expect(footer.getByLabelText("Tagline (under the logo) (EN)")).toBeVisible();
-    expect(footer.getByLabelText("Tagline (under the logo) (PT)")).not.toBeVisible();
+    expect(field("shared-footer", "Tagline (under the logo) (EN)")).toBeVisible();
+    expect(field("shared-footer", "Tagline (under the logo) (PT)")).not.toBeVisible();
 
     await user.click(localeTab("Português"));
 
-    expect(footer.getByLabelText("Tagline (under the logo) (EN)")).not.toBeVisible();
-    expect(footer.getByLabelText("Tagline (under the logo) (PT)")).toBeVisible();
-    expect(footer.getByLabelText("Tagline (under the logo) (PT)")).toHaveValue("Lema");
+    expect(field("shared-footer", "Tagline (under the logo) (EN)")).not.toBeVisible();
+    expect(field("shared-footer", "Tagline (under the logo) (PT)")).toBeVisible();
+    expect(field("shared-footer", "Tagline (under the logo) (PT)")).toHaveValue("Lema");
   }, 30_000);
 
   it("submits header nav, footer links, and emails in one save", async () => {
@@ -118,10 +139,9 @@ describe("StorefrontCopyEditor", () => {
     );
 
     await user.click(sharedAreaTab(/^Footer/));
-    const footer = area("shared-footer");
-    setLabeledValue(footer, "Tagline (under the logo) (EN)", "Bag");
+    setLabeledValue("shared-footer", "Tagline (under the logo) (EN)", "Bag");
     await user.click(localeTab("Português"));
-    setLabeledValue(footer, "Tagline (under the logo) (PT)", "Saco");
+    setLabeledValue("shared-footer", "Tagline (under the logo) (PT)", "Saco");
     await user.click(screen.getByRole("button", { name: "Save Shared" }));
 
     expect(mocks.saveStorefrontCopyAction).toHaveBeenCalledTimes(1);
@@ -154,9 +174,8 @@ describe("StorefrontCopyEditor", () => {
 
     await user.click(sharedAreaTab(/^Footer/));
     await user.click(localeTab("Русский"));
-    const footer = area("shared-footer");
-    expect(footer.getByLabelText("Tagline (under the logo) (RU)")).toBeVisible();
-    expect(footer.getByLabelText("Tagline (under the logo) (RU)")).toHaveValue("Слоган");
+    expect(field("shared-footer", "Tagline (under the logo) (RU)")).toBeVisible();
+    expect(field("shared-footer", "Tagline (under the logo) (RU)")).toHaveValue("Слоган");
 
     await user.click(screen.getByRole("button", { name: "Save Shared" }));
     const formData = mocks.saveStorefrontCopyAction.mock.calls[0][0] as FormData;
@@ -221,7 +240,7 @@ describe("StorefrontCopyEditor", () => {
     expect(footer.getByText("Social column")).toBeVisible();
     expect(footer.getByText("Footer — contact emails")).toBeVisible();
     expect(footer.getByRole("textbox", { name: "Email (primary)" })).toHaveValue("ops@synarava.com");
-    expect(footer.getAllByLabelText("Column heading (EN)").length).toBeGreaterThan(0);
+    expect(fieldsLabeled("Column heading (EN)", "shared-footer").length).toBeGreaterThan(0);
 
     await user.click(sharedAreaTab(/^Home/));
     const home = area("shared-home");
@@ -244,14 +263,14 @@ describe("StorefrontCopyEditor", () => {
     const cookies = area("shared-cookies");
     expect(cookies.getByText("Cookies — banner & preferences")).toBeVisible();
     expect(cookies.getByText("Cookies — settings page")).toBeVisible();
-    expect(cookies.getByLabelText("Banner title (EN)")).toBeVisible();
-    expect(cookies.getByLabelText("SEO title (EN)")).toBeVisible();
+    expect(field("shared-cookies", "Banner title (EN)")).toBeVisible();
+    expect(field("shared-cookies", "SEO title (EN)")).toBeVisible();
 
     await user.click(sharedAreaTab(/^Contact/));
     const contact = area("shared-contact");
     expect(contact.getByText("Shared — contact CTA")).toBeVisible();
-    expect(screen.queryByLabelText("Care Guide (EN)")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Privacy Policy (EN)")).not.toBeInTheDocument();
+    expect(fieldsLabeled("Care Guide (EN)")).toHaveLength(0);
+    expect(fieldsLabeled("Privacy Policy (EN)")).toHaveLength(0);
   }, 30_000);
 
   it("keeps the leave-a-review form on its own Shared tab", async () => {
@@ -270,7 +289,7 @@ describe("StorefrontCopyEditor", () => {
     await user.click(sharedAreaTab(/^Review texts/));
     const reviews = area("shared-reviews");
     expect(reviews.getByText("Reviews — leave a review")).toBeVisible();
-    expect(reviews.getByLabelText("Heading (EN)")).toHaveAttribute("placeholder", "Share your experience");
+    expect(field("shared-reviews", "Heading (EN)")).toHaveAttribute("placeholder", "Share your experience");
     expect(screen.queryByText("Header — main links")).not.toBeVisible();
   }, 30_000);
 });

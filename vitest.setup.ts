@@ -1,8 +1,12 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { vi, afterEach } from "vitest";
 import React from "react";
 
 import { cancelPreserveScrollTimers } from "./lib/admin/preserve-scroll";
+
+// The default 1s is too short for async UI on a loaded CI runner.
+configure({ asyncUtilTimeout: 5_000 });
 
 // ── Next.js ─────────────────────────────────────────────────────────────────
 vi.mock("next/link", () => ({
