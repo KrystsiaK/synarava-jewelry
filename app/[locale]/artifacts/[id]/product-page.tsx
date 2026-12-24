@@ -23,7 +23,7 @@ import {
   getViewerPendingDraftsForProduct,
 } from "@/lib/content/product-reviews";
 import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
-import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
+import { pickBestReviews } from "@/lib/reviews/worn-by-you";
 import { getAnnouncementBarSetting } from "@/lib/content/announcement-bar";
 import { createReviewFormTimingToken } from "@/lib/reviews/photo-security";
 import { getShopifyCustomerProfile } from "@/lib/shopify/customer-account/api";
@@ -97,11 +97,11 @@ export default async function ProductDetailPage({ params }: Props) {
   const reviews = reviewBundle.display;
   const [otherPublished, listing] = reviews.count === 0
     ? await Promise.all([
-        listPublishedStorefrontReviews(locale, 12),
+        listPublishedStorefrontReviews(locale, 48),
         listShopListingProducts(locale),
       ])
     : [null, []];
-  const otherReviews = toWornByYouReviews(otherPublished, listing);
+  const otherReviews = pickBestReviews(otherPublished, listing);
   const relatedProducts = pickRelatedProducts(product, [...rankedProducts, ...categoryProducts], relatedIds);
 
   const productId = await getProductIdBySourceSlug(product.sourceSlug);

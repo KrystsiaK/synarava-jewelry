@@ -7,6 +7,7 @@ import { revalidateStorefrontPath } from "@/lib/content/revalidate-storefront";
 import { db } from "@/lib/db";
 import { generateReviewTranslation } from "@/lib/reviews/ai-generate";
 import {
+  changeProductReviewLocale,
   ReviewPublishTranslationsError,
   setProductReviewStatus,
   updateProductReviewOriginal,
@@ -20,6 +21,11 @@ import {
 } from "@/lib/reviews/settings";
 import { PRODUCT_REVIEWS_SETTINGS_FIELD_DEFS } from "@/lib/reviews/settings-fields";
 import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
+import {
+  reviewLanguageLabel,
+  reviewOriginalLanguages,
+  type ReviewTranslationCopy,
+} from "@/lib/reviews/translations";
 
 export type AdminReviewsActionState = {
   error?: string;
@@ -183,6 +189,32 @@ export async function saveProductReviewOriginalAction(
   revalidatePath("/admin/reviews");
   return {
     success: "Original review saved. Translations were cleared — regenerate them before publish.",
+  };
+}
+
+export async function changeProductReviewLocaleAction(
+  id: string,
+  locale: string,
+): Promise<AdminReviewsActionState & { translations?: ReviewTranslationCopy[] }> {
+  await requireAdminSession("/admin/reviews");
+  if (!id || typeof id !== "string") return { error: "Review id is required." };
+  if (!reviewOriginalLanguages(await getReviewSiteLocales()).includes(locale)) {
+    return { error: "Choose a supported language." };
+  }
+
+  let translations: ReviewTranslationCopy[];
+  try {
+    translations = await changeProductReviewLocale({ id, locale });
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not change the language.",
+    };
+  }
+  await revalidateReviewedProducts([id]);
+  revalidatePath("/admin/reviews");
+  return {
+    success: `Original language is now ${reviewLanguageLabel(locale)}. Check the translations.`,
+    translations,
   };
 }
 

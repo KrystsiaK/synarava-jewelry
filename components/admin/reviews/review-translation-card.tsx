@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Sparkles } from "lucide-react";
 
 import {
+  changeProductReviewLocaleAction,
   generateProductReviewTranslationAction,
   saveProductReviewOriginalAction,
   saveProductReviewTranslationAction,
@@ -21,12 +22,15 @@ import {
   AdminLongTextField,
   AdminPanel,
   AdminReadonlyField,
+  AdminSelectField,
   AdminTextField,
 } from "@/components/synarava-cms";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
 import {
   isReviewTranslationFilled,
   missingReviewTranslationLocales,
+  reviewLanguageLabel,
+  reviewOriginalLanguages,
 } from "@/lib/reviews/translations";
 
 type DraftByLocale = Record<string, { title: string; body: string }>;
@@ -43,7 +47,7 @@ function draftsFromItem(item: AdminReviewListItem): DraftByLocale {
 
 export function ReviewTranslationCard({
   item,
-  localeTabs,
+  localeTabs: siteTabs,
   requiredTranslationLocales,
   onItemChange,
 }: {
@@ -54,12 +58,17 @@ export function ReviewTranslationCard({
   onItemChange: (next: AdminReviewListItem) => void;
 }) {
   const { pushToast } = useAdminToast();
+  const originalLocale = item.locale.toLowerCase();
+  // The buyer may write in a language the site does not have: it still needs a tab.
+  const localeTabs = siteTabs.some((tab) => tab.code.toLowerCase() === originalLocale)
+    ? siteTabs
+    : [...siteTabs, { code: originalLocale, label: reviewLanguageLabel(originalLocale) }];
   const [activeLocale, selectLocale] = useAdminActiveLocale(
     `review:${item.id}`,
     localeTabs,
   );
   const [editingOriginal, setEditingOriginal] = useState(false);
-  const nextEpoch = `${item.id}:${item.title}:${item.body}:${item.translations
+  const nextEpoch = `${item.id}:${item.locale}:${item.title}:${item.body}:${item.translations
     .map((row) => `${row.locale}:${row.title}:${row.body}`)
     .join("|")}`;
   const [draftEpoch, setDraftEpoch] = useState(nextEpoch);
@@ -107,6 +116,20 @@ export function ReviewTranslationCard({
           translations: [],
         });
         setEditingOriginal(false);
+      }
+    });
+  }
+
+  function changeOriginalLocale(locale: string) {
+    startTransition(async () => {
+      const result = await changeProductReviewLocaleAction(item.id, locale);
+      setActionState(result);
+      if (result.error) pushToast({ message: result.error, tone: "error" });
+      if (result.translations) {
+        if (result.success) pushToast({ message: result.success, tone: "success" });
+        onItemChange({ ...item, locale, translations: result.translations });
+        setEditingOriginal(false);
+        selectLocale(siteTabs.find((tab) => tab.code.toLowerCase() === locale)?.code ?? locale);
       }
     });
   }
@@ -175,6 +198,22 @@ export function ReviewTranslationCard({
       <AdminPanel.Body>
         <div className="adm-inset-x grid gap-3 py-4">
           <AdminAlert message={actionState.error} />
+          <div className="max-w-xs">
+            <AdminSelectField
+              label="Original is written in"
+              value={originalLocale}
+              disabled={isPending}
+              onChange={(event) => changeOriginalLocale(event.target.value)}
+            >
+              {reviewOriginalLanguages([...siteTabs.map((tab) => tab.code), originalLocale]).map(
+                (code) => (
+                  <option key={code} value={code}>
+                    {reviewLanguageLabel(code)}
+                  </option>
+                ),
+              )}
+            </AdminSelectField>
+          </div>
           {missing.length > 0 ? (
             <p className="text-xs" style={{ color: "var(--adm-muted)" }}>
               Publish needs translations: {missing.map((code) => code.toUpperCase()).join(", ")}.
