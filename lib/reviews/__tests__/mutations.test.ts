@@ -60,6 +60,26 @@ describe("upsertLocalProductReview", () => {
     expect(outcome).toMatchObject({ blockedHidden: false, storefrontChanged: false });
   });
 
+  it.each([
+    ["pl", "Bardzo ładna bransoletka! Jestem naprawdę zadowolony z zakupu."],
+    ["ru", "Super!"], // unsure: keep the page language
+  ])("files a review sent from the Russian page under %s", async (locale, body) => {
+    mocks.getSettings.mockResolvedValue({ moderationBeforePublish: true });
+    mocks.create.mockResolvedValue({});
+    await upsertLocalProductReview({
+      productId: "p1",
+      locale: "ru",
+      rating: 5,
+      title: "",
+      body,
+      authorName: "Dzmitry L",
+      authorEmail: "d@example.com",
+    });
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ locale }) }),
+    );
+  });
+
   it("creates PUBLISHED when moderation is off", async () => {
     mocks.getSettings.mockResolvedValue({ moderationBeforePublish: false });
     mocks.create.mockResolvedValue({});
