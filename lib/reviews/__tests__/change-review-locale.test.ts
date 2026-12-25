@@ -33,6 +33,13 @@ describe("changeProductReviewLocale", () => {
     );
   });
 
+  it("leaves a real translation in place, so a wrong choice can be undone", async () => {
+    stored([{ id: "t-pt", body: "Gostei muito da pulseira, uso-a sem tirar há uma semana." }]);
+    await changeProductReviewLocale({ id: "r1", locale: "pt" });
+    expect(tx.productReviewTranslation.update).not.toHaveBeenCalled();
+    expect(tx.productReviewTranslation.delete).not.toHaveBeenCalled();
+  });
+
   it("remembers a language the admin chose by hand", async () => {
     stored([]);
     await changeProductReviewLocale({ id: "r1", locale: "pt", confirmed: true });

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 
 import {
   deleteProductReviewPhotoAction,
@@ -13,30 +14,18 @@ import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminButton,
   AdminConfirmModal,
-  AdminSelectField,
-  AdminTextField,
+  AdminSelectControl,
+  AdminTextControl,
 } from "@/components/synarava-cms";
 import {
   ADMIN_REVIEW_RATING_OPTIONS,
-  ADMIN_REVIEW_SORT_OPTIONS,
-  ADMIN_REVIEW_STATUS_OPTIONS,
   adminReviewsListSchema,
   type AdminReviewsListState,
 } from "@/lib/admin/reviews-list-state";
 import { listStateToSearchString } from "@/lib/list-state";
 import type { AdminReviewListItem, AdminReviewListPage } from "@/lib/reviews/queries";
-import { reviewLanguageLabel, reviewLocaleView } from "@/lib/reviews/translations";
+import { reviewLocaleView } from "@/lib/reviews/translations";
 import { cn } from "@/lib/ui";
-
-type ProductOption = { id: string; slug: string; name: string };
-
-const STATUS_LABELS = { ALL: "All", PENDING: "New", PUBLISHED: "On the site", HIDDEN: "Hidden" };
-const SORT_LABELS = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  rating_desc: "Best rating first",
-  rating_asc: "Worst rating first",
-};
 
 /** Same order as the work: read the new ones, fix the broken ones, leave the rest. */
 function groupReviews(items: AdminReviewListItem[], requiredLocales: readonly string[]) {
@@ -56,13 +45,11 @@ function groupReviews(items: AdminReviewListItem[], requiredLocales: readonly st
 export function ReviewsCms({
   initialPage,
   initialListState,
-  products,
   localeTabs,
   requiredTranslationLocales,
 }: {
   initialPage: AdminReviewListPage;
   initialListState: AdminReviewsListState;
-  products: ProductOption[];
   /** Same EN + translation tabs as product editors (includes Draft). */
   localeTabs: AdminLocaleTab[];
   /** Published storefront locales only — publish gate (same list as server). */
@@ -82,10 +69,6 @@ export function ReviewsCms({
 
   const groups = groupReviews(page.items, requiredTranslationLocales);
   const selected = page.items.find((item) => item.id === selectedId) ?? groups[0]?.items[0];
-  const activeFilters = (["status", "product", "rating", "locale", "from", "to"] as const).filter(
-    (key) => state[key] !== "" && state[key] !== "ALL",
-  ).length;
-
   function navigate(patch: Partial<AdminReviewsListState>) {
     const next = { ...state, page: "1", ...patch };
     setState(next);
@@ -95,8 +78,8 @@ export function ReviewsCms({
     });
   }
 
-  function search() {
-    if (queryDraft !== state.q) navigate({ q: queryDraft });
+  function search(q: string) {
+    if (q !== state.q) navigate({ q });
   }
 
   function patchItem(id: string, patch: Partial<AdminReviewListItem>) {
@@ -152,111 +135,44 @@ export function ReviewsCms({
         className={cn("min-w-0 lg:border-r", isOpen && "max-lg:hidden")}
         style={{ borderColor: "var(--glass-divider)" }}
       >
-        <div className="grid gap-3 p-4">
-          <AdminTextField
-            label="Search"
+        <div className="flex items-center gap-3 p-4 pb-2">
+          <AdminTextControl
+            aria-label="Search reviews"
+            placeholder="Search"
+            title="Finds text, names, emails and products"
+            groupClassName="min-w-0 flex-1"
+            startAdornment={<Search className="size-4" aria-hidden="true" />}
             value={queryDraft}
             onChange={(event) => setQueryDraft(event.target.value)}
-            onBlur={search}
+            onBlur={() => search(queryDraft)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                search();
+                search(queryDraft);
               }
             }}
-            placeholder="Text, name, email, product"
+            clearable
+            onClear={() => search("")}
           />
-          <details open={activeFilters > 0 || undefined}>
-            <summary className="adm-glass__caption w-fit cursor-pointer font-semibold">
-              Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
-            </summary>
-            <div className="mt-3 grid gap-3">
-              <AdminSelectField
-                label="Status"
-                value={state.status}
-                onChange={(event) =>
-                  navigate({ status: event.target.value as AdminReviewsListState["status"] })
-                }
-              >
-                {ADMIN_REVIEW_STATUS_OPTIONS.map((value) => (
-                  <option key={value} value={value}>
-                    {STATUS_LABELS[value]}
-                  </option>
-                ))}
-              </AdminSelectField>
-              <AdminSelectField
-                label="Product"
-                value={state.product}
-                onChange={(event) => navigate({ product: event.target.value })}
-              >
-                <option value="ALL">All products</option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name}
-                  </option>
-                ))}
-              </AdminSelectField>
-              <AdminSelectField
-                label="Rating"
-                value={state.rating}
-                onChange={(event) =>
-                  navigate({ rating: event.target.value as AdminReviewsListState["rating"] })
-                }
-              >
-                {ADMIN_REVIEW_RATING_OPTIONS.map((value) => (
-                  <option key={value} value={value}>
-                    {value === "ALL" ? "All ratings" : `${value}★`}
-                  </option>
-                ))}
-              </AdminSelectField>
-              <AdminSelectField
-                label="Written in"
-                value={state.locale}
-                onChange={(event) => navigate({ locale: event.target.value })}
-              >
-                <option value="ALL">Any language</option>
-                {[...new Set([...localeTabs.map((tab) => tab.code), state.locale])]
-                  .filter((code) => code !== "ALL")
-                  .map((code) => (
-                    <option key={code} value={code}>
-                      {reviewLanguageLabel(code)}
-                    </option>
-                  ))}
-              </AdminSelectField>
-              <AdminSelectField
-                label="Sort"
-                value={state.sort}
-                onChange={(event) =>
-                  navigate({ sort: event.target.value as AdminReviewsListState["sort"] })
-                }
-              >
-                {ADMIN_REVIEW_SORT_OPTIONS.map((value) => (
-                  <option key={value} value={value}>
-                    {SORT_LABELS[value]}
-                  </option>
-                ))}
-              </AdminSelectField>
-              <div className="grid grid-cols-2 gap-3">
-                <AdminTextField
-                  label="From"
-                  type="date"
-                  value={state.from}
-                  onChange={(event) => navigate({ from: event.target.value })}
-                />
-                <AdminTextField
-                  label="To"
-                  type="date"
-                  value={state.to}
-                  onChange={(event) => navigate({ to: event.target.value })}
-                />
-              </div>
-            </div>
-          </details>
+          <AdminSelectControl
+            groupClassName="adm-glass__language adm-glass__filter"
+            aria-label="Rating"
+            value={state.rating}
+            onChange={(event) =>
+              navigate({ rating: event.target.value as AdminReviewsListState["rating"] })
+            }
+          >
+            {ADMIN_REVIEW_RATING_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {value === "ALL" ? "All ratings" : `${value}★`}
+              </option>
+            ))}
+          </AdminSelectControl>
         </div>
 
         <nav aria-label="Reviews" className="px-2.5 pb-3 lg:max-h-[44rem] lg:overflow-y-auto">
           {groups.length === 0 ? (
-            <p className="adm-glass__caption px-3 py-6">No reviews match these filters.</p>
+            <p className="adm-glass__caption px-3 py-6">No reviews found.</p>
           ) : null}
           {groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
