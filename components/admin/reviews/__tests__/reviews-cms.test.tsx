@@ -84,16 +84,9 @@ function renderInbox(items: AdminReviewListItem[]) {
       initialPage={{ items, total: items.length, page: 1, pageSize: 100 }}
       initialListState={{
         q: "",
-        status: "ALL",
-        product: "ALL",
         rating: "ALL",
-        locale: "ALL",
-        from: "",
-        to: "",
-        sort: "newest",
         page: "1",
       }}
-      products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
       localeTabs={localeTabs}
       requiredTranslationLocales={["en", "pt", "ru"]}
     />,
@@ -108,11 +101,12 @@ const language = () => screen.getByLabelText("Language the buyer wrote in");
 describe("ReviewsCms", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("renders an empty inbox safely, with its filters", () => {
+  it("renders an empty inbox safely, with search and rating only", () => {
     renderInbox([]);
-    expect(screen.getByText(/No reviews match these filters/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Status")).toBeInTheDocument();
-    expect(screen.getByLabelText("Search")).toBeInTheDocument();
+    expect(screen.getByText(/No reviews found/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Search reviews")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rating")).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
   });
 
   it("asks for confirmation before hide", async () => {
@@ -194,6 +188,36 @@ describe("ReviewsCms", () => {
       title: "Bela",
       body: "Gosto imenso",
     });
+  });
+
+  it("keeps every translation after translate, then edit and save of the buyer's words", async () => {
+    vi.mocked(translateProductReviewAction).mockResolvedValue({
+      success: "ok",
+      copy: {
+        locale: "ru",
+        translations: [...misfiled.translations, { locale: "pt", title: "", body: "Gostei muito." }],
+      },
+    });
+    const user = renderInbox([misfiled]);
+    // The row shows the words themselves, not a reference to them.
+    expect(row("ru").getByText(misfiled.body)).toBeInTheDocument();
+    await user.click(row("pt").getByRole("button", { name: "Translate to Portuguese" }));
+    await row("pt").findByText("Gostei muito.");
+    await user.click(row("ru").getByRole("button", { name: /own words/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await row("ru").findByRole("button", { name: /own words/ })).toBeInTheDocument();
+    expect(row("pt").getByText("Gostei muito.")).toBeInTheDocument();
+    expect(row("en").getByText(misfiled.translations[0].body)).toBeInTheDocument();
+    expect(screen.queryByText(/Visitors see/)).not.toBeInTheDocument();
+  });
+
+  it("can translate an existing translation again", async () => {
+    vi.mocked(translateProductReviewAction).mockResolvedValue({ error: "AI provider timed out" });
+    const user = renderInbox([pending]);
+    await user.click(row("pt").getByRole("button", { name: "Edit Portuguese text" }));
+    await user.click(row("pt").getByRole("button", { name: "Translate again" }));
+    expect(translateProductReviewAction).toHaveBeenCalledWith("r1", "pt");
+    expect(await row("pt").findByText("Adoro")).toBeInTheDocument();
   });
 
   it("does not block publish when Draft es is empty but Published locales are filled", () => {

@@ -682,6 +682,12 @@ html[data-theme="dark"] .adm-glass__live {
   text-underline-offset: 3px;
 }
 
+.adm-glass .adm-glass__filter.adm-field-group .adm-field--select {
+  padding-block: 10px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
 @media (max-width: 767px) {
   .adm-glass--page .adm-glass__panel,
   .adm-glass.adm-glass__panel {

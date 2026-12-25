@@ -160,7 +160,7 @@ describe("updateProductReviewOriginal", () => {
     mocks.deleteMany.mockResolvedValue({ count: 2 });
   });
 
-  it("updates original copy and deletes all translations", async () => {
+  it("updates original copy and never deletes translations", async () => {
     await updateProductReviewOriginal({
       id: "r1",
       title: "Edited title",
@@ -173,8 +173,6 @@ describe("updateProductReviewOriginal", () => {
         data: { title: "Edited title", body: "Edited body that is long enough." },
       }),
     );
-    expect(mocks.deleteMany).toHaveBeenCalledWith({
-      where: { reviewId: "r1" },
-    });
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 });

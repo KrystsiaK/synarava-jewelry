@@ -125,7 +125,7 @@ export function ReviewDetail({
       }
       onItemChange(
         isOriginal
-          ? { ...copy, translations: [] }
+          ? copy
           : {
               translations: [
                 ...item.translations.filter((row) => row.locale.toLowerCase() !== target),
@@ -176,7 +176,7 @@ export function ReviewDetail({
           <CopyEditor
             initial={item}
             busy={busy}
-            note="Saving changes the buyer’s words and clears every translation."
+            note="Translations stay as they are. If the meaning changes, open each one and translate it again."
             onCancel={() => setEditing(null)}
             onSave={(copy) => saveCopy("original", copy)}
           />
@@ -264,9 +264,21 @@ export function ReviewDetail({
                       busy={busy}
                       onCancel={() => setEditing(null)}
                       onSave={(copy) => saveCopy(code, copy)}
+                      onTranslate={
+                        state === "translated"
+                          ? () => {
+                              setEditing(null);
+                              translate([code]);
+                            }
+                          : undefined
+                      }
                     />
                   ) : state === "own" ? (
-                    <p className="adm-glass__caption !text-sm">{firstName}’s own words, as above.</p>
+                    <div lang={language} className="max-w-[68ch] text-sm leading-relaxed">
+                      {item.title ? <p className="font-semibold">{item.title}</p> : null}
+                      <p className="whitespace-pre-wrap">{item.body}</p>
+                      <p lang="en" className="adm-glass__caption mt-1">{firstName}’s own words</p>
+                    </div>
                   ) : (
                     <>
                       {state !== "missing" && row ? (
@@ -348,12 +360,14 @@ function CopyEditor({
   note,
   onCancel,
   onSave,
+  onTranslate,
 }: {
   initial: Copy;
   busy: boolean;
   note?: string;
   onCancel: () => void;
   onSave: (copy: Copy) => void;
+  onTranslate?: () => void;
 }) {
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState(initial.body);
@@ -369,6 +383,11 @@ function CopyEditor({
         <AdminButton variant="secondary" disabled={busy} onClick={onCancel}>
           Cancel
         </AdminButton>
+        {onTranslate ? (
+          <AdminButton variant="secondary" disabled={busy} onClick={onTranslate}>
+            Translate again
+          </AdminButton>
+        ) : null}
       </div>
     </div>
   );

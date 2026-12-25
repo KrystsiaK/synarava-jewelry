@@ -188,9 +188,7 @@ export async function saveProductReviewOriginalAction(
   await updateProductReviewOriginal({ id, title, body });
   await revalidateReviewedProducts([id]);
   revalidatePath("/admin/reviews");
-  return {
-    success: "Original review saved. Translations were cleared — regenerate them before publish.",
-  };
+  return { success: "Buyer’s words saved. Translations are unchanged." };
 }
 
 export async function changeProductReviewLocaleAction(

@@ -88,13 +88,7 @@ export async function countPendingProductReviews(): Promise<number> {
 
 export type AdminReviewListFilters = {
   q?: string;
-  status?: ProductReviewStatus;
-  productId?: string;
   rating?: number;
-  locale?: string;
-  dateFrom?: string;
-  dateTo?: string;
-  sort?: "newest" | "oldest" | "rating_desc" | "rating_asc";
   page?: number;
   pageSize?: number;
 };
@@ -149,24 +143,7 @@ export type AdminReviewListPage = {
 
 function buildWhere(filters: AdminReviewListFilters): Prisma.ProductReviewWhereInput {
   const where: Prisma.ProductReviewWhereInput = {};
-  if (filters.status) where.status = filters.status;
-  if (filters.productId) where.productId = filters.productId;
   if (filters.rating) where.rating = filters.rating;
-  if (filters.locale) where.locale = filters.locale;
-  if (filters.dateFrom || filters.dateTo) {
-    const from = filters.dateFrom ? new Date(filters.dateFrom) : null;
-    const to = filters.dateTo ? new Date(filters.dateTo) : null;
-    const fromOk = from !== null && !Number.isNaN(from.getTime());
-    const toOk = to !== null && !Number.isNaN(to.getTime());
-    if (fromOk || toOk) {
-      where.createdAt = {};
-      if (fromOk) where.createdAt.gte = from;
-      if (toOk && to) {
-        to.setHours(23, 59, 59, 999);
-        where.createdAt.lte = to;
-      }
-    }
-  }
   const q = filters.q?.trim();
   if (q) {
     where.OR = [
@@ -181,15 +158,6 @@ function buildWhere(filters: AdminReviewListFilters): Prisma.ProductReviewWhereI
   return where;
 }
 
-function buildOrderBy(
-  sort: AdminReviewListFilters["sort"],
-): Prisma.ProductReviewOrderByWithRelationInput {
-  if (sort === "oldest") return { createdAt: "asc" };
-  if (sort === "rating_desc") return { rating: "desc" };
-  if (sort === "rating_asc") return { rating: "asc" };
-  return { createdAt: "desc" };
-}
-
 export async function listAdminProductReviews(
   filters: AdminReviewListFilters = {},
 ): Promise<AdminReviewListPage> {
@@ -201,7 +169,7 @@ export async function listAdminProductReviews(
     db.productReview.findMany({
       where,
       // Enum order: PENDING, PUBLISHED, HIDDEN. New reviews always land on the first page.
-      orderBy: [{ status: "asc" }, buildOrderBy(filters.sort)],
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
