@@ -93,13 +93,7 @@ const localeTabs = [
 
 const initialListState = {
   q: "",
-  status: "ALL" as const,
-  product: "ALL",
   rating: "ALL" as const,
-  locale: "ALL" as const,
-  from: "",
-  to: "",
-  sort: "newest" as const,
   page: "1",
 };
 
@@ -116,7 +110,6 @@ export const ModerationTable: StoryObj = {
       <ReviewsCms
         initialPage={samplePage}
         initialListState={initialListState}
-        products={[{ id: "p1", slug: "lava-ring", name: "Lava Ring" }]}
         localeTabs={localeTabs}
         requiredTranslationLocales={localeTabs.map((tab) => tab.code)}
       />

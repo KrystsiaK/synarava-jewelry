@@ -51,14 +51,6 @@ export async function getCustomerProductReviews(
   );
 }
 
-export async function listReviewProductOptions() {
-  return db.product.findMany({
-    select: { id: true, slug: true, name: true },
-    orderBy: { name: "asc" },
-    take: 500,
-  });
-}
-
 export async function getViewerPendingDraftsForProduct(
   email: string | null | undefined,
   productId: string | null | undefined,

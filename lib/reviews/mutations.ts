@@ -231,7 +231,7 @@ export async function setProductReviewStatus(input: {
   return result.count;
 }
 
-/** Admin edits the submitted original — clears prepared translations. */
+/** Admin edits the submitted original. Translations stay: visitors keep reading them. */
 export async function updateProductReviewOriginal(input: {
   id: string;
   title: string;
@@ -241,16 +241,15 @@ export async function updateProductReviewOriginal(input: {
     where: { id: input.id },
     data: { title: input.title, body: input.body },
   });
-  await db.productReviewTranslation.deleteMany({
-    where: { reviewId: input.id },
-  });
 }
 
 /**
  * Correct the language of the submitted original (the form records the site
  * language, not the one the buyer wrote in). The text stays the original. Copy
- * already stored under the new language moves to the old one, so two swapped
- * texts end up in their own places. A plain duplicate of the original is dropped.
+ * already stored under the new language moves to the old one only when it is
+ * written in the old one (two swapped texts). Any other copy stays where it is,
+ * unused, so choosing a wrong language and going back loses nothing. A plain
+ * duplicate of the original is dropped.
  */
 export async function changeProductReviewLocale(input: {
   id: string;
@@ -266,11 +265,10 @@ export async function changeProductReviewLocale(input: {
     });
     if (!review) throw new Error("Review not found.");
 
-    // Same language: a translation row for it cannot exist, so only the no-op update runs.
     const [displaced] = review.translations;
     if (displaced?.body.trim() === review.body.trim()) {
       await tx.productReviewTranslation.delete({ where: { id: displaced.id } });
-    } else if (displaced) {
+    } else if (displaced && detectReviewLanguage(displaced.body) === review.locale.toLowerCase()) {
       await tx.productReviewTranslation.update({
         where: { id: displaced.id },
         data: { locale: review.locale.toLowerCase() },

@@ -5,7 +5,6 @@ import {
   toAdminReviewListFilters,
 } from "@/lib/admin/reviews-list-state";
 import { requireAdminSession } from "@/lib/auth/admin-session";
-import { listReviewProductOptions } from "@/lib/content/product-reviews";
 import { getAdminTranslationLocales } from "@/lib/i18n/admin-translation-locales";
 import { getRequiredReviewTranslationLocales } from "@/lib/reviews/required-translation-locales";
 import { listAdminProductReviews } from "@/lib/reviews/queries";
@@ -21,10 +20,9 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   const listState = parseAdminReviewsListState(rawParams);
   const filters = toAdminReviewListFilters(listState);
 
-  const [initialPage, products, settings, translationLocales, requiredTranslationLocales] =
+  const [initialPage, settings, translationLocales, requiredTranslationLocales] =
     await Promise.all([
       listAdminProductReviews(filters),
-      listReviewProductOptions(),
       getProductReviewsSettings(),
       getAdminTranslationLocales(),
       getRequiredReviewTranslationLocales(),
@@ -50,7 +48,6 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         key={JSON.stringify(listState)}
         initialPage={initialPage}
         initialListState={listState}
-        products={products}
         localeTabs={localeTabs}
         requiredTranslationLocales={requiredTranslationLocales}
       />
