@@ -5,6 +5,8 @@ import {
   isReviewTranslationFilled,
   missingReviewTranslationLocales,
   resolveReviewPublicCopy,
+  reviewLanguage,
+  reviewLocaleView,
   REVIEW_SITE_LOCALES,
 } from "@/lib/reviews/translations";
 
@@ -133,7 +135,48 @@ describe("resolveReviewPublicCopy", () => {
 
 describe("isReviewTranslationFilled", () => {
   it("requires both title and body", () => {
-    expect(isReviewTranslationFilled({ locale: "pt", title: "A", body: "B" })).toBe(true);
-    expect(isReviewTranslationFilled({ locale: "pt", title: "A", body: "  " })).toBe(false);
+    const original = { title: "Loved it" };
+    expect(isReviewTranslationFilled({ locale: "pt", title: "A", body: "B" }, original)).toBe(true);
+    expect(isReviewTranslationFilled({ locale: "pt", title: "A", body: "  " }, original)).toBe(false);
+    expect(isReviewTranslationFilled({ locale: "pt", title: "", body: "B" }, original)).toBe(false);
+  });
+
+  it("does not ask for a title the buyer never wrote", () => {
+    expect(isReviewTranslationFilled({ locale: "pt", title: "", body: "B" }, { title: " " })).toBe(true);
+  });
+});
+
+describe("reviewLocaleView", () => {
+  const russian = "Браслет очень понравился, ношу не снимая уже неделю.";
+  const portuguese = "Gostei muito da pulseira, uso-a sem parar há uma semana.";
+  const english = "I really liked the bracelet and wear it all the time.";
+  /** Written in Russian on the Portuguese page. */
+  const misfiled = {
+    locale: "pt",
+    localeConfirmed: false,
+    title: "",
+    body: russian,
+    translations: [{ locale: "en", title: "", body: english }],
+  };
+
+  it("sees through a review filed under the wrong language", () => {
+    expect(reviewLanguage(misfiled)).toBe("ru");
+    expect(reviewLocaleView(misfiled, "pt")).toEqual({ state: "missing", shownIn: "ru" });
+    expect(reviewLocaleView(misfiled, "ru")).toEqual({ state: "own", shownIn: "ru" });
+    expect(reviewLocaleView(misfiled, "en")).toEqual({ state: "translated", shownIn: "en" });
+  });
+
+  it("obeys the admin's own choice over detection", () => {
+    const confirmed = { ...misfiled, localeConfirmed: true };
+    expect(reviewLanguage(confirmed)).toBe("pt");
+    expect(reviewLocaleView(confirmed, "pt").state).toBe("own");
+  });
+
+  it("flags a translation stored in another language, or copied from the original", () => {
+    const review = { ...misfiled, locale: "ru" };
+    const withPt = (body: string) => ({ ...review, translations: [{ locale: "pt", title: "", body }] });
+    expect(reviewLocaleView(withPt(english), "pt")).toEqual({ state: "wrong", shownIn: "en" });
+    expect(reviewLocaleView(withPt(russian), "pt")).toEqual({ state: "missing", shownIn: "ru" });
+    expect(reviewLocaleView(withPt(portuguese), "pt").state).toBe("translated");
   });
 });

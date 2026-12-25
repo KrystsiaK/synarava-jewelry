@@ -20,7 +20,7 @@ const lightVars = {
 function ThemeFrame({ children }: { children: ReactNode }) {
   return (
     <AdminToastProvider>
-      <div className="admin-modal-root min-h-screen p-6" style={lightVars}>
+      <div className="adm-glass adm-glass--page admin-modal-root min-h-screen p-6" style={lightVars}>
         {children}
       </div>
     </AdminToastProvider>
@@ -34,7 +34,9 @@ const samplePage = {
       productId: "p1",
       productSlug: "lava-ring",
       productName: "Lava Ring",
+      productImageUrl: null,
       locale: "en",
+      localeConfirmed: false,
       rating: 5,
       title: "Quietly beautiful",
       body: "The finish is even better in person.",
@@ -57,7 +59,9 @@ const samplePage = {
       productId: "p1",
       productSlug: "lava-ring",
       productName: "Lava Ring",
+      productImageUrl: null,
       locale: "pt",
+      localeConfirmed: false,
       rating: 4,
       title: "Uma peça considerada",
       body: "Embalagem cuidada e confortável no dia a dia.",

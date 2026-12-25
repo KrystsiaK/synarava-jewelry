@@ -33,6 +33,14 @@ describe("changeProductReviewLocale", () => {
     );
   });
 
+  it("remembers a language the admin chose by hand", async () => {
+    stored([]);
+    await changeProductReviewLocale({ id: "r1", locale: "pt", confirmed: true });
+    expect(tx.productReview.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { locale: "pt", localeConfirmed: true } }),
+    );
+  });
+
   it("drops a copy of the original instead of moving it", async () => {
     stored([{ id: "t-pt", body: " Muito bom. " }]);
     await changeProductReviewLocale({ id: "r1", locale: "pt" });

@@ -37,15 +37,14 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   ];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="adm-section-tag mb-3">[ SYN-ADM // REV ]</p>
-        <h1 className="adm-page-title">Reviews</h1>
-        <p className="adm-page-subtitle">
-          Moderate local buyer reviews and prepare translations before publish. Email stays
-          private — never shown on the storefront or in JSON-LD.
+    <div className="adm-glass adm-glass--page grid gap-7">
+      <header>
+        <h1 className="adm-glass__title">Reviews</h1>
+        <p className="adm-glass__caption mt-2 max-w-3xl">
+          Read what the buyer wrote, check what visitors see in each language, publish. Emails are
+          never shown on the site.
         </p>
-      </div>
+      </header>
 
       <ReviewsCms
         key={JSON.stringify(listState)}
