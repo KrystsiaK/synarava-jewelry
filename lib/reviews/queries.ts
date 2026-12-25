@@ -122,7 +122,9 @@ export type AdminReviewListItem = {
   productId: string;
   productSlug: string;
   productName: string;
+  productImageUrl: string | null;
   locale: string;
+  localeConfirmed: boolean;
   rating: number;
   title: string;
   body: string;
@@ -198,11 +200,12 @@ export async function listAdminProductReviews(
     db.productReview.count({ where }),
     db.productReview.findMany({
       where,
-      orderBy: buildOrderBy(filters.sort),
+      // Enum order: PENDING, PUBLISHED, HIDDEN. New reviews always land on the first page.
+      orderBy: [{ status: "asc" }, buildOrderBy(filters.sort)],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        product: { select: { id: true, slug: true, name: true } },
+        product: { select: { id: true, slug: true, name: true, imageUrl: true } },
         translations: { select: { locale: true, title: true, body: true } },
         photos: {
           orderBy: { position: "asc" },
@@ -226,7 +229,9 @@ export async function listAdminProductReviews(
       productId: row.productId,
       productSlug: row.product.slug,
       productName: row.product.name,
+      productImageUrl: row.product.imageUrl,
       locale: row.locale,
+      localeConfirmed: row.localeConfirmed,
       rating: row.rating,
       title: row.title,
       body: row.body,

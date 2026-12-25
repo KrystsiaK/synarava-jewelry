@@ -4,6 +4,7 @@ import { Prisma, type ProductReviewStatus } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { normalizeReviewEmail, publicAuthorName } from "@/lib/reviews/author";
+import { detectReviewLanguage } from "@/lib/reviews/detect-language";
 import { getProductReviewsSettings } from "@/lib/reviews/settings";
 import { toProductReviewsData } from "@/lib/reviews/map-public";
 import type { ProductReviewsData } from "@/lib/reviews/public";
@@ -127,7 +128,8 @@ export async function upsertLocalProductReview(
       data: {
         ...(input.reviewId ? { id: input.reviewId } : {}),
         productId: input.productId,
-        locale: input.locale,
+        // The form sends the site language; buyers often write in another one.
+        locale: detectReviewLanguage(input.body) ?? input.locale,
         rating: input.rating,
         title: input.title,
         body: input.body,
@@ -253,6 +255,8 @@ export async function updateProductReviewOriginal(input: {
 export async function changeProductReviewLocale(input: {
   id: string;
   locale: string;
+  /** An admin chose it by hand, so detection must respect it from now on. */
+  confirmed?: boolean;
 }): Promise<ReviewTranslationCopy[]> {
   const locale = input.locale.trim().toLowerCase();
   return db.$transaction(async (tx) => {
@@ -274,7 +278,7 @@ export async function changeProductReviewLocale(input: {
     }
     const updated = await tx.productReview.update({
       where: { id: input.id },
-      data: { locale },
+      data: { locale, ...(input.confirmed ? { localeConfirmed: true } : {}) },
       select: { translations: { select: { locale: true, title: true, body: true } } },
     });
     return updated.translations;

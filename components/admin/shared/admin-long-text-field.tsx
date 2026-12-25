@@ -37,6 +37,8 @@ export type AdminLongTextFieldProps = {
   id?: string;
   /** Extra classes for the modal editor (e.g. font-mono for Markdown). */
   editorClassName?: string;
+  /** Edit in place, for forms that are already an editing mode. Needs `value` + `onChange`. */
+  inline?: boolean;
 };
 
 /**
@@ -66,6 +68,7 @@ export function AdminLongTextField({
   validationName,
   id,
   editorClassName,
+  inline = false,
 }: AdminLongTextFieldProps) {
   const isControlled = controlledValue !== undefined;
   const titleId = useId();
@@ -148,6 +151,20 @@ export function AdminLongTextField({
         />
       ) : null}
 
+      {inline ? (
+        <div data-slot="control-group" className={cn("adm-field-group", showError && "adm-field-group--error")}>
+          <textarea
+            id={controlId}
+            value={value}
+            rows={rows}
+            disabled={disabled}
+            aria-invalid={showError ? true : undefined}
+            aria-errormessage={showError ? messageId : undefined}
+            onChange={(event) => onChange?.(event.target.value)}
+            className={cn("adm-field adm-field--in-group resize-y", editorClassName)}
+          />
+        </div>
+      ) : (
       <div
         data-slot="long-text-preview"
         className={cn(
@@ -166,6 +183,7 @@ export function AdminLongTextField({
           Edit
         </AdminButton>
       </div>
+      )}
 
       <AdminModal
         open={open}
