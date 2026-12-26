@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  REVIEWS_DRAFT_STORAGE_KEY,
-  createReviewsDraftStore,
-  sameText,
-} from "@/lib/admin/draft-store";
+import { createDraftStore, sameText } from "@/lib/admin/draft-store";
 
-const saved = { title: "Beautiful", body: "Love it" };
+const STORAGE_KEY = "adm-draft:test";
 
 describe("sameText", () => {
   it("treats CRLF and CR as LF and does not trim", () => {
@@ -17,7 +13,7 @@ describe("sameText", () => {
   });
 });
 
-describe("reviews draft store", () => {
+describe("createDraftStore", () => {
   beforeEach(() => {
     sessionStorage.clear();
   });
@@ -27,64 +23,55 @@ describe("reviews draft store", () => {
     vi.restoreAllMocks();
   });
 
-  it("compares against the saved copy instead of tracking a dirty flag", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Love it", saved);
-    expect(store.getCopy("r1", "original")).toBeNull();
-    expect(store.hasDrafts()).toBe(false);
+  it("compares a field against its saved base", () => {
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Love it", "Love it");
+    expect(store.getSnapshot()).toEqual({});
 
-    store.set("r1", "original", "body", "Love it a lot", saved);
-    expect(store.getCopy("r1", "original")).toEqual({
-      title: "Beautiful",
-      body: "Love it a lot",
+    store.set("r1", "body", "Love it a lot", "Love it");
+    expect(store.getSnapshot()).toEqual({
+      r1: { body: { base: "Love it", value: "Love it a lot" } },
     });
-    expect(store.hasDrafts()).toBe(true);
-    expect(store.dirtyLocales("r1")).toEqual(["original"]);
   });
 
   it("keeps the original base when the field already has a draft", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "pt", "body", "Adoro muito", { title: "Bela", body: "Adoro" });
-    store.set("r1", "pt", "body", "Gosto imenso", { title: "CHANGED", body: "OTHER" });
-    expect(store.getBase("r1", "pt")).toEqual({ title: "Bela", body: "Adoro" });
-    expect(store.getCopy("r1", "pt")?.body).toBe("Gosto imenso");
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Adoro muito", "Adoro");
+    store.set("r1", "body", "Gosto imenso", "OTHER");
+    expect(store.getSnapshot().r1?.body).toEqual({ base: "Adoro", value: "Gosto imenso" });
   });
 
-  it("deletes the draft entry on undo", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "title", "Quiet", saved);
-    store.undo("r1", "original");
-    expect(store.getCopy("r1", "original")).toBeNull();
-    expect(store.hasDrafts()).toBe(false);
-  });
-
-  it("deletes the entry when markSaved matches the sent copy", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Edited", saved);
-    store.markSaved("r1", "original", { title: "Beautiful", body: "Edited" });
-    expect(store.getCopy("r1", "original")).toBeNull();
-    expect(store.hasDrafts()).toBe(false);
-  });
-
-  it("keeps text typed during Save and moves the base to the sent copy", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Edited", saved);
-    store.set("r1", "original", "body", "Edited more", saved);
-    store.markSaved("r1", "original", { title: "Beautiful", body: "Edited" });
-    expect(store.getCopy("r1", "original")).toEqual({
-      title: "Beautiful",
-      body: "Edited more",
+  it("drops one item or every item on reset", () => {
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Edited", "Love it");
+    store.set("r2", "body", "Also", "Nice");
+    store.reset("r1");
+    expect(store.getSnapshot()).toEqual({
+      r2: { body: { base: "Nice", value: "Also" } },
     });
-    expect(store.getBase("r1", "original")).toEqual({
-      title: "Beautiful",
-      body: "Edited",
-    });
+    store.reset();
+    expect(store.getSnapshot()).toEqual({});
   });
 
-  it("persists only review ids and title or body in sessionStorage", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "pt", "body", "Gosto", { title: "Bela", body: "Adoro" });
-    const raw = sessionStorage.getItem(REVIEWS_DRAFT_STORAGE_KEY);
+  it("deletes the field when markSaved matches the sent value", () => {
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Edited", "Love it");
+    store.markSaved("r1", { body: "Edited" });
+    expect(store.getSnapshot()).toEqual({});
+  });
+
+  it("keeps text typed during Save and moves the base to the sent value", () => {
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Edited", "Love it");
+    store.set("r1", "body", "Edited more", "Love it");
+    store.markSaved("r1", { body: "Edited" });
+    expect(store.getSnapshot().r1?.body).toEqual({ base: "Edited", value: "Edited more" });
+  });
+
+  it("persists only item ids and field text in sessionStorage", () => {
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Gosto", "Adoro");
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     expect(raw).toBeTruthy();
     expect(raw).not.toMatch(/@|author|email|photo|token/i);
     const parsed = JSON.parse(raw!) as Record<string, unknown>;
@@ -93,40 +80,29 @@ describe("reviews draft store", () => {
   });
 
   it("drops invalid stored data silently", () => {
-    sessionStorage.setItem(REVIEWS_DRAFT_STORAGE_KEY, "{not json");
-    const broken = createReviewsDraftStore();
-    broken.hydrate();
-    expect(broken.hasDrafts()).toBe(false);
+    sessionStorage.setItem(STORAGE_KEY, "{not json");
+    const broken = createDraftStore(STORAGE_KEY);
+    broken.subscribe(() => undefined);
+    expect(broken.getSnapshot()).toEqual({});
 
-    sessionStorage.setItem(
-      REVIEWS_DRAFT_STORAGE_KEY,
-      JSON.stringify({ r1: { pt: { title: 1, body: "x" } } }),
-    );
-    const invalid = createReviewsDraftStore();
-    invalid.hydrate();
-    expect(invalid.hasDrafts()).toBe(false);
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ r1: { body: { title: 1, value: "x" } } }));
+    const invalid = createDraftStore(STORAGE_KEY);
+    invalid.subscribe(() => undefined);
+    expect(invalid.getSnapshot()).toEqual({});
   });
 
   it("keeps working from memory when storage is unavailable", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Still here", saved);
-    expect(store.getCopy("r1", "original")?.body).toBe("Still here");
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Still here", "Love it");
+    expect(store.getSnapshot().r1?.body?.value).toBe("Still here");
   });
 
   it("returns an empty server snapshot", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Edited", saved);
+    const store = createDraftStore(STORAGE_KEY);
+    store.set("r1", "body", "Edited", "Love it");
     expect(store.getServerSnapshot()).toEqual({});
-  });
-
-  it("keeps typed text when the base moves to the copy saved elsewhere", () => {
-    const store = createReviewsDraftStore();
-    store.set("r1", "original", "body", "Mine", saved);
-    store.rebase("r1", "original", { title: "Beautiful", body: "Someone else" });
-    expect(store.getCopy("r1", "original")).toEqual({ title: "Beautiful", body: "Mine" });
-    expect(store.getBase("r1", "original")).toEqual({ title: "Beautiful", body: "Someone else" });
   });
 });

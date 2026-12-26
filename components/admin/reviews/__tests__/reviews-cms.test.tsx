@@ -39,7 +39,7 @@ import {
   saveProductReviewCopyAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
-import { reviewsDraftStore } from "@/lib/admin/draft-store";
+import { reviewsDraftStore } from "@/components/admin/reviews/use-reviews-drafts";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
 
 import { ReviewsCms } from "../reviews-cms";

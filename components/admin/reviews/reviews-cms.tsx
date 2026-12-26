@@ -7,10 +7,13 @@ import { Search } from "lucide-react";
 import {
   deleteProductReviewPhotoAction,
   moderateProductReviewsAction,
-  saveProductReviewCopyAction,
 } from "@/app/admin/actions/reviews";
 import { ReviewDetail, ReviewProductPhoto } from "@/components/admin/reviews/review-detail";
-import { useReviewsDrafts } from "@/components/admin/reviews/use-reviews-drafts";
+import {
+  reviewsDraftStore,
+  saveReviewDraft,
+  useReviewsDrafts,
+} from "@/components/admin/reviews/use-reviews-drafts";
 import type { AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useUnsavedChangesGuard } from "@/components/admin/shared/use-unsaved-changes-guard";
@@ -20,7 +23,6 @@ import {
   AdminSelectControl,
   AdminTextControl,
 } from "@/components/synarava-cms";
-import { reviewsDraftStore } from "@/lib/admin/draft-store";
 import {
   ADMIN_REVIEW_RATING_OPTIONS,
   adminReviewsListSchema,
@@ -28,11 +30,7 @@ import {
 } from "@/lib/admin/reviews-list-state";
 import { listStateToSearchString } from "@/lib/list-state";
 import type { AdminReviewListItem, AdminReviewListPage } from "@/lib/reviews/queries";
-import {
-  reviewLanguage,
-  reviewLanguageLabel,
-  reviewLocaleView,
-} from "@/lib/reviews/translations";
+import { reviewLocaleView } from "@/lib/reviews/translations";
 import { cn } from "@/lib/ui";
 
 /** Same order as the work: read the new ones, fix the broken ones, leave the rest. */
@@ -122,60 +120,12 @@ export function ReviewsCms({
     });
   }
 
-  function savedCopy(item: AdminReviewListItem, locale: string) {
-    if (locale === "original") return { title: item.title, body: item.body };
-    const row = item.translations.find((entry) => entry.locale.toLowerCase() === locale);
-    return row ? { title: row.title, body: row.body } : { title: "", body: "" };
-  }
-
-  function rebaseDrafts(
-    reviewId: string,
-    copy: { title: string; body: string; translations: AdminReviewListItem["translations"] },
-  ) {
-    for (const locale of reviewsDraftStore.dirtyLocales(reviewId)) {
-      reviewsDraftStore.rebase(reviewId, locale, savedCopy(copy as AdminReviewListItem, locale));
-    }
-  }
-
   function saveAll() {
     startTransition(async () => {
       let savedAll = true;
       for (const reviewId of reviewsDraftStore.reviewIds()) {
         const item = page.items.find((entry) => entry.id === reviewId);
-        const locales = reviewsDraftStore.dirtyLocales(reviewId);
-        const copies = locales.flatMap((locale) => {
-          const saved = item
-            ? savedCopy(item, locale)
-            : reviewsDraftStore.getBase(reviewId, locale);
-          if (!saved) return [];
-          const value = reviewsDraftStore.readCopy(reviewId, locale, saved);
-          const base = reviewsDraftStore.getBase(reviewId, locale) ?? saved;
-          return [{
-            locale,
-            title: value.title,
-            body: value.body,
-            baseTitle: base.title,
-            baseBody: base.body,
-          }];
-        });
-        if (copies.length === 0) {
-          if (locales.length > 0) savedAll = false;
-          continue;
-        }
-        const empty = copies.find((copy) => !copy.body.trim());
-        if (empty) {
-          const languageCode =
-            empty.locale !== "original" ? empty.locale : item ? reviewLanguage(item) : null;
-          pushToast({
-            message: languageCode
-              ? `Add text in ${reviewLanguageLabel(languageCode)} before saving.`
-              : "Add text before saving.",
-            tone: "error",
-          });
-          savedAll = false;
-          continue;
-        }
-        const result = await saveProductReviewCopyAction({ reviewId, copies });
+        const result = await saveReviewDraft(reviewId, item);
         if (result.copy) {
           patchItem(reviewId, {
             locale: result.copy.locale,
@@ -185,14 +135,10 @@ export function ReviewsCms({
             translations: result.copy.translations,
           });
         }
-        if (result.error) {
-          pushToast({ message: result.error, tone: "error" });
-          if (result.copy) rebaseDrafts(reviewId, result.copy);
+        if (result.skipped || result.error) {
+          if (result.error) pushToast({ message: result.error, tone: "error" });
           savedAll = false;
           continue;
-        }
-        for (const copy of copies) {
-          reviewsDraftStore.markSaved(reviewId, copy.locale, { title: copy.title, body: copy.body });
         }
       }
       if (savedAll) pushToast({ message: "Saved.", tone: "success" });

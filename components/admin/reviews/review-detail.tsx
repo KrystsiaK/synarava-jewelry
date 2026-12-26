@@ -6,7 +6,6 @@ import { Sparkles, X } from "lucide-react";
 
 import {
   changeProductReviewLocaleAction,
-  saveProductReviewCopyAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
 import {
@@ -24,7 +23,12 @@ import {
   AdminTextField,
 } from "@/components/synarava-cms";
 import { ReviewStars } from "@/components/reviews/review-stars";
-import { reviewsDraftStore, type DraftCopy } from "@/lib/admin/draft-store";
+import {
+  reviewsDraftStore,
+  saveReviewDraft,
+  savedCopy,
+  type DraftCopy,
+} from "@/components/admin/reviews/use-reviews-drafts";
 import { formatAdminDate } from "@/lib/format/admin-date";
 import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
@@ -44,22 +48,6 @@ export function ReviewProductPhoto({ src, size }: { src: string | null; size: nu
   ) : (
     <span className="shrink-0 rounded-[10px]" style={{ ...box, background: "var(--glass-note-bg)" }} />
   );
-}
-
-function savedCopy(item: AdminReviewListItem, locale: string): DraftCopy {
-  if (locale === ORIGINAL) return { title: item.title, body: item.body };
-  const row = item.translations.find((entry) => entry.locale.toLowerCase() === locale);
-  return row ? { title: row.title, body: row.body } : { title: "", body: "" };
-}
-
-function rebaseDrafts(
-  reviewId: string,
-  locales: string[],
-  copy: { title: string; body: string; translations: { locale: string; title: string; body: string }[] },
-) {
-  for (const locale of locales) {
-    reviewsDraftStore.rebase(reviewId, locale, savedCopy(copy as AdminReviewListItem, locale));
-  }
 }
 
 export function ReviewDetail({
@@ -171,20 +159,8 @@ export function ReviewDetail({
 
   function saveReview() {
     if (emptyChanged) return;
-    const copies = dirtyLocales.map((locale) => {
-      const saved = savedCopy(item, locale);
-      const value = reviewsDraftStore.readCopy(item.id, locale, saved);
-      const base = reviewsDraftStore.getBase(item.id, locale) ?? saved;
-      return {
-        locale,
-        title: value.title,
-        body: value.body,
-        baseTitle: base.title,
-        baseBody: base.body,
-      };
-    });
     startTransition(async () => {
-      const result = await saveProductReviewCopyAction({ reviewId: item.id, copies });
+      const result = await saveReviewDraft(item.id, item);
       if (result.copy) {
         onItemChange({
           locale: result.copy.locale,
@@ -196,11 +172,7 @@ export function ReviewDetail({
       }
       if (result.error) {
         pushToast({ message: result.error, tone: "error" });
-        if (result.copy) rebaseDrafts(item.id, dirtyLocales, result.copy);
         return;
-      }
-      for (const copy of copies) {
-        reviewsDraftStore.markSaved(item.id, copy.locale, { title: copy.title, body: copy.body });
       }
       pushToast({ message: result.success ?? "Saved.", tone: "success" });
     });
