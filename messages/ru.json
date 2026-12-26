@@ -579,9 +579,9 @@
     "appearance": "Внешний вид"
   },
   "wornByYou": {
-    "eyebrow": "Указатель писем",
-    "title": "Что приехало",
-    "titleAccent": "и как это ощущалось",
+    "eyebrow": "Отзывы",
+    "title": "Что говорят",
+    "titleAccent": "покупатели",
     "shop": "Смотреть украшения",
     "rating": "{rating} из 5 звёзд"
   },

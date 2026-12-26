@@ -359,6 +359,21 @@ const REVIEW_FORM_GROUP: StorefrontCopyGroup = {
   ],
 };
 
+const REVIEWS_BLOCK_GROUP: StorefrontCopyGroup = {
+  id: "reviews-block",
+  title: "Reviews — Home and About block",
+  description: "Label and heading above the review cards on the Home and About pages.",
+  fields: [
+    { key: "wornByYou.eyebrow", label: "Label" },
+    { key: "wornByYou.title", label: "Heading — first part" },
+    {
+      key: "wornByYou.titleAccent",
+      label: "Heading — second part",
+      hint: "Shown in red italics after the first part.",
+    },
+  ],
+};
+
 export const STOREFRONT_COPY_GROUPS: StorefrontCopyGroup[] = [
   HEADER_CHROME_GROUP,
   ANNOUNCEMENT_BAR_GROUP,
@@ -373,6 +388,7 @@ export const STOREFRONT_COPY_GROUPS: StorefrontCopyGroup[] = [
   HOME_FINAL_CTA_GROUP,
   COOKIE_CONSENT_GROUP,
   COOKIE_SETTINGS_PAGE_GROUP,
+  REVIEWS_BLOCK_GROUP,
   REVIEW_FORM_GROUP,
 ];
 
