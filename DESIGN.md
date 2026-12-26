@@ -14,6 +14,17 @@ A restrained luxury system with two related expressions. The public storefront i
 - **Hairline Bronze** (rgba(214, 190, 150, 0.18)) — Borders and structural dividers.
 - **Champagne Signal** (#D8B66A dark / #7B5B1C light) — Single accent for primary actions, focus, active nav, and published state.
 - **Garnet Risk** (#B94A48) — Destructive/error state only.
+- **Glass gradient** (`linear-gradient(120deg, #cf430c, #d81f4f 55%, #a6192e)`) — Primary glass buttons. White text on this gradient meets 4.5:1.
+- **Glass icon / arrow / selected border** (`linear-gradient(120deg, #ff9a3d, #ff5a5f 50%, #d81f4f)`) — Icon tiles, arrows, and selected card borders.
+- **Glass shimmer** — Light: ink, `#ff7a2f`, `#e8265a`, ink. Dark: light ink, `#ffa25f`, `#ff5f86`, light ink.
+- **Glass focus ring** — Light `rgba(226, 85, 12, 0.45)`. Dark `rgba(255, 138, 76, 0.55)`.
+- **Glass selected shadow and button glow** — `rgba(216, 31, 79, 0.45)`.
+- **Glass panel shadow** — Light `0 30px 80px -30px rgba(120, 40, 20, 0.28)`. Dark unchanged.
+- **Glass selected background** — Open review. Light `rgba(255, 106, 61, 0.12)`. Dark `rgba(255, 122, 61, 0.18)`.
+- **Glass mark** — Light `#e2550c`. Dark `#ff8a4c`.
+- **Glass mark ink** — Light `#a83a06`. Dark `#ffb185`. Reduced-motion `.adm-glass__val--after` uses this solid ink.
+- **Glass dialog backdrop** — Keep the existing radial shapes. Light: `#ffb38a`, `#ff9a9a`, `#ffc9a0`, `#ffd9c9` on `#f8d3c8`. Dark: `rgba(255, 138, 61, 0.35)`, `rgba(232, 38, 90, 0.3)`, `rgba(255, 110, 70, 0.25)` on `#0c0a0a`.
+- **Glass page canvas** — Localization and Reviews in light mode sit on a flat `#f5f6f8` canvas: no beige, no grid.
 
 The public storefront uses flat cool pearl (#F5F6F8, tinted sections #ECEEF1) in light mode: no cream, beige or warm gradients, and no grid or tiled-pattern backgrounds anywhere. Cinematic image-led hero sections may remain dark in either preference when the photography requires it; navigation must always maintain readable contrast over those sections.
 
@@ -52,10 +63,12 @@ The shop should read as an editorial progression before it becomes a utility sur
 - **Archive:** Visually separate discovery from the denser archive while keeping the porcelain canvas continuous. Merchandising collections are a filterable rail; exact Shopify taxonomy categories remain a distinct facet.
 - **Interaction:** Archive filters update results and the URL in place so the shopper keeps their reading position. Discovery calls to action may smoothly advance to the archive after setting the corresponding filter.
 
-## 8. Admin sync conflict windows (glass exception)
+## 8. Admin glass
 
-Shopify ↔ Synarava conflict and preview dialogs may use the **glass** presentation under `.adm-glass` (`components/synarava-cms/views/glass/`, tokens in `views/glass/adm-glass.css`, pulled into `app/globals.css` via `@import`). That surface intentionally uses bright multi-stop gradients, frosted glass, and soft glow — do **not** “correct” it back to the calm champagne console. The same glass tokens and chrome also apply to **Admin → Localization** (`/admin/translations`): page heading, languages table, Add language, Import, and the import preview modal. All other admin chrome stays on the restrained console rules above.
+Glass is the direction for the admin. New and reworked screens use it through library bricks under `.adm-glass` (`components/synarava-cms/views/glass/`, tokens in `views/glass/adm-glass.css`, pulled into `app/globals.css` via `@import`). The rest of the admin moves only when the owner says so.
+
+Shopify ↔ Synarava conflict and preview dialogs use the glass presentation. That surface uses warm multi-stop gradients, frosted glass, and soft glow. The same glass tokens and chrome also apply to **Admin → Localization** (`/admin/translations`) and **Admin → Reviews** (`/admin/reviews`).
 
 ## 9. Anti-Patterns (Banned)
 
-No neon terminal green, no AI-purple gradients (except the glass sync windows in §8), no pure black, no generic SaaS metric theatre, no low-contrast charcoal text on dark backgrounds, no decorative motion, no centered marketing hero patterns inside admin, no invented publishing metrics.
+No neon terminal green, no violet, no AI-purple gradients, no pure black, no generic SaaS metric theatre, no low-contrast charcoal text on dark backgrounds, no decorative motion, no centered marketing hero patterns inside admin, no invented publishing metrics. Violet is banned with no exceptions.
