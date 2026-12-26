@@ -115,7 +115,7 @@ export function GlassConflictResolverView({
                   key={entityId}
                   ref={entityId === focusedEntityId ? focusedRef : undefined}
                   tabIndex={entityId === focusedEntityId ? -1 : undefined}
-                  className="adm-glass__entity focus-visible:outline-2 focus-visible:outline-[rgba(139,92,255,0.45)]"
+                  className="adm-glass__entity focus-visible:outline-2 focus-visible:outline-[var(--glass-focus-ring)]"
                 >
                   <GlassEntityHeader summary={summary} entityNoun={adapter.entityNoun} />
                   {fields.length === 0 && !loading ? (
