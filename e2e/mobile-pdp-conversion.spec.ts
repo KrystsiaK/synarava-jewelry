@@ -19,8 +19,8 @@ import { test } from "./support/fixtures";
 
 const FOLD_VIEWPORT = { width: 390, height: 844, label: "390x844" } as const;
 const MIN_MAIN_PHOTO_HEIGHT_PX = 300;
-/** Big enough to be noticed and answered, small enough to leave the buy button free. */
-const COOKIE_CARD_HEIGHT_PX = { min: 110, max: 170 } as const;
+/** Cookie card on a phone: large on purpose, a thin bar went unanswered. */
+const COOKIE_CARD_MIN_HEIGHT_PX = 300;
 const E2E_ORIGIN = "http://127.0.0.1:3000";
 const SCREENSHOT_DIR = "test-results/pdp-pr-screenshots";
 /** Storefront gallery reads `commerceMedia` from extras.media (see catalog.ts); paths must be allowlisted/local. */
@@ -232,7 +232,7 @@ async function assertHeroCtaInFold(page: import("@playwright/test").Page) {
 }
 
 test.describe("mobile PDP conversion", () => {
-  test("mobile PDP: gallery, CTA in fold at 390, cookie card leaves the CTA free", async ({ page, runId }) => {
+  test("mobile PDP: gallery, CTA in fold at 390, large cookie card", async ({ page, runId }) => {
     const slug = await createMobilePdpFixture(runId, "golden-braid-chain-bracelet");
     await seedPrivacyConsent(page);
     await page.goto(`/pt/products/${slug}`);
@@ -249,22 +249,21 @@ test.describe("mobile PDP conversion", () => {
     await expect(banner).toBeVisible();
     const bannerBox = await banner.boundingBox();
     expect(bannerBox).not.toBeNull();
-    expect(bannerBox!.height).toBeGreaterThanOrEqual(COOKIE_CARD_HEIGHT_PX.min);
-    expect(bannerBox!.height).toBeLessThanOrEqual(COOKIE_CARD_HEIGHT_PX.max);
-    for (const choice of await banner.getByRole("button").all()) {
-      const choiceBox = await choice.boundingBox();
-      expect(choiceBox!.height).toBeGreaterThanOrEqual(44);
-      expect(choiceBox!.width).toBeGreaterThanOrEqual(100);
-    }
+    expect(bannerBox!.height).toBeGreaterThanOrEqual(COOKIE_CARD_MIN_HEIGHT_PX);
+    const [accept, reject] = await Promise.all(
+      ["Aceitar", "Recusar"].map((name) => banner.getByRole("button", { name, exact: true }).boundingBox()),
+    );
+    expect(accept!.height).toBeGreaterThanOrEqual(56);
+    expect(Math.abs(accept!.width - reject!.width)).toBeLessThanOrEqual(1);
+    expect(accept!.height).toBe(reject!.height);
 
-    // First visit: the card never covers the buy button, small phones included.
-    for (const size of [FOLD_VIEWPORT, { width: 375, height: 667 }]) {
-      await page.setViewportSize({ width: size.width, height: size.height });
-      const ctaBox = await page
-        .locator('[data-component="ProductHero"] [data-component="AddToCartButton"] button')
-        .boundingBox();
-      const cardBox = await banner.boundingBox();
-      expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(cardBox!.y);
-    }
+    // The whole card fits a small phone, and on desktop it never covers the buy button.
+    await page.setViewportSize({ width: 375, height: 667 });
+    expect((await banner.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const desktopCta = await page
+      .locator('[data-component="ProductHero"] [data-component="AddToCartButton"] button')
+      .boundingBox();
+    expect(desktopCta!.x + desktopCta!.width).toBeLessThanOrEqual((await banner.boundingBox())!.x);
   });
 });

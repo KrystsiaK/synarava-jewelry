@@ -155,8 +155,12 @@ function ConsentDestinations({
   );
 }
 
-/** Accept, reject and choose look the same: no option is pushed on the visitor. */
-const CHOICE_BUTTON_CLASS = "px-1 tracking-[0.04em] sm:px-4 sm:tracking-[0.1em]";
+/** Accept and reject look the same: neither option is pushed on the visitor. */
+const CHOICE_BUTTON_CLASS =
+  "min-h-14 border-0 bg-background px-2 !text-[0.9375rem] !font-semibold tracking-[0.06em] hover:bg-background/85 focus-visible:underline! underline-offset-4 [clip-path:polygon(3%_0,100%_7%,97%_100%,0_91%)]";
+
+const TEXT_LINK_CLASS =
+  "inline-flex min-h-11 items-center !text-sm !font-medium underline! decoration-1 underline-offset-4 hover:no-underline!";
 
 export function PrivacyConsentManager({
   initialConsent,
@@ -262,47 +266,49 @@ export function PrivacyConsentManager({
       {!consent && !preferencesOpen ? (
         <section
           aria-labelledby="privacy-consent-title"
-          className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[70] border border-foreground/20 bg-background/96 p-3 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-full sm:max-w-lg sm:p-7"
+          className="fixed inset-x-0 bottom-0 z-[70] drop-shadow-[0_-6px_24px_rgb(0_0_0/0.3)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[31.25rem] sm:max-w-[calc(100vw-3rem)]"
           data-slot="privacy-consent-banner"
         >
-          <p className="label-mono hidden text-accent sm:block">{t("privacyConsent.eyebrow")}</p>
-          <h2 id="privacy-consent-title" className="font-serif text-lg leading-snug sm:mt-3 sm:text-2xl sm:leading-tight">
-            {t("privacyConsent.title")}
-          </h2>
-          <p className="mt-1 flex flex-wrap gap-x-2 text-xs leading-5 text-foreground/70 sm:mt-3 sm:text-sm sm:leading-6">
-            <span>{t("privacyConsent.description")}</span>
-            <Link href={`${localePath(locale, "/privacy")}#cookies`} className="underline! underline-offset-4 hover:text-foreground">
-              {t("privacyConsent.policyLink")}
-            </Link>
-          </p>
-          <div className="mt-3 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2">
-            <ArtifactButton
-              size="sm"
-              variant="secondary"
-              className={CHOICE_BUTTON_CLASS}
-              onClick={() => save({ preferences: true, analytics: true, marketing: true })}
-            >
-              {t("privacyConsent.acceptAll")}
-            </ArtifactButton>
-            <ArtifactButton
-              size="sm"
-              variant="secondary"
-              className={CHOICE_BUTTON_CLASS}
-              onClick={() => save(DEFAULT_PRIVACY_CHOICES)}
-            >
-              {t("privacyConsent.rejectAll")}
-            </ArtifactButton>
-            <ArtifactButton
-              size="sm"
-              variant="secondary"
-              className={CHOICE_BUTTON_CLASS}
-              onClick={() => {
-                setDraft(consent ?? DEFAULT_PRIVACY_CHOICES);
-                setPreferencesOpen(true);
-              }}
-            >
-              {t("privacyConsent.customize")}
-            </ArtifactButton>
+          {/* Inverted theme tokens: dark card on the light site, pearl card on the dark one. */}
+          <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-foreground bg-[radial-gradient(120%_90%_at_90%_0,color-mix(in_srgb,var(--color-accent)_24%,transparent),transparent_58%)] px-5.5 pt-13 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-background [clip-path:polygon(0_26px,100%_0,100%_100%,0_100%)] in-data-[theme=dark]:bg-[#f5f6f8] in-data-[theme=dark]:bg-none sm:px-8.5 sm:pt-11 sm:pb-4 sm:[clip-path:polygon(0_20px,100%_0,98.5%_100%,0_98%)]">
+            <h2 id="privacy-consent-title" className="font-serif text-[2.5rem] font-medium leading-none tracking-[-0.02em]">
+              {t("privacyConsent.title")}{" "}
+              <em className="block text-[#e9a9a0] in-data-[theme=dark]:text-[#a6192e]">
+                {t("privacyConsent.titleAccent")}
+              </em>
+            </h2>
+            <p className="mt-3.5 text-base leading-normal text-background/80">{t("privacyConsent.description")}</p>
+            <div className="mt-5.5 grid grid-cols-2 gap-2.5">
+              <ArtifactButton
+                variant="choice"
+                className={CHOICE_BUTTON_CLASS}
+                onClick={() => save({ preferences: true, analytics: true, marketing: true })}
+              >
+                {t("privacyConsent.acceptAll")}
+              </ArtifactButton>
+              <ArtifactButton
+                variant="choice"
+                className={CHOICE_BUTTON_CLASS}
+                onClick={() => save(DEFAULT_PRIVACY_CHOICES)}
+              >
+                {t("privacyConsent.rejectAll")}
+              </ArtifactButton>
+            </div>
+            <div className="mt-1.5 flex flex-wrap justify-between gap-x-4">
+              <button
+                type="button"
+                className={TEXT_LINK_CLASS}
+                onClick={() => {
+                  setDraft(consent ?? DEFAULT_PRIVACY_CHOICES);
+                  setPreferencesOpen(true);
+                }}
+              >
+                {t("privacyConsent.customize")}
+              </button>
+              <Link href={`${localePath(locale, "/privacy")}#cookies`} className={TEXT_LINK_CLASS}>
+                {t("privacyConsent.policyLink")}
+              </Link>
+            </div>
           </div>
         </section>
       ) : null}
