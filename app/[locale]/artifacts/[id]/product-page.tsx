@@ -97,7 +97,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const reviews = reviewBundle.display;
   const [otherPublished, listing] = reviews.count === 0
     ? await Promise.all([
-        listPublishedStorefrontReviews(locale, 48),
+        listPublishedStorefrontReviews(locale),
         listShopListingProducts(locale),
       ])
     : [null, []];

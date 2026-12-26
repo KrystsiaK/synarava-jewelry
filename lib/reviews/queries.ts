@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { toProductReviewsData } from "@/lib/reviews/map-public";
 import { EMPTY_PRODUCT_REVIEWS, type ProductReviewsData } from "@/lib/reviews/public";
 import { normalizeReviewEmail } from "@/lib/reviews/author";
+import { reviewCopyIn } from "@/lib/reviews/translations";
 
 const publishedReviewSelect = {
   id: true,
@@ -17,6 +18,7 @@ const publishedReviewSelect = {
   verifiedPurchase: true,
   createdAt: true,
   locale: true,
+  localeConfirmed: true,
   translations: { select: { locale: true, title: true, body: true } },
   photos: {
     orderBy: { position: "asc" as const },
@@ -48,26 +50,30 @@ export async function getPublishedProductReviewsBySlug(
 }
 
 /**
- * Cross-product published reviews for storefront strips (Home / About).
- * Same select + `toProductReviewsData` / `resolveReviewPublicCopy` path as PDP.
+ * Published reviews shown away from their own product (Home, About, products
+ * without reviews): only in the visitor's language. A review that nobody has
+ * translated into it is left out, never shown in a foreign language.
  */
 export async function listPublishedStorefrontReviews(
-  visitorLocale?: string | null,
-  take = 24,
+  visitorLocale: string,
 ): Promise<ProductReviewsData & { productIds: Record<string, string> }> {
   const rows = await db.productReview.findMany({
     where: { status: "PUBLISHED" },
     orderBy: { createdAt: "desc" },
-    take: Math.min(Math.max(take, 1), 48),
+    take: 48,
     select: { ...publishedReviewSelect, productId: true },
   });
+  const readable = rows.flatMap((row) => {
+    const copy = reviewCopyIn(row, visitorLocale);
+    return copy ? [{ ...row, ...copy }] : [];
+  });
   return {
-    ...toProductReviewsData(rows, visitorLocale),
-    productIds: Object.fromEntries(rows.map((row) => [row.id, row.productId])),
+    ...toProductReviewsData(readable),
+    productIds: Object.fromEntries(readable.map((row) => [row.id, row.productId])),
   };
 }
 
-/** Localized UI payload + original-copy JSON-LD payload from one DB read. */
+/** UI payload (original plus translation) + original-copy JSON-LD payload from one DB read. */
 export async function getPublishedProductReviewsBundle(
   slug: string,
   visitorLocale: string,

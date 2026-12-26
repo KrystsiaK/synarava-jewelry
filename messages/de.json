@@ -161,7 +161,10 @@
       "hideAria": "Diese ausstehende Bewertung auf diesem Gerät ausblenden"
     },
     "otherPiecesTitle": "Bewertungen anderer Synarava-Stücke",
-    "write": "Bewertung schreiben"
+    "write": "Bewertung schreiben",
+    "seeTranslation": "Übersetzung anzeigen",
+    "showOriginal": "Original anzeigen",
+    "translatedFrom": "Original: {language}"
   },
   "wornByYou": {
     "eyebrow": "Verzeichnis der Briefe",

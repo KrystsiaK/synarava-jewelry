@@ -686,7 +686,10 @@
       "hideAria": "Hide this pending review on this device"
     },
     "otherPiecesTitle": "Reviews of other Synarava pieces",
-    "write": "Write a review"
+    "write": "Write a review",
+    "seeTranslation": "See translation",
+    "showOriginal": "Show original",
+    "translatedFrom": "Translated from {language}"
   },
   "service": {
     "contactTitle": "Need a specific answer?",

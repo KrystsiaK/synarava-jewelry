@@ -12,6 +12,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { ReviewStars } from "@/components/reviews/review-stars";
 import type { Locale } from "@/lib/i18n/locales";
 import { useTranslations } from "@/lib/i18n/context";
+import { localeTag } from "@/lib/i18n/format";
 import {
   draftsForProduct,
   fileToDraftThumb,
@@ -19,7 +20,7 @@ import {
   saveReviewDraft,
 } from "@/lib/reviews/draft-storage";
 import { REVIEW_PHOTO_TRANSPORT } from "@/lib/reviews/photo-config";
-import type { ProductReviewsData, ViewerPendingDraft } from "@/lib/reviews/public";
+import type { ProductReviewsData, PublicProductReview, ViewerPendingDraft } from "@/lib/reviews/public";
 import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 import { localePath } from "@/lib/i18n/routing";
 import { ArtifactButton, DisplayHeading } from "@/components/ui";
@@ -30,6 +31,45 @@ const initialState: ProductReviewActionState = {};
 
 const CARD_CLASS =
   "flex w-[17.5rem] shrink-0 snap-start flex-col bg-white p-5 [html[data-theme=dark]_&]:bg-background lg:w-[calc((100%_-_2.5rem)/3)] lg:p-6";
+
+/** The buyer's own words, with the translation one tap away. */
+function ReviewText({ review, locale }: { review: PublicProductReview; locale: Locale }) {
+  const { t } = useTranslations();
+  const [showTranslation, setShowTranslation] = useState(false);
+  const { translation, language } = review;
+  const copy = showTranslation && translation ? translation : review;
+  return (
+    <>
+      <div lang={copy === translation ? locale : language} aria-live="polite">
+        {copy.title ? (
+          <h3 className="mt-3 font-serif text-xl leading-tight">{copy.title}</h3>
+        ) : null}
+        {copy.body ? (
+          <p className="mt-2 text-sm leading-6 text-foreground/80">{copy.body}</p>
+        ) : null}
+      </div>
+      {translation && language ? (
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-foreground/68">
+          <button
+            type="button"
+            className="py-2 underline underline-offset-4 transition-colors hover:text-couture-red"
+            onClick={() => setShowTranslation((shown) => !shown)}
+          >
+            {t(showTranslation ? "reviews.showOriginal" : "reviews.seeTranslation")}
+          </button>
+          {showTranslation ? (
+            <span>
+              {t("reviews.translatedFrom", {
+                language:
+                  new Intl.DisplayNames(localeTag(locale), { type: "language" }).of(language) ?? language,
+              })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+    </>
+  );
+}
 
 export function ProductReviews({
   productSlug,
@@ -230,12 +270,7 @@ export function ProductReviews({
             {displayedReviews.map((review) => (
               <li key={review.id} className={CARD_CLASS}>
                 <ReviewStars rating={review.rating} label={plural("reviews.star", review.rating)} />
-                {review.title ? (
-                  <h3 className="mt-3 font-serif text-xl leading-tight">{review.title}</h3>
-                ) : null}
-                {review.body ? (
-                  <p className="mt-2 text-sm leading-6 text-foreground/80">{review.body}</p>
-                ) : null}
+                <ReviewText review={review} locale={locale} />
                 {review.photos && review.photos.length > 0 ? (
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {review.photos.map((photo) => (

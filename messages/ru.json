@@ -331,7 +331,10 @@
       "hideAria": "Скрыть этот отзыв на проверке на этом устройстве"
     },
     "otherPiecesTitle": "Отзывы о других украшениях Synarava",
-    "write": "Написать отзыв"
+    "write": "Написать отзыв",
+    "seeTranslation": "Показать перевод",
+    "showOriginal": "Показать оригинал",
+    "translatedFrom": "Оригинал: {language}"
   },
   "legal": {
     "common": {

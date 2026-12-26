@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { useTranslations } from "@/lib/i18n/context";
 import { localePath } from "@/lib/i18n/routing";
-import { WORN_BY_YOU_MIN_REVIEWS, type WornByYouReview } from "@/lib/reviews/worn-by-you";
+import type { WornByYouReview } from "@/lib/reviews/worn-by-you";
 
 const TILTS = ["md:-rotate-3", "md:rotate-2", "md:-rotate-[1.5deg]", "md:rotate-3", "md:-rotate-2", "md:rotate-[1.5deg]"];
 
@@ -17,7 +17,7 @@ export function WornByYou({
 }) {
   const { t, locale } = useTranslations();
 
-  if (!reviews || reviews.length < WORN_BY_YOU_MIN_REVIEWS) {
+  if (!reviews?.length) {
     return null;
   }
 
