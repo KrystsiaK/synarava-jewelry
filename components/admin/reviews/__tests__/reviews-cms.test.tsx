@@ -159,6 +159,19 @@ describe("ReviewsCms", () => {
     expect(screen.getByRole("heading", { name: "On the site · 1" })).toBeInTheDocument();
   });
 
+  it("says that it is translating while the AI works", async () => {
+    let finish!: (result: { error: string }) => void;
+    vi.mocked(translateProductReviewAction).mockReturnValue(
+      new Promise((resolve) => { finish = resolve; }),
+    );
+    const user = renderInbox([misfiled]);
+    await user.click(tab("Português"));
+    await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
+    expect(panel().getByRole("status")).toHaveTextContent("Translating to Portuguese…");
+    finish({ error: "AI provider timed out" });
+    expect(await panel().findByText(/Not translated yet/)).toBeInTheDocument();
+  });
+
   it("stops at the first failed translation and says why", async () => {
     vi.mocked(translateProductReviewAction).mockResolvedValue({ error: "AI provider timed out" });
     const user = renderInbox([{ ...pending, translations: [] }]);
