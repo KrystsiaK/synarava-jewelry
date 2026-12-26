@@ -42,7 +42,7 @@ describe("PrivacyConsentManager", () => {
 
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Choose" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
@@ -54,7 +54,7 @@ describe("PrivacyConsentManager", () => {
     const user = userEvent.setup();
     render(<PrivacyConsentManager />);
 
-    await user.click(screen.getByRole("button", { name: "Choose" }));
+    await user.click(screen.getByRole("button", { name: "Customize" }));
 
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Cookie preferences" })).toBeInTheDocument();
