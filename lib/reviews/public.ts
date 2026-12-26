@@ -13,6 +13,10 @@ export type PublicProductReview = {
   rating: number;
   title: string;
   body: string;
+  /** Language the buyer wrote in. */
+  language?: string;
+  /** Same review in the visitor's language, when they differ and a translation exists. */
+  translation?: { title: string; body: string } | null;
   authorDisplayName: string;
   verificationStatus: "verified_buyer" | "unverified";
   merchantReply: string;

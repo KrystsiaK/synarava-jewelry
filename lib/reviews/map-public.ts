@@ -2,7 +2,7 @@ import type { ProductReview, ProductReviewStatus } from "@prisma/client";
 
 import { aggregatePublishedReviews } from "@/lib/reviews/aggregate";
 import type { ProductReviewsData, PublicProductReview } from "@/lib/reviews/public";
-import { resolveReviewPublicCopy } from "@/lib/reviews/translations";
+import { reviewCopyIn, reviewLanguage } from "@/lib/reviews/translations";
 
 type ReviewTranslationRow = {
   locale: string;
@@ -27,6 +27,7 @@ type ReviewRow = Pick<
   | "verifiedPurchase"
   | "createdAt"
   | "locale"
+  | "localeConfirmed"
 > & {
   translations?: ReviewTranslationRow[];
   photos?: ReviewPhotoRow[];
@@ -36,13 +37,11 @@ function toPublicReview(
   row: ReviewRow,
   visitorLocale?: string | null,
 ): PublicProductReview {
-  const copy = visitorLocale
-    ? resolveReviewPublicCopy(
-        { locale: row.locale, title: row.title, body: row.body },
-        row.translations ?? [],
-        visitorLocale,
-      )
-    : { title: row.title, body: row.body };
+  const language = reviewLanguage(row);
+  const translation =
+    visitorLocale && visitorLocale !== language
+      ? reviewCopyIn({ ...row, translations: row.translations ?? [] }, visitorLocale)
+      : null;
 
   // Keep raw text — React escapes on render; JSON-LD uses safeJsonLd (\\u003c).
   // Photos: public id only (served via /media/review-photo/<id>); never storage keys or filenames.
@@ -55,8 +54,10 @@ function toPublicReview(
   return {
     id: row.id,
     rating: row.rating,
-    title: copy.title,
-    body: copy.body,
+    title: row.title,
+    body: row.body,
+    language,
+    translation,
     authorDisplayName: row.authorName,
     verificationStatus: row.verifiedPurchase ? "verified_buyer" : "unverified",
     merchantReply: "",
@@ -67,8 +68,8 @@ function toPublicReview(
 
 /**
  * Map DB rows → storefront payload. Only PUBLISHED reviews are listed.
- * Pass `visitorLocale` for localized title/body (fallback to original).
- * Omit it (JSON-LD) to keep the original copy.
+ * Title and body are always the buyer's own words. Pass `visitorLocale` to add
+ * the translation a visitor can switch to; omit it for JSON-LD.
  */
 export function toProductReviewsData(
   rows: Array<ReviewRow & { status: ProductReviewStatus }>,

@@ -2219,11 +2219,14 @@ body.admin-mode .artifact-footer {
   --adm-accent-soft: rgba(216, 182, 106, 0.12);
   /* Language frame — not the Shopify cool / Synarava gold of the inner tabs */
   --adm-locale-en: #d8b66a;
-  --adm-locale-en-ink: #1a140c;
   --adm-locale-pt: #9dbe93;
-  --adm-locale-pt-ink: #142016;
   --adm-locale-ru: #9bb6d4;
-  --adm-locale-ru-ink: #121820;
+  --adm-locale-es: #eda58c;
+  --adm-locale-fr: #b8addf;
+  --adm-locale-it: #84cdb9;
+  --adm-locale-de: #e3a5bc;
+  --adm-locale-pl: #cfc08f;
+  --adm-locale-other: #b9b5ae;
   /* Apple system blue — info mark only, kept off the gold accent */
   --adm-info: #4c9eff;
   --adm-info-soft: rgba(76, 158, 255, 0.16);
@@ -2327,11 +2330,14 @@ html[data-theme="light"] .admin-modal-root {
   --adm-accent: #7b5b1c;
   --adm-accent-soft: rgba(138, 102, 31, 0.1);
   --adm-locale-en: #e0b84a;
-  --adm-locale-en-ink: #3a2a0c;
   --adm-locale-pt: #7eae80;
-  --adm-locale-pt-ink: #142818;
   --adm-locale-ru: #6f97c8;
-  --adm-locale-ru-ink: #101820;
+  --adm-locale-es: #e58c6e;
+  --adm-locale-fr: #9d90d6;
+  --adm-locale-it: #58b59c;
+  --adm-locale-de: #d886a6;
+  --adm-locale-pl: #bfa95f;
+  --adm-locale-other: #aeaaa3;
   --adm-info: #0071e3;
   --adm-info-soft: rgba(0, 113, 227, 0.12);
   --adm-success: #456229;
@@ -4602,28 +4608,13 @@ body.admin-mode .ui-tooltip,
 .adm-locale-frame {
   border-style: solid;
   border-width: 3px;
-  border-color: var(--adm-border);
+  border-color: var(--locale-tone-accent, var(--adm-border));
   transition: border-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* 3px locale frame → well fill must track the inner curve, not the outer. */
 .adm-panel.adm-locale-frame {
   --adm-panel-inner-radius: calc(var(--adm-panel-radius) - 3px);
-}
-
-.adm-panel.adm-locale-frame[data-locale="en"],
-.adm-locale-frame[data-locale="en"] {
-  border-color: var(--adm-locale-en);
-}
-
-.adm-panel.adm-locale-frame[data-locale="pt"],
-.adm-locale-frame[data-locale="pt"] {
-  border-color: var(--adm-locale-pt);
-}
-
-.adm-panel.adm-locale-frame[data-locale="ru"],
-.adm-locale-frame[data-locale="ru"] {
-  border-color: var(--adm-locale-ru);
 }
 
 .adm-panel__header {
@@ -5225,7 +5216,7 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
 
 .adm-locale-tab {
   --adm-locale-chip: var(--adm-ink);
-  --adm-locale-chip-ink: var(--adm-panel);
+  --adm-locale-chip-ink: #1a1612;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -5251,21 +5242,6 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
     background 180ms cubic-bezier(0.23, 1, 0.32, 1),
     box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
     transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.adm-locale-tab[data-locale="en"] {
-  --adm-locale-chip: var(--adm-locale-en);
-  --adm-locale-chip-ink: var(--adm-locale-en-ink);
-}
-
-.adm-locale-tab[data-locale="pt"] {
-  --adm-locale-chip: var(--adm-locale-pt);
-  --adm-locale-chip-ink: var(--adm-locale-pt-ink);
-}
-
-.adm-locale-tab[data-locale="ru"] {
-  --adm-locale-chip: var(--adm-locale-ru);
-  --adm-locale-chip-ink: var(--adm-locale-ru-ink);
 }
 
 html[data-theme="light"] .adm-locale-tab {

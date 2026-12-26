@@ -39,8 +39,8 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
       <header>
         <h1 className="adm-glass__title">Reviews</h1>
         <p className="adm-glass__caption mt-2 max-w-3xl">
-          Read what the buyer wrote, check what visitors see in each language, publish. Emails are
-          never shown on the site.
+          Read what the buyer wrote, check the translations, publish. Emails are never shown on the
+          site.
         </p>
       </header>
 

@@ -112,26 +112,14 @@ export function formatMissingReviewTranslationsError(missingLocales: readonly st
   return `Fill translations: ${labels.join(", ")}`;
 }
 
-/** Visitor copy: prefer filled translation for locale, else original. */
-export function resolveReviewPublicCopy(
-  original: ReviewOriginalCopy,
-  translations: readonly ReviewTranslationCopy[] | null | undefined,
-  visitorLocale: string | null | undefined,
-): { title: string; body: string } {
-  const code = visitorLocale?.trim().toLowerCase();
-  if (!code || code === original.locale.trim().toLowerCase()) {
-    return { title: original.title, body: original.body };
-  }
-  const match = (translations ?? []).find((row) => row.locale.toLowerCase() === code);
-  if (match && isReviewTranslationFilled(match, original)) {
-    return { title: match.title, body: match.body };
-  }
-  // Partial translation: still fall back field-by-field to original.
-  if (match) {
-    return {
-      title: hasText(match.title) ? match.title : original.title,
-      body: hasText(match.body) ? match.body : original.body,
-    };
-  }
-  return { title: original.title, body: original.body };
+/** The review in one language: the buyer's own words or a real translation. Null when there is neither. */
+export function reviewCopyIn(
+  review: Parameters<typeof reviewLocaleView>[0],
+  code: string,
+): { title: string; body: string } | null {
+  const { state } = reviewLocaleView(review, code);
+  if (state === "own") return { title: review.title, body: review.body };
+  if (state !== "translated") return null;
+  const row = review.translations.find((item) => item.locale.toLowerCase() === code);
+  return row ? { title: row.title, body: row.body } : null;
 }

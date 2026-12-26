@@ -4,8 +4,8 @@ import {
   formatMissingReviewTranslationsError,
   isReviewTranslationFilled,
   missingReviewTranslationLocales,
-  resolveReviewPublicCopy,
   reviewLanguage,
+  reviewCopyIn,
   reviewLocaleView,
   REVIEW_SITE_LOCALES,
 } from "@/lib/reviews/translations";
@@ -94,42 +94,27 @@ describe("formatMissingReviewTranslationsError", () => {
   });
 });
 
-describe("resolveReviewPublicCopy", () => {
-  const original = { locale: "en", title: "Loved it", body: "Beautiful work." };
-  const translations = [
-    { locale: "pt", title: "Adorei", body: "Trabalho belo." },
-    { locale: "ru", title: "Понравилось", body: "Красивая работа." },
-  ];
+describe("reviewCopyIn", () => {
+  const polish = {
+    locale: "pl",
+    localeConfirmed: true,
+    title: "",
+    body: "Bardzo ładna bransoletka!",
+    translations: [
+      { locale: "pt", title: "", body: "Uma pulseira muito bonita!" },
+      { locale: "ru", title: "", body: "The bracelet is lovely and I love it, thank you!" },
+    ],
+  };
 
-  it("returns the filled translation for the visitor locale", () => {
-    expect(resolveReviewPublicCopy(original, translations, "pt")).toEqual({
-      title: "Adorei",
-      body: "Trabalho belo.",
-    });
+  it("gives the buyer's own words or a real translation", () => {
+    expect(reviewCopyIn(polish, "pl")).toEqual({ title: "", body: polish.body });
+    expect(reviewCopyIn(polish, "pt")).toEqual({ title: "", body: "Uma pulseira muito bonita!" });
   });
 
-  it("falls back to the original when the translation is missing", () => {
-    expect(resolveReviewPublicCopy(original, [], "ru")).toEqual({
-      title: "Loved it",
-      body: "Beautiful work.",
-    });
-  });
-
-  it("falls back field-by-field when only one side is filled", () => {
-    expect(
-      resolveReviewPublicCopy(
-        original,
-        [{ locale: "pt", title: "Adorei", body: "" }],
-        "pt",
-      ),
-    ).toEqual({ title: "Adorei", body: "Beautiful work." });
-  });
-
-  it("uses the original for the original locale", () => {
-    expect(resolveReviewPublicCopy(original, translations, "en")).toEqual({
-      title: "Loved it",
-      body: "Beautiful work.",
-    });
+  it("never passes off another language as a translation", () => {
+    expect(reviewCopyIn(polish, "en")).toBeNull();
+    // Stored as Russian, written in English.
+    expect(reviewCopyIn(polish, "ru")).toBeNull();
   });
 });
 

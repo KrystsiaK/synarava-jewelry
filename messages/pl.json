@@ -161,7 +161,10 @@
       "hideAria": "Ukryj tę opinię oczekującą na tym urządzeniu"
     },
     "otherPiecesTitle": "Opinie o innych wyrobach Synarava",
-    "write": "Napisz opinię"
+    "write": "Napisz opinię",
+    "seeTranslation": "Pokaż tłumaczenie",
+    "showOriginal": "Pokaż oryginał",
+    "translatedFrom": "Oryginał: {language}"
   },
   "wornByYou": {
     "eyebrow": "Indeks listów",

@@ -686,7 +686,10 @@
       "hideAria": "Nascondi questa recensione in attesa su questo dispositivo"
     },
     "otherPiecesTitle": "Recensioni di altri pezzi Synarava",
-    "write": "Scrivi una recensione"
+    "write": "Scrivi una recensione",
+    "seeTranslation": "Vedi traduzione",
+    "showOriginal": "Vedi originale",
+    "translatedFrom": "Originale: {language}"
   },
   "service": {
     "contactTitle": "Le serve una risposta specifica?",

@@ -13,11 +13,13 @@ selector and purchase controls. Buyer-facing reviews use local `ProductReview` r
 (PUBLISHED only on the storefront). The former `STOREFRONT_REVIEWS_VISIBLE` kill-switch
 was removed when Shopify reviews were replaced by local moderation — PDP, account
 Reviews, JSON-LD, and the Home/About **Worn by you** strip all follow the same
-PUBLISHED-only contract (the strip renders only when there are at least three
-published reviews). Local `ProductReview` rows keep the visitor’s original title/body;
+PUBLISHED-only contract. Home, About and products without reviews share one
+selection (`pickBestReviews`: best rating first, one review per sender; three, About
+five). Local `ProductReview` rows keep the visitor’s original title/body;
 admin prepares `ProductReviewTranslation` rows for the other product content locales
-(same EN/PT/RU set as product editors) before publish. The storefront shows the
-visitor locale with fallback to the original; JSON-LD always uses the original.
+(same EN/PT/RU set as product editors) before publish. A product's own reviews show the original with a “See translation”
+link; reviews shown elsewhere appear only in the visitor's language and are left out
+when that translation is missing. JSON-LD always uses the original.
 Anonymous buyers may attach up to three photos (`ProductReviewPhoto`) via
 `POST /api/reviews` (not Server Actions — keeps the global 12mb SA body limit).
 Images are re-encoded to WebP in S3 under `reviews/<reviewId>/<uuid>.webp` and

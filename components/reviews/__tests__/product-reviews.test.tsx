@@ -76,6 +76,31 @@ describe("ProductReviews", () => {
     expect(screen.queryByText("Lovely clasp.")).not.toBeInTheDocument();
   });
 
+  it("shows the original and switches to the translation and back", () => {
+    const polish = {
+      ...reviews[0],
+      title: "",
+      body: "Bardzo ładna bransoletka!",
+      language: "pl",
+      translation: { title: "", body: "A very pretty bracelet!" },
+    };
+    render(
+      <ProductReviews
+        productSlug="lava-ring"
+        locale="en"
+        formTimingToken={token}
+        data={{ reviews: [polish, { ...reviews[0], id: "own", language: "en", translation: null }], average: 5, count: 2 }}
+      />,
+    );
+    expect(screen.getByText("Bardzo ładna bransoletka!").closest("[lang]")).toHaveAttribute("lang", "pl");
+    // One button: a review already in the visitor's language has nothing to switch.
+    fireEvent.click(screen.getByRole("button", { name: "See translation" }));
+    expect(screen.getByText("A very pretty bracelet!").closest("[lang]")).toHaveAttribute("lang", "en");
+    expect(screen.getByText("Translated from Polish")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show original" }));
+    expect(screen.getByText("Bardzo ładna bransoletka!")).toBeInTheDocument();
+  });
+
   it("renders a signed-in pending draft card above published reviews", () => {
     render(
       <ProductReviews

@@ -16,7 +16,7 @@ import { localizedPageMetadataCopy } from "@/lib/seo/localized-page-metadata";
 import { resolveHomeDocumentTitle } from "@/lib/seo/document-title";
 import { HomePage } from "@/components/home/home-page";
 import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
-import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
+import { pickBestReviews } from "@/lib/reviews/worn-by-you";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getServerTranslations();
@@ -66,7 +66,7 @@ export default async function Page() {
     listCollections(locale),
     getSiteVideos(),
     listShopListingProducts(locale),
-    listPublishedStorefrontReviews(locale, 12),
+    listPublishedStorefrontReviews(locale),
   ]);
 
   const content: PageContent = page?.content ?? {};
@@ -80,7 +80,7 @@ export default async function Page() {
       imageAlt: c.heroImageAlt,
       href: localePath(locale, `/collections/${c.slug}`),
     }));
-  const wornByYouReviews = toWornByYouReviews(publishedReviews, products);
+  const wornByYouReviews = pickBestReviews(publishedReviews, products);
 
   return (
     <HomePage

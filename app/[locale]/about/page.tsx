@@ -10,7 +10,7 @@ import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { localizedPageMetadataCopy } from "@/lib/seo/localized-page-metadata";
 import { AboutPage } from "@/components/about/about-page";
 import { listPublishedStorefrontReviews } from "@/lib/reviews/queries";
-import { toWornByYouReviews } from "@/lib/reviews/worn-by-you";
+import { pickBestReviews } from "@/lib/reviews/worn-by-you";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -47,11 +47,11 @@ export default async function Page() {
   const [page, videos, publishedReviews, products] = await Promise.all([
     getPageBySlug("about", locale),
     getSiteVideos(),
-    listPublishedStorefrontReviews(locale, 12),
+    listPublishedStorefrontReviews(locale),
     listShopListingProducts(locale),
   ]);
   const content = page?.content ?? {};
-  const wornByYouReviews = toWornByYouReviews(publishedReviews, products);
+  const wornByYouReviews = pickBestReviews(publishedReviews, products, 5);
 
   return (
     <AboutPage

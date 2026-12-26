@@ -42,11 +42,7 @@ function localeFrameHost(node: HTMLElement): HTMLElement | null {
 }
 
 function localeAccent(locale: string): string {
-  const code = locale.toLowerCase();
-  if (code === "pt") return "var(--adm-locale-pt)";
-  if (code === "ru") return "var(--adm-locale-ru)";
-  if (code === "en") return "var(--adm-locale-en)";
-  return "var(--adm-border)";
+  return `var(--adm-locale-${locale.toLowerCase()}, var(--adm-locale-other))`;
 }
 
 function paintLocaleFrame(host: HTMLElement, locale: string) {
@@ -264,6 +260,7 @@ export function AdminLocaleTabs({
             onClick={() => onSelect(locale.code)}
             onKeyDown={(event) => onTabKeyDown(event, index)}
             data-locale={locale.code.toLowerCase()}
+            style={{ ["--adm-locale-chip" as string]: localeAccent(locale.code) }}
             data-active={active === locale.code ? "true" : undefined}
             data-dirty={dirtySet.has(locale.code) ? "true" : undefined}
             data-conflict={conflictSet.has(locale.code) ? "true" : undefined}

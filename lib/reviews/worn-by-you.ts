@@ -1,11 +1,5 @@
 import type { ProductReviewsData } from "@/lib/reviews/public";
 
-/** Minimum published reviews before the storefront index renders. */
-export const WORN_BY_YOU_MIN_REVIEWS = 3;
-
-/** Rows shown in the index. */
-export const WORN_BY_YOU_MAX_ROWS = 6;
-
 /** Minimal RSC → client payload. No email, no last name, no customer photo. */
 export type WornByYouReview = {
   id: string;
@@ -23,7 +17,7 @@ export function reviewAuthorFirstName(displayName: string): string {
 type StorefrontReviews = ProductReviewsData & { productIds: Record<string, string> };
 type ListedProducts = ReadonlyArray<{ id: string; slug: string; title: string; image: string }>;
 
-/** Reviews of products that are not listed are dropped (no page to link to). */
+/** Drops reviews without text and those of products that are not listed (no page to link to). */
 function joinListedReviews(
   data: StorefrontReviews | null | undefined,
   products: ListedProducts,
@@ -31,10 +25,11 @@ function joinListedReviews(
   const byId = new Map(products.map((product) => [product.id, product]));
   return (data?.reviews ?? []).flatMap((review) => {
     const product = byId.get(data!.productIds[review.id]);
-    if (!product) return [];
+    const quote = (review.body || review.title).trim();
+    if (!product || !quote) return [];
     return [{
       id: review.id,
-      quote: review.body || review.title,
+      quote,
       authorFirstName: reviewAuthorFirstName(review.authorDisplayName),
       rating: review.rating,
       product: { slug: product.slug, title: product.title, image: product.image },
@@ -42,32 +37,23 @@ function joinListedReviews(
   });
 }
 
-/** Home / About index, newest first. Null below the minimum (callers must render nothing). */
-export function toWornByYouReviews(
-  data: StorefrontReviews | null | undefined,
-  products: ListedProducts,
-): WornByYouReview[] | null {
-  const rows = joinListedReviews(data, products);
-  return rows.length < WORN_BY_YOU_MIN_REVIEWS ? null : rows.slice(0, WORN_BY_YOU_MAX_ROWS);
-}
-
 /**
- * Up to three reviews for a product page without its own: best rating first,
+ * The best reviews for Home, About and products without their own: best rating first,
  * then the more detailed text (length stops counting at 200 characters), then
  * the newest. One per sender, matched on the first name visitors see.
  */
 export function pickBestReviews(
   data: StorefrontReviews | null | undefined,
   products: ListedProducts,
+  limit = 3,
 ): WornByYouReview[] {
-  const detail = (review: WornByYouReview) => Math.min(review.quote.trim().length, 200);
+  const detail = (review: WornByYouReview) => Math.min(review.quote.length, 200);
   const senders = new Set<string>();
   return joinListedReviews(data, products)
-    .filter((review) => review.quote.trim())
     .sort((a, b) => b.rating - a.rating || detail(b) - detail(a))
     .filter((review) => {
       const sender = review.authorFirstName.toLowerCase() || review.id;
       return !senders.has(sender) && senders.add(sender);
     })
-    .slice(0, 3);
+    .slice(0, limit);
 }

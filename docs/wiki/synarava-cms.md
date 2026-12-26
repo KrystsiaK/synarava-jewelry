@@ -366,11 +366,13 @@ Keyboard arrows still move across the whole tablist.
 
 Product editor color is two levels. Each language button carries its own
 hue (`--adm-locale-en` gold, `--adm-locale-pt` sage, `--adm-locale-ru`
-steel): a tint at rest, the solid color when selected. The two-letter label
+steel, and so on; a language without `--adm-locale-<code>` uses
+`--adm-locale-other`): a tint at rest, the solid color when selected. The two-letter label
 stays centered; a status mark sits on the chip’s corner. `AdminLocaleTabs`
 paints that same color as a 3px border on the shell that contains the tabs
 (the enclosing admin panel, or the form when there is no panel). Pages,
-collections, commerce copy, and storefront copy use this one path. Inside
+collections, commerce copy, storefront copy, and reviews (an extra Original tab)
+use this one path. Inside
 a product, section tabs are colored by background: Shopify cool, Synarava warm.
 
 ```tsx
