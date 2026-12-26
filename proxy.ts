@@ -17,7 +17,7 @@ const ADMIN_COOKIE = "synarava-admin-session";
 // loaded (e.g. DB unreachable on first request) — not the normal path.
 const FALLBACK_DEFAULT_SEGMENT = "en";
 
-/** Print/QR short links → shop + UTM. Locale chosen only for these paths. */
+/** Print/QR short links → shop + UTM. */
 const SHORT_LINK_DESTINATIONS = {
   "/ig": {
     path: "/shop",
@@ -64,7 +64,7 @@ function publishedRouteSegments(
     .map((locale) => locale.routeSegment);
 }
 
-function resolveShortLinkLocale(
+function resolvePreferredLocale(
   request: NextRequest,
   locales: Awaited<ReturnType<typeof getStorefrontLocales>>,
 ) {
@@ -245,10 +245,11 @@ export async function proxy(request: NextRequest) {
   }
 
   // Short links: one 307 to /{locale}/shop?utm_… (cookie → Accept-Language →
-  // default). Ordinary bare URLs still ignore Accept-Language for SEO (308).
+  // default). Bare product links use the same choice below; other bare URLs
+  // ignore Accept-Language for SEO (308).
   if (isShortLinkPath(pathname)) {
     const locales = await getStorefrontLocales();
-    const target = resolveShortLinkLocale(request, locales);
+    const target = resolvePreferredLocale(request, locales);
     const destination = SHORT_LINK_DESTINATIONS[pathname];
     const url = request.nextUrl.clone();
     url.pathname = `/${target}${destination.path}`;
@@ -276,20 +277,26 @@ export async function proxy(request: NextRequest) {
   const localeSegment = firstSegment && registeredSegments.includes(firstSegment) ? firstSegment : null;
 
   if (!isLocaleExempt && !localeSegment) {
-    const publishedSegments = publishedRouteSegments(locales);
     const defaultSegment = locales.find((locale) => locale.isDefault)?.routeSegment ?? FALLBACK_DEFAULT_SEGMENT;
     const cookieLocale = request.cookies.get("synarava-locale")?.value;
-    const hasValidCookie = typeof cookieLocale === "string" && publishedSegments.includes(cookieLocale);
-    const target = hasValidCookie ? cookieLocale : defaultSegment;
+    const hasValidCookie = typeof cookieLocale === "string" && publishedRouteSegments(locales).includes(cookieLocale);
+    // Shared and ad links to products open in the visitor's browser language.
+    const followsBrowser = pathname.startsWith("/products/") && request.headers.has("accept-language");
+    const isPersonal = hasValidCookie || followsBrowser;
+    const target = isPersonal ? resolvePreferredLocale(request, locales) : defaultSegment;
 
     const url = request.nextUrl.clone();
     url.pathname = `/${target}${pathname === "/" ? "" : pathname}`;
 
-    // A remembered preference is a personalized, non-cacheable redirect (307).
-    // No cookie — what Googlebot and first-time visitors get — is the stable,
-    // permanent mapping of every currently-indexed bare URL (308).
-    // Accept-Language is intentionally ignored here (SEO: bare URL → stable 308).
-    return NextResponse.redirect(url, hasValidCookie ? 307 : 308);
+    // A remembered or browser preference is a personalized, non-cacheable
+    // redirect (307). Everything else is the stable, permanent mapping of a bare
+    // URL (308). Googlebot sends no Accept-Language, so it always gets the 308.
+    const response = NextResponse.redirect(url, isPersonal ? 307 : 308);
+    if (isPersonal) {
+      response.headers.set("Cache-Control", "no-store");
+      response.headers.set("Vary", "Accept-Language, Cookie");
+    }
+    return response;
   }
 
   // Retired/Deleted locales keep their URLs alive as permanent redirects to the
