@@ -18,7 +18,7 @@ import {
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { db } from "@/lib/db";
 import { getReviewSiteLocales } from "@/lib/reviews/site-locales";
-import { reviewLanguageLabel } from "@/lib/reviews/translations";
+import { reviewLanguage, reviewLanguageLabel } from "@/lib/reviews/translations";
 
 export type ReviewAiGenerateResult =
   | { ok: true; title: string; body: string }
@@ -91,6 +91,7 @@ export async function generateReviewTranslation(input: {
       id: true,
       productId: true,
       locale: true,
+      localeConfirmed: true,
       title: true,
       body: true,
     },
@@ -98,7 +99,12 @@ export async function generateReviewTranslation(input: {
   if (!review) {
     return { ok: false, code: "not_found", message: "Review not found" };
   }
-  if (review.locale.toLowerCase() === targetLocale) {
+  const sourceLocale = reviewLanguage({
+    locale: review.locale,
+    localeConfirmed: Boolean(review.localeConfirmed),
+    body: review.body,
+  });
+  if (sourceLocale === targetLocale) {
     return {
       ok: false,
       code: "same_locale",
@@ -125,7 +131,7 @@ export async function generateReviewTranslation(input: {
   ].join("\n");
 
   const user = [
-    `Source locale: ${localeLabel(review.locale)}`,
+    `Source locale: ${localeLabel(sourceLocale)}`,
     `Target locale: ${localeLabel(targetLocale)}`,
     "Source review (translate title and body only):",
     JSON.stringify({ title: review.title, body: review.body }),

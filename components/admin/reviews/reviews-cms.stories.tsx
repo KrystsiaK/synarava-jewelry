@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { AdminToastProvider } from "@/components/admin/shared/admin-toast";
@@ -17,10 +17,37 @@ const lightVars = {
   color: "#211d19",
 } as CSSProperties;
 
-function ThemeFrame({ children }: { children: ReactNode }) {
+function ThemeFrame({
+  children,
+  theme = "light",
+}: {
+  children: ReactNode;
+  theme?: "light" | "dark";
+}) {
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+  const vars =
+    theme === "dark"
+      ? ({
+          "--adm-panel": "#161311",
+          "--adm-panel-elevated": "#221e1b",
+          "--adm-ink": "#f4efe8",
+          "--adm-muted": "#c2b8ae",
+          "--adm-subtle": "#a89e94",
+          "--adm-accent-soft": "rgba(214, 176, 96, 0.16)",
+          background: "#090807",
+          color: "#f4efe8",
+        } as CSSProperties)
+      : lightVars;
   return (
     <AdminToastProvider>
-      <div className="adm-glass adm-glass--page admin-modal-root min-h-screen p-6" style={lightVars}>
+      <div
+        className="adm-glass adm-glass--page admin-modal-root min-h-screen p-6"
+        data-theme={theme}
+        style={vars}
+      >
         {children}
       </div>
     </AdminToastProvider>
@@ -91,6 +118,30 @@ const localeTabs = [
   { code: "ru", label: "Русский" },
 ];
 
+const sixLocaleTabs = [
+  ...localeTabs,
+  { code: "es", label: "Español" },
+  { code: "it", label: "Italiano" },
+  { code: "fr", label: "Français" },
+];
+
+const sixLanguagePage = {
+  ...samplePage,
+  items: samplePage.items.map((item) =>
+    item.id === "r1"
+      ? {
+          ...item,
+          translations: [
+            ...item.translations,
+            { locale: "es", title: "Belleza discreta", body: "El acabado es aún mejor en persona." },
+            { locale: "it", title: "Bellezza discreta", body: "La finitura è ancora più bella dal vivo." },
+            { locale: "fr", title: "Beauté discrète", body: "La finition est encore plus belle en vrai." },
+          ],
+        }
+      : item,
+  ),
+};
+
 const initialListState = {
   q: "",
   rating: "ALL" as const,
@@ -112,6 +163,58 @@ export const ModerationTable: StoryObj = {
         initialListState={initialListState}
         localeTabs={localeTabs}
         requiredTranslationLocales={localeTabs.map((tab) => tab.code)}
+      />
+    </ThemeFrame>
+  ),
+};
+
+export const ThreeLanguages: StoryObj = {
+  render: () => (
+    <ThemeFrame>
+      <ReviewsCms
+        initialPage={samplePage}
+        initialListState={initialListState}
+        localeTabs={localeTabs}
+        requiredTranslationLocales={localeTabs.map((tab) => tab.code)}
+      />
+    </ThemeFrame>
+  ),
+};
+
+export const ThreeLanguagesDark: StoryObj = {
+  render: () => (
+    <ThemeFrame theme="dark">
+      <ReviewsCms
+        initialPage={samplePage}
+        initialListState={initialListState}
+        localeTabs={localeTabs}
+        requiredTranslationLocales={localeTabs.map((tab) => tab.code)}
+      />
+    </ThemeFrame>
+  ),
+};
+
+export const SixLanguages: StoryObj = {
+  render: () => (
+    <ThemeFrame>
+      <ReviewsCms
+        initialPage={sixLanguagePage}
+        initialListState={initialListState}
+        localeTabs={sixLocaleTabs}
+        requiredTranslationLocales={["en", "pt", "ru"]}
+      />
+    </ThemeFrame>
+  ),
+};
+
+export const SixLanguagesDark: StoryObj = {
+  render: () => (
+    <ThemeFrame theme="dark">
+      <ReviewsCms
+        initialPage={sixLanguagePage}
+        initialListState={initialListState}
+        localeTabs={sixLocaleTabs}
+        requiredTranslationLocales={["en", "pt", "ru"]}
       />
     </ThemeFrame>
   ),

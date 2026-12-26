@@ -8,11 +8,11 @@ import { db } from "@/lib/db";
 import { generateReviewTranslation } from "@/lib/reviews/ai-generate";
 import {
   changeProductReviewLocale,
+  changeProductReviewLocaleInTx,
   ReviewPublishTranslationsError,
   setProductReviewStatus,
-  updateProductReviewOriginal,
-  upsertProductReviewTranslation,
 } from "@/lib/reviews/mutations";
+import { sameText } from "@/lib/admin/draft-store";
 import { deleteReviewPhotoObject } from "@/lib/reviews/photo-storage";
 import { productReviewStatusSchema } from "@/lib/reviews/schema";
 import {
@@ -36,10 +36,57 @@ export type AdminReviewsActionState = {
 
 export type AdminReviewTranslationActionState = {
   error?: string;
-  success?: string;
-  /** The review's language and translations as stored now, also after a failed translation. */
-  copy?: { locale: string; translations: ReviewTranslationCopy[] };
+  title?: string;
+  body?: string;
 };
+
+export type AdminReviewCopyDraft = {
+  locale: string;
+  title: string;
+  body: string;
+  baseTitle: string;
+  baseBody: string;
+};
+
+export type AdminReviewCopySaveState = {
+  error?: string;
+  success?: string;
+  copy?: {
+    locale: string;
+    localeConfirmed: boolean;
+    title: string;
+    body: string;
+    translations: ReviewTranslationCopy[];
+  };
+};
+
+const COPY_CONFLICT = "This text was changed elsewhere. Check it and save again.";
+
+async function readReviewCopy(id: string) {
+  return db.productReview.findUnique({
+    where: { id },
+    select: {
+      locale: true,
+      localeConfirmed: true,
+      title: true,
+      body: true,
+      translations: { select: { locale: true, title: true, body: true } },
+    },
+  });
+}
+
+function currentCopyFor(
+  review: {
+    title: string;
+    body: string;
+    translations: ReviewTranslationCopy[];
+  },
+  locale: string,
+): { title: string; body: string } {
+  if (locale === "original") return { title: review.title, body: review.body };
+  const row = review.translations.find((item) => item.locale.toLowerCase() === locale);
+  return row ? { title: row.title, body: row.body } : { title: "", body: "" };
+}
 
 function parseIds(formData: FormData): string[] {
   const raw = formData.getAll("ids");
@@ -176,19 +223,87 @@ export async function saveProductReviewsSettingsAction(
   return { success: "Review settings saved." };
 }
 
-export async function saveProductReviewOriginalAction(
-  formData: FormData,
-): Promise<AdminReviewsActionState> {
+export async function saveProductReviewCopyAction(input: {
+  reviewId: string;
+  copies: AdminReviewCopyDraft[];
+}): Promise<AdminReviewCopySaveState> {
   await requireAdminSession("/admin/reviews");
-  const id = String(formData.get("id") ?? "").trim();
-  const title = String(formData.get("title") ?? "");
-  const body = String(formData.get("body") ?? "");
-  if (!id) return { error: "Review id is required." };
+  const reviewId = String(input.reviewId ?? "").trim();
+  if (!reviewId) return { error: "Review id is required." };
+  if (!Array.isArray(input.copies) || input.copies.length === 0) {
+    return { error: "Nothing to save." };
+  }
 
-  await updateProductReviewOriginal({ id, title, body });
-  await revalidateReviewedProducts([id]);
+  const review = await readReviewCopy(reviewId);
+  if (!review) return { error: "Review not found." };
+
+  const siteLocales = await getReviewSiteLocales();
+  for (const copy of input.copies) {
+    const locale = String(copy.locale ?? "").trim().toLowerCase();
+    if (locale !== "original" && !siteLocales.includes(locale)) {
+      return { error: "Choose a supported locale." };
+    }
+    if (!String(copy.body ?? "").trim()) {
+      return { error: "Text is required." };
+    }
+    const current = currentCopyFor(review, locale);
+    if (!sameText(current.title, copy.baseTitle) || !sameText(current.body, copy.baseBody)) {
+      return {
+        error: COPY_CONFLICT,
+        copy: {
+          locale: review.locale,
+          localeConfirmed: review.localeConfirmed,
+          title: review.title,
+          body: review.body,
+          translations: review.translations,
+        },
+      };
+    }
+  }
+
+  try {
+    await db.$transaction(async (tx) => {
+      const language = reviewLanguage(review);
+      if (language !== review.locale.toLowerCase()) {
+        await changeProductReviewLocaleInTx(tx, { id: reviewId, locale: language });
+      }
+      for (const copy of input.copies) {
+        const locale = copy.locale.trim().toLowerCase();
+        if (locale === "original") {
+          await tx.productReview.update({
+            where: { id: reviewId },
+            data: { title: copy.title, body: copy.body },
+          });
+          continue;
+        }
+        await tx.productReviewTranslation.upsert({
+          where: { reviewId_locale: { reviewId, locale } },
+          create: { reviewId, locale, title: copy.title, body: copy.body },
+          update: { title: copy.title, body: copy.body },
+        });
+      }
+    });
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not save the review.",
+    };
+  }
+
+  await revalidateReviewedProducts([reviewId]);
   revalidatePath("/admin/reviews");
-  return { success: "Buyer’s words saved. Translations are unchanged." };
+  const saved = await readReviewCopy(reviewId);
+  return {
+    success: "Saved.",
+    copy: saved
+      ? {
+          locale: saved.locale,
+          localeConfirmed: saved.localeConfirmed,
+          title: saved.title,
+          body: saved.body,
+          translations: saved.translations,
+        }
+      : undefined,
+  };
 }
 
 export async function changeProductReviewLocaleAction(
@@ -217,37 +332,9 @@ export async function changeProductReviewLocaleAction(
   };
 }
 
-export async function saveProductReviewTranslationAction(
-  formData: FormData,
-): Promise<AdminReviewsActionState> {
-  await requireAdminSession("/admin/reviews");
-  const reviewId = String(formData.get("reviewId") ?? "").trim();
-  const locale = String(formData.get("locale") ?? "").trim().toLowerCase();
-  const title = String(formData.get("title") ?? "");
-  const body = String(formData.get("body") ?? "");
-  if (!reviewId) return { error: "Review id is required." };
-  const siteLocales = await getReviewSiteLocales();
-  if (!siteLocales.includes(locale)) {
-    return { error: "Choose a supported locale." };
-  }
-
-  try {
-    await upsertProductReviewTranslation({ reviewId, locale, title, body });
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error.message : "Could not save translation.",
-    };
-  }
-
-  await revalidateReviewedProducts([reviewId]);
-  revalidatePath("/admin/reviews");
-  return { success: `${reviewLanguageLabel(locale)} text saved.` };
-}
-
 /**
- * One click: translate the buyer's words into a site language and save them.
- * If the review is filed under the wrong language, that is corrected first,
- * otherwise the slot being translated could be the original itself.
+ * Generate a translation for the admin to check. Nothing is written here:
+ * Save is the only path that stores review copy.
  */
 export async function translateProductReviewAction(
   reviewId: string,
@@ -265,40 +352,14 @@ export async function translateProductReviewAction(
   }
   const review = await db.productReview.findUnique({
     where: { id: reviewId },
-    select: {
-      locale: true,
-      localeConfirmed: true,
-      body: true,
-      translations: { select: { locale: true, title: true, body: true } },
-    },
+    select: { id: true },
   });
   if (!review) return { error: "Review not found." };
 
-  const target = String(targetLocale).trim().toLowerCase();
-  const locale = reviewLanguage(review);
-  let translations: ReviewTranslationCopy[] = review.translations;
-  if (locale !== review.locale.toLowerCase()) {
-    translations = await changeProductReviewLocale({ id: reviewId, locale });
-  }
-
   const result = await generateReviewTranslation({
     reviewId,
-    targetLocale: target,
+    targetLocale: String(targetLocale).trim().toLowerCase(),
     actor: { username: session.username, sessionId: session.sessionId },
   });
-  if (result.ok) {
-    const { title, body } = result;
-    await upsertProductReviewTranslation({ reviewId, locale: target, title, body });
-    translations = [
-      ...translations.filter((row) => row.locale.toLowerCase() !== target),
-      { locale: target, title, body },
-    ];
-  }
-  await revalidateReviewedProducts([reviewId]);
-  revalidatePath("/admin/reviews");
-
-  const copy = { locale, translations };
-  return result.ok
-    ? { success: `Translated to ${reviewLanguageLabel(target)} and saved.`, copy }
-    : { error: result.message, copy };
+  return result.ok ? { title: result.title, body: result.body } : { error: result.message };
 }
