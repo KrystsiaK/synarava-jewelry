@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const pushToast = vi.hoisted(() => vi.fn());
@@ -328,9 +328,51 @@ describe("ReviewsCms", () => {
     const user = renderInbox([pending]);
     await user.type(panel().getByLabelText("Text"), "!");
     expect(tab("Original")).toHaveAttribute("data-dirty", "true");
+    expect(screen.getByText("Unsaved: EN")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toHaveAttribute(
+      "title",
+      "Save or discard your changes first",
+    );
     expect(language()).toBeDisabled();
+    expect(language()).toHaveAttribute("title", "Save or discard your changes first");
     expect(screen.getByRole("button", { name: "Hide" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Save$/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Unsaved changes" })).toBeInTheDocument();
+  });
+
+  it("names every changed language in the footer", async () => {
+    const user = renderInbox([pending]);
+    await user.click(tab("Português"));
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(tab("Русский"));
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(screen.getByText("Unsaved: PT, RU")).toBeInTheDocument();
+  });
+
+  it("counts unsaved reviews on the list bar, including reviews off this page", async () => {
+    reviewsDraftStore.set("r-other", "pt", "body", "Rascunho", { title: "", body: "" });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(screen.getByText("2 reviews with unsaved changes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Discard all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save all" })).toBeInTheDocument();
+  });
+
+  it("saves every unsaved review, including reviews off this page", async () => {
+    reviewsDraftStore.set("r-other", "pt", "body", "Rascunho", { title: "", body: "" });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => {
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r-other" }),
+      );
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r1" }),
+      );
+    });
   });
 
   it("disables translate while the original has unsaved edits", async () => {

@@ -99,6 +99,11 @@ export function ReviewDetail({
   const dirtyLocales = reviewsDraftStore.dirtyLocales(item.id);
   const originalDirty = dirtyLocales.includes(ORIGINAL);
   const unsaved = dirtyLocales.length > 0;
+  const unsavedHint = unsaved ? "Save or discard your changes first" : undefined;
+  const unsavedLanguages = [ORIGINAL, ...locales]
+    .filter((locale) => dirtyLocales.includes(locale))
+    .map((locale) => (locale === ORIGINAL ? language : locale).toUpperCase())
+    .join(", ");
   const emptyChanged = dirtyLocales.find((locale) => {
     const copy = reviewsDraftStore.readCopy(item.id, locale, savedCopy(item, locale));
     return !copy.body.trim();
@@ -286,7 +291,7 @@ export function ReviewDetail({
                   <AdminSelectControl
                     groupClassName="adm-glass__language"
                     aria-label="Language the buyer wrote in"
-                    title="Wrong language? Choose the right one"
+                    title={unsavedHint ?? "Wrong language? Choose the right one"}
                     value={language}
                     disabled={busy || unsaved}
                     onChange={(event) => changeLanguage(event.target.value)}
@@ -366,6 +371,8 @@ export function ReviewDetail({
         <p className="adm-glass__caption">
           {emptyChanged
             ? `Add text in ${reviewLanguageLabel(emptyChanged === ORIGINAL ? language : emptyChanged)} before saving.`
+            : unsaved
+              ? `Unsaved: ${unsavedLanguages}`
             : item.status === "PUBLISHED" ? (
               <span className="adm-glass__live">On the site</span>
             ) : blocking.length > 0 ? (
@@ -393,7 +400,11 @@ export function ReviewDetail({
             </AdminButton>
           ) : null}
           {item.status !== "PUBLISHED" ? (
-            <AdminButton disabled={busy || blocking.length > 0 || unsaved} onClick={onPublish}>
+            <AdminButton
+              disabled={busy || blocking.length > 0 || unsaved}
+              title={unsavedHint}
+              onClick={onPublish}
+            >
               Publish
             </AdminButton>
           ) : null}

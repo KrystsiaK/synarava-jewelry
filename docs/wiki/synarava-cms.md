@@ -57,7 +57,7 @@ two visual variants remain. Agent skill encodes this contract.
 
 New admin editors keep in-progress copy in the shared draft store (`lib/admin/draft-store.ts`) and the leave guard (`useUnsavedChangesGuard`). Compare the current value with the saved base (`sameText` normalizes line endings and does not trim). Persist only the record id and the edited text in `sessionStorage`. Show dirty marks from that comparison. Confirm before leaving with unsaved copy. Do not add a second dirty-flag or form library for a new editor.
 
-The reviews inbox is the first editor on this path. Other editors still use the older mechanisms until they move over.
+The reviews inbox is the first editor on this path. Other editors still use the older mechanisms until they move over. A changed review footer reads `Unsaved: PT, RU` with Discard and Save. The list bar counts every unsaved review, including reviews on other pages, with Discard all and Save all. Publish and Written in stay disabled until that review is saved or discarded.
 
 ## Contracts
 

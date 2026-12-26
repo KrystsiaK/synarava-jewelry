@@ -585,6 +585,18 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
 }
 
 /* Reviews inbox: list of reviews on the left, the open one on the right */
+.adm-glass .adm-glass__inbox .adm-btn-primary:disabled,
+.adm-glass--page .adm-glass__inbox .adm-btn-primary:disabled,
+.adm-glass .adm-glass__inbox .adm-btn-primary:hover:disabled,
+.adm-glass--page .adm-glass__inbox .adm-btn-primary:hover:disabled {
+  background-image: none;
+  background-color: var(--glass-btn-disabled-bg);
+  color: var(--glass-btn-disabled-ink);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
   /* Long reading surface: secondary text at 4.5:1 or better */
   --glass-ink-secondary: #606168;

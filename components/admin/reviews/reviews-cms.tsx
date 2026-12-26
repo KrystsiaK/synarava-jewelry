@@ -79,6 +79,7 @@ export function ReviewsCms({
 
   const groups = groupReviews(page.items, requiredTranslationLocales);
   const selected = page.items.find((item) => item.id === selectedId) ?? groups[0]?.items[0];
+  const unsavedCount = reviewsDraftStore.reviewIds().length;
   function navigate(patch: Partial<AdminReviewsListState>) {
     const next = { ...state, page: "1", ...patch };
     setState(next);
@@ -131,24 +132,30 @@ export function ReviewsCms({
     startTransition(async () => {
       for (const reviewId of reviewsDraftStore.reviewIds()) {
         const item = page.items.find((entry) => entry.id === reviewId);
-        if (!item) continue;
-        const copies = reviewsDraftStore.dirtyLocales(reviewId).map((locale) => {
-          const saved = savedCopy(item, locale);
+        const copies = reviewsDraftStore.dirtyLocales(reviewId).flatMap((locale) => {
+          const saved = item
+            ? savedCopy(item, locale)
+            : reviewsDraftStore.getBase(reviewId, locale);
+          if (!saved) return [];
           const value = reviewsDraftStore.readCopy(reviewId, locale, saved);
           const base = reviewsDraftStore.getBase(reviewId, locale) ?? saved;
-          return {
+          return [{
             locale,
             title: value.title,
             body: value.body,
             baseTitle: base.title,
             baseBody: base.body,
-          };
+          }];
         });
+        if (copies.length === 0) continue;
         const empty = copies.find((copy) => !copy.body.trim());
         if (empty) {
-          const locale = empty.locale === "original" ? reviewLanguage(item) : empty.locale;
+          const languageCode =
+            empty.locale !== "original" ? empty.locale : item ? reviewLanguage(item) : null;
           pushToast({
-            message: `Add text in ${reviewLanguageLabel(locale)} before saving.`,
+            message: languageCode
+              ? `Add text in ${reviewLanguageLabel(languageCode)} before saving.`
+              : "Add text before saving.",
             tone: "error",
           });
           return;
@@ -200,12 +207,16 @@ export function ReviewsCms({
         className={cn("min-w-0 lg:border-r", isOpen && "max-lg:hidden")}
         style={{ borderColor: "var(--glass-divider)" }}
       >
-        {reviewsDraftStore.hasDrafts() ? (
+        {unsavedCount > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-            <p className="adm-glass__caption">Unsaved changes</p>
+            <p className="adm-glass__caption">
+              {unsavedCount === 1
+                ? "1 review with unsaved changes"
+                : `${unsavedCount} reviews with unsaved changes`}
+            </p>
             <div className="flex gap-2">
               <AdminButton variant="secondary" disabled={isPending} onClick={() => setConfirming("discard-all")}>
-                Discard
+                Discard all
               </AdminButton>
               <AdminButton disabled={isPending} onClick={saveAll}>
                 Save all
@@ -279,7 +290,11 @@ export function ReviewsCms({
                     </span>
                   </span>
                   {reviewsDraftStore.dirtyLocales(item.id).length > 0 ? (
-                    <span className="adm-glass__dot adm-glass__dot--warn" aria-hidden="true" />
+                    <span
+                      className="adm-glass__dot adm-glass__dot--warn"
+                      role="img"
+                      aria-label="Unsaved changes"
+                    />
                   ) : group.dot ? (
                     <span className={`adm-glass__dot adm-glass__dot--${group.dot}`} aria-hidden="true" />
                   ) : null}
