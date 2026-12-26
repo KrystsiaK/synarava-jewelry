@@ -56,7 +56,7 @@ two visual variants remain. Agent skill encodes this contract.
 
 ## Unsaved changes
 
-New admin editors keep in-progress copy in the shared draft store (`lib/admin/draft-store.ts`) and the leave guard (`useUnsavedChangesGuard`). Compare the current value with the saved base (`sameText` normalizes line endings and does not trim). Persist only the record id and the edited text in `sessionStorage`. Show dirty marks from that comparison. Confirm before leaving with unsaved copy. Do not add a second dirty-flag or form library for a new editor.
+New admin editors keep in-progress copy in the shared draft store (`createDraftStore(storageKey)` in `lib/admin/draft-store.ts`) and the leave guard (`useUnsavedChangesGuard`). The store holds item ids and flat string fields `{ base, value }` and knows nothing about a specific editor. Compare the current value with the saved base (`sameText` normalizes line endings and does not trim). Persist only the record id and the edited text in `sessionStorage`. Show dirty marks from that comparison. Confirm before leaving with unsaved copy. Do not add a second dirty-flag or form library for a new editor.
 
 The reviews inbox is the first editor on this path. Other editors still use the older mechanisms until they move over. While a review has unsaved text, `AdminUnsavedBar` replaces its footer with `Unsaved: PT, RU`, Discard, and Save, so Hide and Publish stay hidden. The buyer's own text is named Original. The list bar reads `2 unsaved` with Discard all and Save all at the bottom of the list column. It shows when a review other than the open one has drafts, and on phones in the list when any review has drafts. Written in stays disabled until that review is saved or discarded.
 
