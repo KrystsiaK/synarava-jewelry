@@ -52,6 +52,16 @@ function savedCopy(item: AdminReviewListItem, locale: string): DraftCopy {
   return row ? { title: row.title, body: row.body } : { title: "", body: "" };
 }
 
+function rebaseDrafts(
+  reviewId: string,
+  locales: string[],
+  copy: { title: string; body: string; translations: { locale: string; title: string; body: string }[] },
+) {
+  for (const locale of locales) {
+    reviewsDraftStore.rebase(reviewId, locale, savedCopy(copy as AdminReviewListItem, locale));
+  }
+}
+
 export function ReviewDetail({
   item,
   localeTabs,
@@ -186,7 +196,7 @@ export function ReviewDetail({
       }
       if (result.error) {
         pushToast({ message: result.error, tone: "error" });
-        if (result.copy) reviewsDraftStore.discardReview(item.id);
+        if (result.copy) rebaseDrafts(item.id, dirtyLocales, result.copy);
         return;
       }
       for (const copy of copies) {

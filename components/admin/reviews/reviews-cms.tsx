@@ -128,11 +128,22 @@ export function ReviewsCms({
     return row ? { title: row.title, body: row.body } : { title: "", body: "" };
   }
 
+  function rebaseDrafts(
+    reviewId: string,
+    copy: { title: string; body: string; translations: AdminReviewListItem["translations"] },
+  ) {
+    for (const locale of reviewsDraftStore.dirtyLocales(reviewId)) {
+      reviewsDraftStore.rebase(reviewId, locale, savedCopy(copy as AdminReviewListItem, locale));
+    }
+  }
+
   function saveAll() {
     startTransition(async () => {
+      let savedAll = true;
       for (const reviewId of reviewsDraftStore.reviewIds()) {
         const item = page.items.find((entry) => entry.id === reviewId);
-        const copies = reviewsDraftStore.dirtyLocales(reviewId).flatMap((locale) => {
+        const locales = reviewsDraftStore.dirtyLocales(reviewId);
+        const copies = locales.flatMap((locale) => {
           const saved = item
             ? savedCopy(item, locale)
             : reviewsDraftStore.getBase(reviewId, locale);
@@ -147,7 +158,10 @@ export function ReviewsCms({
             baseBody: base.body,
           }];
         });
-        if (copies.length === 0) continue;
+        if (copies.length === 0) {
+          if (locales.length > 0) savedAll = false;
+          continue;
+        }
         const empty = copies.find((copy) => !copy.body.trim());
         if (empty) {
           const languageCode =
@@ -158,7 +172,8 @@ export function ReviewsCms({
               : "Add text before saving.",
             tone: "error",
           });
-          return;
+          savedAll = false;
+          continue;
         }
         const result = await saveProductReviewCopyAction({ reviewId, copies });
         if (result.copy) {
@@ -172,14 +187,15 @@ export function ReviewsCms({
         }
         if (result.error) {
           pushToast({ message: result.error, tone: "error" });
-          if (result.copy) reviewsDraftStore.discardReview(reviewId);
-          return;
+          if (result.copy) rebaseDrafts(reviewId, result.copy);
+          savedAll = false;
+          continue;
         }
         for (const copy of copies) {
           reviewsDraftStore.markSaved(reviewId, copy.locale, { title: copy.title, body: copy.body });
         }
       }
-      pushToast({ message: "Saved.", tone: "success" });
+      if (savedAll) pushToast({ message: "Saved.", tone: "success" });
     });
   }
 

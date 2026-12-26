@@ -121,4 +121,12 @@ describe("reviews draft store", () => {
     store.set("r1", "original", "body", "Edited", saved);
     expect(store.getServerSnapshot()).toEqual({});
   });
+
+  it("keeps typed text when the base moves to the copy saved elsewhere", () => {
+    const store = createReviewsDraftStore();
+    store.set("r1", "original", "body", "Mine", saved);
+    store.rebase("r1", "original", { title: "Beautiful", body: "Someone else" });
+    expect(store.getCopy("r1", "original")).toEqual({ title: "Beautiful", body: "Mine" });
+    expect(store.getBase("r1", "original")).toEqual({ title: "Beautiful", body: "Someone else" });
+  });
 });

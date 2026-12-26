@@ -173,6 +173,26 @@ export function createReviewsDraftStore() {
     discardAll() {
       replace(EMPTY);
     },
+    rebase(reviewId: string, locale: string, saved: DraftCopy) {
+      const current = reviewOf(reviewId)[locale];
+      if (!current) return;
+      const titleValue = current.title?.value ?? saved.title;
+      const bodyValue = current.body?.value ?? saved.body;
+      if (sameText(titleValue, saved.title) && sameText(bodyValue, saved.body)) {
+        this.undo(reviewId, locale);
+        return;
+      }
+      replace({
+        ...state,
+        [reviewId]: {
+          ...reviewOf(reviewId),
+          [locale]: {
+            title: { base: saved.title, value: titleValue },
+            body: { base: saved.body, value: bodyValue },
+          },
+        },
+      });
+    },
     markSaved(reviewId: string, locale: string, sent: DraftCopy) {
       const current = reviewOf(reviewId)[locale];
       if (!current) return;

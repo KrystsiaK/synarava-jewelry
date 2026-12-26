@@ -392,6 +392,67 @@ describe("ReviewsCms", () => {
     expect(translateProductReviewAction).not.toHaveBeenCalled();
   });
 
+  it("keeps typed text after a save conflict and sends the new base next", async () => {
+    vi.mocked(saveProductReviewCopyAction).mockResolvedValueOnce({
+      error: "This text was changed elsewhere. Check it and save again.",
+      copy: {
+        locale: "en",
+        localeConfirmed: false,
+        title: "Beautiful",
+        body: "Someone else",
+        translations: pending.translations,
+      },
+    });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), " mine");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(await panel().findByDisplayValue("Love it mine")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(saveProductReviewCopyAction).toHaveBeenLastCalledWith({
+      reviewId: "r1",
+      copies: [
+        {
+          locale: "original",
+          title: "Beautiful",
+          body: "Love it mine",
+          baseTitle: "Beautiful",
+          baseBody: "Someone else",
+        },
+      ],
+    });
+  });
+
+  it("saves the other reviews when one save fails and keeps the failed draft", async () => {
+    const second = { ...pending, id: "r2", authorName: "Bea L.", body: "Nice ring" };
+    reviewsDraftStore.set("r2", "original", "body", "Nice ring edited", {
+      title: "Beautiful",
+      body: "Nice ring",
+    });
+    vi.mocked(saveProductReviewCopyAction).mockImplementation(async ({ reviewId }) => {
+      if (reviewId === "r1") return { error: "Could not save the review." };
+      return {
+        success: "Saved.",
+        copy: {
+          locale: "en",
+          localeConfirmed: false,
+          title: "Beautiful",
+          body: "Nice ring edited",
+          translations: pending.translations,
+        },
+      };
+    });
+    const user = renderInbox([pending, second]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => {
+      expect(saveProductReviewCopyAction).toHaveBeenCalledTimes(2);
+    });
+    expect(reviewsDraftStore.getCopy("r1", "original")?.body).toBe("Love it!");
+    expect(reviewsDraftStore.getCopy("r2", "original")).toBeNull();
+    expect(pushToast).toHaveBeenCalledWith({ message: "Could not save the review.", tone: "error" });
+    expect(pushToast).not.toHaveBeenCalledWith({ message: "Saved.", tone: "success" });
+  });
+
   it("names the language when a changed translation has empty text", async () => {
     const user = renderInbox([pending]);
     await user.click(tab("Português"));
