@@ -2,11 +2,10 @@
 
 import Image from "next/image";
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import {
   changeProductReviewLocaleAction,
-  saveProductReviewCopyAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
 import {
@@ -22,9 +21,9 @@ import {
   AdminPanel,
   AdminSelectControl,
   AdminTextField,
+  AdminUnsavedBar,
 } from "@/components/synarava-cms";
 import { ReviewStars } from "@/components/reviews/review-stars";
-import { reviewsDraftStore, type DraftCopy } from "@/lib/admin/draft-store";
 import { formatAdminDate } from "@/lib/format/admin-date";
 import { REVIEW_UPLOAD_SIGNAL_LABELS } from "@/lib/reviews/photo-config";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
@@ -35,7 +34,13 @@ import {
   reviewOriginalLanguages,
 } from "@/lib/reviews/translations";
 
-const ORIGINAL = "original";
+import {
+  ORIGINAL_LOCALE,
+  reviewsDraftStore,
+  saveReview,
+  savedCopy,
+  type DraftCopy,
+} from "./use-reviews-drafts";
 
 export function ReviewProductPhoto({ src, size }: { src: string | null; size: number }) {
   const box = { width: size, height: size };
@@ -44,12 +49,6 @@ export function ReviewProductPhoto({ src, size }: { src: string | null; size: nu
   ) : (
     <span className="shrink-0 rounded-[10px]" style={{ ...box, background: "var(--glass-note-bg)" }} />
   );
-}
-
-function savedCopy(item: AdminReviewListItem, locale: string): DraftCopy {
-  if (locale === ORIGINAL) return { title: item.title, body: item.body };
-  const row = item.translations.find((entry) => entry.locale.toLowerCase() === locale);
-  return row ? { title: row.title, body: row.body } : { title: "", body: "" };
 }
 
 export function ReviewDetail({
@@ -78,9 +77,11 @@ export function ReviewDetail({
     reviewsDraftStore.getServerSnapshot,
   );
   const [translating, setTranslating] = useState<string | null>(null);
-  const [active, setActive] = useState(ORIGINAL);
+  const [active, setActive] = useState(ORIGINAL_LOCALE);
   const [replaceLocale, setReplaceLocale] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>();
+  const [shimmer, setShimmer] = useState(false);
   const [isPending, startTransition] = useTransition();
   const busy = pending || isPending;
 
@@ -97,12 +98,12 @@ export function ReviewDetail({
       REVIEW_UPLOAD_SIGNAL_LABELS[signal as keyof typeof REVIEW_UPLOAD_SIGNAL_LABELS]?.en ?? signal,
   );
   const dirtyLocales = reviewsDraftStore.dirtyLocales(item.id);
-  const originalDirty = dirtyLocales.includes(ORIGINAL);
+  const originalDirty = dirtyLocales.includes(ORIGINAL_LOCALE);
   const unsaved = dirtyLocales.length > 0;
   const unsavedHint = unsaved ? "Save or discard your changes first" : undefined;
-  const unsavedLanguages = [ORIGINAL, ...locales]
+  const unsavedLanguages = [ORIGINAL_LOCALE, ...locales]
     .filter((locale) => dirtyLocales.includes(locale))
-    .map((locale) => (locale === ORIGINAL ? language : locale).toUpperCase())
+    .map((locale) => (locale === ORIGINAL_LOCALE ? "Original" : locale.toUpperCase()))
     .join(", ");
   const emptyChanged = dirtyLocales.find((locale) => {
     const copy = reviewsDraftStore.readCopy(item.id, locale, savedCopy(item, locale));
@@ -117,35 +118,37 @@ export function ReviewDetail({
     const saved = savedCopy(item, code);
     reviewsDraftStore.set(item.id, code, "title", title, saved);
     reviewsDraftStore.set(item.id, code, "body", body, saved);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) {
+      setShimmer(true);
+      window.setTimeout(() => setShimmer(false), 1600);
+    }
     pushToast({ message: "Draft ready. Check it and press Save.", tone: "success" });
   }
 
-  function translate(codes: string[]) {
+  function translate(code: string) {
     if (originalDirty) return;
-    if (codes.length === 1) setActive(codes[0]);
-    setTranslating(codes[0]);
+    setActive(code);
+    setTranslating(code);
     startTransition(async () => {
-      for (const code of codes) {
-        setTranslating(code);
-        const result = await translateProductReviewAction(item.id, code);
-        if (result.error || result.body === undefined) {
-          pushToast({ message: result.error ?? "Could not translate.", tone: "error" });
-          break;
-        }
-        applyTranslation(code, result.title ?? "", result.body);
+      const result = await translateProductReviewAction(item.id, code);
+      if (result.error || result.body === undefined) {
+        pushToast({ message: result.error ?? "Could not translate.", tone: "error" });
+        setTranslating(null);
+        return;
       }
+      applyTranslation(code, result.title ?? "", result.body);
       setTranslating(null);
     });
   }
 
-  function requestTranslate(codes: string[]) {
+  function requestTranslate(code: string) {
     if (originalDirty) return;
-    const dirtyTarget = codes.find((code) => reviewsDraftStore.getCopy(item.id, code));
-    if (dirtyTarget) {
-      setReplaceLocale(dirtyTarget);
+    if (reviewsDraftStore.getCopy(item.id, code, savedCopy(item, code))) {
+      setReplaceLocale(code);
       return;
     }
-    translate(codes);
+    translate(code);
   }
 
   function changeLanguage(locale: string) {
@@ -159,40 +162,21 @@ export function ReviewDetail({
     });
   }
 
-  function saveReview() {
+  function onSave() {
     if (emptyChanged) return;
-    const copies = dirtyLocales.map((locale) => {
-      const saved = savedCopy(item, locale);
-      const value = reviewsDraftStore.readCopy(item.id, locale, saved);
-      const base = reviewsDraftStore.getBase(item.id, locale) ?? saved;
-      return {
-        locale,
-        title: value.title,
-        body: value.body,
-        baseTitle: base.title,
-        baseBody: base.body,
-      };
-    });
     startTransition(async () => {
-      const result = await saveProductReviewCopyAction({ reviewId: item.id, copies });
-      if (result.copy) {
-        onItemChange({
-          locale: result.copy.locale,
-          localeConfirmed: result.copy.localeConfirmed,
-          title: result.copy.title,
-          body: result.copy.body,
-          translations: result.copy.translations,
-        });
-      }
-      if (result.error) {
-        pushToast({ message: result.error, tone: "error" });
-        if (result.copy) reviewsDraftStore.discardReview(item.id);
+      const result = await saveReview({
+        reviewId: item.id,
+        item,
+        onItemChange,
+      });
+      if (!result.saved) {
+        setSaveError(result.error);
+        if (result.error) pushToast({ message: result.error, tone: "error" });
         return;
       }
-      for (const copy of copies) {
-        reviewsDraftStore.markSaved(item.id, copy.locale, { title: copy.title, body: copy.body });
-      }
-      pushToast({ message: result.success ?? "Saved.", tone: "success" });
+      setSaveError(undefined);
+      pushToast({ message: "Saved.", tone: "success" });
     });
   }
 
@@ -255,27 +239,11 @@ export function ReviewDetail({
               embedded
               active={active}
               onSelect={setActive}
-              locales={[{ code: ORIGINAL, label: "Original" }, ...localeTabs.map((entry, index) => ({ ...entry, code: locales[index] }))]}
+              locales={[{ code: ORIGINAL_LOCALE, label: "Original" }, ...localeTabs.map((entry, index) => ({ ...entry, code: locales[index] }))]}
               dirtyLocales={dirtyLocales}
-              conflictLocales={todo.map((row) => row.code)}
-              conflictHint="Not translated yet"
+              emptyLocales={todo.map((row) => row.code)}
               tabId={(code) => `review-tab-${code}`}
               panelId={() => "review-copy"}
-              trailing={
-                todo.some((row) => row.code !== active) ? (
-                  <AdminButton
-                    variant="secondary"
-                    disabled={busy || originalDirty}
-                    title={originalDirty ? "Save the original first" : undefined}
-                    leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
-                    onClick={() => requestTranslate(todo.map((row) => row.code))}
-                  >
-                    {todo.length === 1
-                      ? `Translate to ${reviewLanguageLabel(todo[0].code)}`
-                      : `Translate all ${todo.length}`}
-                  </AdminButton>
-                ) : null
-              }
             />
           </AdminPanel.Header>
           <AdminPanel.Body className="adm-inset-x min-h-52 py-5">
@@ -317,7 +285,7 @@ export function ReviewDetail({
                   </p>
                 </>
               ) : (
-                <div className="mt-2 grid max-w-2xl gap-3">
+                <div className={`mt-2 grid max-w-2xl gap-3 ${shimmer ? "adm-glass__copy--shimmer" : ""}`}>
                   <AdminTextField
                     label="Title"
                     value={shown.title}
@@ -349,7 +317,7 @@ export function ReviewDetail({
                       <AdminButton
                         variant="secondary"
                         disabled={busy || originalDirty}
-                        onClick={() => requestTranslate([tab.code])}
+                        onClick={() => requestTranslate(tab.code)}
                       >
                         {tab.state === "translated"
                           ? "Translate again"
@@ -367,13 +335,24 @@ export function ReviewDetail({
         </AdminPanel.Root>
       </div>
 
-      <footer className="adm-glass__footer !px-5 md:!px-9">
-        <p className="adm-glass__caption">
-          {emptyChanged
-            ? `Add text in ${reviewLanguageLabel(emptyChanged === ORIGINAL ? language : emptyChanged)} before saving.`
-            : unsaved
-              ? `Unsaved: ${unsavedLanguages}`
-            : item.status === "PUBLISHED" ? (
+      {unsaved ? (
+        <AdminUnsavedBar
+          label={
+            emptyChanged
+              ? `Add text in ${reviewLanguageLabel(emptyChanged === ORIGINAL_LOCALE ? language : emptyChanged)} before saving.`
+              : `Unsaved: ${unsavedLanguages}`
+          }
+          discardLabel="Discard"
+          saveLabel="Save"
+          pending={busy}
+          error={saveError}
+          onDiscard={() => setDiscardOpen(true)}
+          onSave={onSave}
+        />
+      ) : (
+        <footer className="adm-glass__footer !px-5 md:!px-9">
+          <p className="adm-glass__caption">
+            {item.status === "PUBLISHED" ? (
               <span className="adm-glass__live">On the site</span>
             ) : blocking.length > 0 ? (
               `To publish, translate to ${blocking.map((row) => reviewLanguageLabel(row.code)).join(" and ")}.`
@@ -382,57 +361,50 @@ export function ReviewDetail({
             ) : (
               "Ready to publish"
             )}
-        </p>
-        <div className="flex gap-2">
-          {unsaved ? (
-            <>
-              <AdminButton variant="secondary" disabled={busy} onClick={() => setDiscardOpen(true)}>
-                Discard
+          </p>
+          <div className="flex gap-2">
+            {item.status !== "HIDDEN" ? (
+              <AdminButton variant="secondary" disabled={busy} onClick={onHide}>
+                Hide
               </AdminButton>
-              <AdminButton disabled={busy || Boolean(emptyChanged)} onClick={saveReview}>
-                Save
+            ) : null}
+            {item.status !== "PUBLISHED" ? (
+              <AdminButton
+                disabled={busy || blocking.length > 0}
+                onClick={onPublish}
+              >
+                Publish
               </AdminButton>
-            </>
-          ) : null}
-          {item.status !== "HIDDEN" ? (
-            <AdminButton variant="secondary" disabled={busy} onClick={onHide}>
-              Hide
-            </AdminButton>
-          ) : null}
-          {item.status !== "PUBLISHED" ? (
-            <AdminButton
-              disabled={busy || blocking.length > 0 || unsaved}
-              title={unsavedHint}
-              onClick={onPublish}
-            >
-              Publish
-            </AdminButton>
-          ) : null}
-        </div>
-      </footer>
+            ) : null}
+          </div>
+        </footer>
+      )}
 
       <AdminConfirmModal
         open={discardOpen}
-        title="Discard unsaved text?"
-        description="This review goes back to the last saved copy."
+        title="Discard changes?"
+        description="This review goes back to its last saved text."
         confirmLabel="Discard"
+        cancelLabel="Keep editing"
         tone="danger"
         onCancel={() => setDiscardOpen(false)}
         onConfirm={() => {
           reviewsDraftStore.discardReview(item.id);
+          setSaveError(undefined);
           setDiscardOpen(false);
         }}
       />
       <AdminConfirmModal
         open={Boolean(replaceLocale)}
         title="Replace your unsaved text?"
-        description="Translate will put new text in this language. Your unsaved edits here will be replaced."
         confirmLabel="Replace"
+        cancelLabel="Keep editing"
+        description="Translate will put new text in this language. Your unsaved edits here will be replaced."
         onCancel={() => setReplaceLocale(null)}
         onConfirm={() => {
           const code = replaceLocale;
           setReplaceLocale(null);
-          if (code) translate([code]);
+          if (code) translate(code);
         }}
       />
     </article>

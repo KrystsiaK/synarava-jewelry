@@ -646,19 +646,37 @@ html[data-theme="dark"] .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
   outline-offset: 2px;
 }
 
-.adm-glass__dot {
-  width: 8px;
-  height: 8px;
+.adm-glass__unsaved {
   margin-top: 6px;
-  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--glass-mark-ink);
 }
 
-.adm-glass__dot--new {
-  background: var(--glass-mark);
+.adm-glass__copy--shimmer .adm-field {
+  background-image: var(--glass-shimmer);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: adm-review-shimmer 1.6s linear 1;
 }
 
-.adm-glass__dot--warn {
-  background: var(--glass-warn-icon);
+@keyframes adm-review-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-glass__copy--shimmer .adm-field {
+    animation: none;
+    background: var(--adm-field);
+    color: var(--adm-ink);
+    -webkit-text-fill-color: unset;
+    -webkit-background-clip: unset;
+    background-clip: unset;
+  }
 }
 
 .adm-glass__link {

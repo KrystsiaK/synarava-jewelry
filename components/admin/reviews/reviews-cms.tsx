@@ -1,16 +1,19 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
 import {
   deleteProductReviewPhotoAction,
   moderateProductReviewsAction,
-  saveProductReviewCopyAction,
 } from "@/app/admin/actions/reviews";
 import { ReviewDetail, ReviewProductPhoto } from "@/components/admin/reviews/review-detail";
-import { useReviewsDrafts } from "@/components/admin/reviews/use-reviews-drafts";
+import {
+  reviewsDraftStore,
+  saveReview,
+  useReviewsDrafts,
+} from "@/components/admin/reviews/use-reviews-drafts";
 import type { AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useUnsavedChangesGuard } from "@/components/admin/shared/use-unsaved-changes-guard";
@@ -19,8 +22,8 @@ import {
   AdminConfirmModal,
   AdminSelectControl,
   AdminTextControl,
+  AdminUnsavedBar,
 } from "@/components/synarava-cms";
-import { reviewsDraftStore } from "@/lib/admin/draft-store";
 import {
   ADMIN_REVIEW_RATING_OPTIONS,
   adminReviewsListSchema,
@@ -29,8 +32,6 @@ import {
 import { listStateToSearchString } from "@/lib/list-state";
 import type { AdminReviewListItem, AdminReviewListPage } from "@/lib/reviews/queries";
 import {
-  reviewLanguage,
-  reviewLanguageLabel,
   reviewLocaleView,
 } from "@/lib/reviews/translations";
 import { cn } from "@/lib/ui";
@@ -43,10 +44,10 @@ function groupReviews(items: AdminReviewListItem[], requiredLocales: readonly st
     );
   const live = items.filter((item) => item.status === "PUBLISHED");
   return [
-    { label: "New", dot: "new", items: items.filter((item) => item.status === "PENDING") },
-    { label: "Needs translation", dot: "warn", items: live.filter(needsTranslation) },
-    { label: "On the site", dot: null, items: live.filter((item) => !needsTranslation(item)) },
-    { label: "Hidden", dot: null, items: items.filter((item) => item.status === "HIDDEN") },
+    { label: "New", items: items.filter((item) => item.status === "PENDING") },
+    { label: "Needs translation", items: live.filter(needsTranslation) },
+    { label: "On the site", items: live.filter((item) => !needsTranslation(item)) },
+    { label: "Hidden", items: items.filter((item) => item.status === "HIDDEN") },
   ].filter((group) => group.items.length > 0);
 }
 
@@ -71,15 +72,32 @@ export function ReviewsCms({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Phones show the list or the review, not both. */
   const [isOpen, setIsOpen] = useState(false);
+  const [phoneList, setPhoneList] = useState(false);
   const [confirming, setConfirming] = useState<"hide" | "publish" | "discard-all" | null>(null);
+  const [saveAllError, setSaveAllError] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
   const inboxRef = useRef<HTMLElement>(null);
   useReviewsDrafts();
   const { leaveModal } = useUnsavedChangesGuard(reviewsDraftStore.hasDrafts());
 
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setPhoneList(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
   const groups = groupReviews(page.items, requiredTranslationLocales);
   const selected = page.items.find((item) => item.id === selectedId) ?? groups[0]?.items[0];
-  const unsavedCount = reviewsDraftStore.reviewIds().length;
+  const unsavedIds = reviewsDraftStore.reviewIds();
+  const unsavedCount = unsavedIds.length;
+  const showListBar = unsavedCount > 0 && (
+    phoneList
+      ? !isOpen
+      : unsavedIds.some((id) => id !== selected?.id)
+  );
+
   function navigate(patch: Partial<AdminReviewsListState>) {
     const next = { ...state, page: "1", ...patch };
     setState(next);
@@ -122,64 +140,30 @@ export function ReviewsCms({
     });
   }
 
-  function savedCopy(item: AdminReviewListItem, locale: string) {
-    if (locale === "original") return { title: item.title, body: item.body };
-    const row = item.translations.find((entry) => entry.locale.toLowerCase() === locale);
-    return row ? { title: row.title, body: row.body } : { title: "", body: "" };
-  }
-
   function saveAll() {
     startTransition(async () => {
+      let allSaved = true;
+      const errors: string[] = [];
       for (const reviewId of reviewsDraftStore.reviewIds()) {
         const item = page.items.find((entry) => entry.id === reviewId);
-        const copies = reviewsDraftStore.dirtyLocales(reviewId).flatMap((locale) => {
-          const saved = item
-            ? savedCopy(item, locale)
-            : reviewsDraftStore.getBase(reviewId, locale);
-          if (!saved) return [];
-          const value = reviewsDraftStore.readCopy(reviewId, locale, saved);
-          const base = reviewsDraftStore.getBase(reviewId, locale) ?? saved;
-          return [{
-            locale,
-            title: value.title,
-            body: value.body,
-            baseTitle: base.title,
-            baseBody: base.body,
-          }];
+        const result = await saveReview({
+          reviewId,
+          item,
+          onItemChange: (patch) => patchItem(reviewId, patch),
         });
-        if (copies.length === 0) continue;
-        const empty = copies.find((copy) => !copy.body.trim());
-        if (empty) {
-          const languageCode =
-            empty.locale !== "original" ? empty.locale : item ? reviewLanguage(item) : null;
-          pushToast({
-            message: languageCode
-              ? `Add text in ${reviewLanguageLabel(languageCode)} before saving.`
-              : "Add text before saving.",
-            tone: "error",
-          });
-          return;
-        }
-        const result = await saveProductReviewCopyAction({ reviewId, copies });
-        if (result.copy) {
-          patchItem(reviewId, {
-            locale: result.copy.locale,
-            localeConfirmed: result.copy.localeConfirmed,
-            title: result.copy.title,
-            body: result.copy.body,
-            translations: result.copy.translations,
-          });
-        }
-        if (result.error) {
-          pushToast({ message: result.error, tone: "error" });
-          if (result.copy) reviewsDraftStore.discardReview(reviewId);
-          return;
-        }
-        for (const copy of copies) {
-          reviewsDraftStore.markSaved(reviewId, copy.locale, { title: copy.title, body: copy.body });
+        if (!result.saved) {
+          allSaved = false;
+          if (result.error) errors.push(result.error);
         }
       }
-      pushToast({ message: "Saved.", tone: "success" });
+      if (allSaved) {
+        setSaveAllError(undefined);
+        pushToast({ message: "Saved.", tone: "success" });
+        return;
+      }
+      const message = errors[0] ?? "Could not save the review.";
+      setSaveAllError(message);
+      pushToast({ message, tone: "error" });
     });
   }
 
@@ -204,26 +188,9 @@ export function ReviewsCms({
       className="adm-glass adm-glass__panel adm-glass__inbox grid lg:min-h-[40rem] lg:grid-cols-[21rem_minmax(0,1fr)]"
     >
       <div
-        className={cn("min-w-0 lg:border-r", isOpen && "max-lg:hidden")}
+        className={cn("flex min-h-0 min-w-0 flex-col lg:border-r", isOpen && "max-lg:hidden")}
         style={{ borderColor: "var(--glass-divider)" }}
       >
-        {unsavedCount > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-            <p className="adm-glass__caption">
-              {unsavedCount === 1
-                ? "1 review with unsaved changes"
-                : `${unsavedCount} reviews with unsaved changes`}
-            </p>
-            <div className="flex gap-2">
-              <AdminButton variant="secondary" disabled={isPending} onClick={() => setConfirming("discard-all")}>
-                Discard all
-              </AdminButton>
-              <AdminButton disabled={isPending} onClick={saveAll}>
-                Save all
-              </AdminButton>
-            </div>
-          </div>
-        ) : null}
         <div className="flex items-center gap-3 p-4 pb-2">
           <AdminTextControl
             aria-label="Search reviews"
@@ -259,7 +226,7 @@ export function ReviewsCms({
           </AdminSelectControl>
         </div>
 
-        <nav aria-label="Reviews" className="px-2.5 pb-3 lg:max-h-[44rem] lg:overflow-y-auto">
+        <nav aria-label="Reviews" className="min-h-0 flex-1 px-2.5 pb-3 lg:max-h-[44rem] lg:overflow-y-auto"> {/* pragma: allowlist secret */}
           {groups.length === 0 ? (
             <p className="adm-glass__caption px-3 py-6">No reviews found.</p>
           ) : null}
@@ -290,13 +257,7 @@ export function ReviewsCms({
                     </span>
                   </span>
                   {reviewsDraftStore.dirtyLocales(item.id).length > 0 ? (
-                    <span
-                      className="adm-glass__dot adm-glass__dot--warn"
-                      role="img"
-                      aria-label="Unsaved changes"
-                    />
-                  ) : group.dot ? (
-                    <span className={`adm-glass__dot adm-glass__dot--${group.dot}`} aria-hidden="true" />
+                    <span className="adm-glass__unsaved">Unsaved</span>
                   ) : null}
                 </button>
               ))}
@@ -322,6 +283,18 @@ export function ReviewsCms({
             </div>
           ) : null}
         </nav>
+        {showListBar ? (
+          <AdminUnsavedBar
+            label={`${unsavedCount} unsaved`}
+            discardLabel="Discard all"
+            saveLabel="Save all"
+            saveVariant="secondary"
+            pending={isPending}
+            error={saveAllError}
+            onDiscard={() => setConfirming("discard-all")}
+            onSave={saveAll}
+          />
+        ) : null}
       </div>
 
       <div className={cn("flex min-w-0 flex-col", !isOpen && "max-lg:hidden")}>
@@ -377,14 +350,20 @@ export function ReviewsCms({
       />
       <AdminConfirmModal
         open={confirming === "discard-all"}
-        title="Discard unsaved text?"
-        description="Every review goes back to the last saved copy."
-        confirmLabel="Discard"
+        title="Discard all changes?"
+        description={
+          unsavedCount === 1
+            ? "1 review goes back to its last saved text."
+            : `${unsavedCount} reviews go back to their last saved text.`
+        }
+        confirmLabel="Discard all"
+        cancelLabel="Keep editing"
         tone="danger"
         pending={isPending}
         onCancel={() => setConfirming(null)}
         onConfirm={() => {
           reviewsDraftStore.discardAll();
+          setSaveAllError(undefined);
           setConfirming(null);
         }}
       />

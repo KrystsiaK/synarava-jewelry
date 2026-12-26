@@ -180,6 +180,26 @@ describe("admin review actions", () => {
         error: "This text was changed elsewhere. Check it and save again.",
         copy: { title: "Beautiful", body: "Love it" },
       });
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+      expect(mocks.findUnique).toHaveBeenCalled();
+      expect(mocks.reviewUpdate).not.toHaveBeenCalled();
+    });
+
+    it("rejects invalid save input before reading the review", async () => {
+      await expect(
+        saveProductReviewCopyAction({
+          reviewId: "r1",
+          copies: [
+            {
+              locale: "original",
+              title: "Beautiful",
+              body: "Edited",
+              baseTitle: "Beautiful",
+              baseBody: 12 as unknown as string,
+            },
+          ],
+        }),
+      ).resolves.toMatchObject({ error: expect.any(String) });
       expect(mocks.transaction).not.toHaveBeenCalled();
       expect(mocks.reviewUpdate).not.toHaveBeenCalled();
     });

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { revalidateStorefrontPath } from "@/lib/content/revalidate-storefront";
@@ -62,16 +63,36 @@ export type AdminReviewCopySaveState = {
 
 const COPY_CONFLICT = "This text was changed elsewhere. Check it and save again.";
 
-async function readReviewCopy(id: string) {
-  return db.productReview.findUnique({
+const reviewCopySelect = {
+  locale: true,
+  localeConfirmed: true,
+  title: true,
+  body: true,
+  translations: { select: { locale: true, title: true, body: true } },
+} as const;
+
+const saveCopySchema = z.object({
+  reviewId: z.string().trim().min(1),
+  copies: z
+    .array(
+      z.object({
+        locale: z.string(),
+        title: z.string(),
+        body: z.string(),
+        baseTitle: z.string(),
+        baseBody: z.string(),
+      }),
+    )
+    .min(1),
+});
+
+async function readReviewCopy(
+  id: string,
+  client: { productReview: { findUnique: typeof db.productReview.findUnique } } = db,
+) {
+  return client.productReview.findUnique({
     where: { id },
-    select: {
-      locale: true,
-      localeConfirmed: true,
-      title: true,
-      body: true,
-      translations: { select: { locale: true, title: true, body: true } },
-    },
+    select: reviewCopySelect,
   });
 }
 
@@ -228,46 +249,49 @@ export async function saveProductReviewCopyAction(input: {
   copies: AdminReviewCopyDraft[];
 }): Promise<AdminReviewCopySaveState> {
   await requireAdminSession("/admin/reviews");
-  const reviewId = String(input.reviewId ?? "").trim();
-  if (!reviewId) return { error: "Review id is required." };
-  if (!Array.isArray(input.copies) || input.copies.length === 0) {
-    return { error: "Nothing to save." };
-  }
+  const parsed = saveCopySchema.safeParse(input);
+  if (!parsed.success) return { error: "Could not save the review." };
 
-  const review = await readReviewCopy(reviewId);
-  if (!review) return { error: "Review not found." };
-
+  const reviewId = parsed.data.reviewId;
+  const copies = parsed.data.copies;
   const siteLocales = await getReviewSiteLocales();
-  for (const copy of input.copies) {
-    const locale = String(copy.locale ?? "").trim().toLowerCase();
+  for (const copy of copies) {
+    const locale = copy.locale.trim().toLowerCase();
     if (locale !== "original" && !siteLocales.includes(locale)) {
       return { error: "Choose a supported locale." };
     }
-    if (!String(copy.body ?? "").trim()) {
+    if (!copy.body.trim()) {
       return { error: "Text is required." };
-    }
-    const current = currentCopyFor(review, locale);
-    if (!sameText(current.title, copy.baseTitle) || !sameText(current.body, copy.baseBody)) {
-      return {
-        error: COPY_CONFLICT,
-        copy: {
-          locale: review.locale,
-          localeConfirmed: review.localeConfirmed,
-          title: review.title,
-          body: review.body,
-          translations: review.translations,
-        },
-      };
     }
   }
 
   try {
-    await db.$transaction(async (tx) => {
+    const outcome = await db.$transaction(async (tx) => {
+      const review = await readReviewCopy(reviewId, tx);
+      if (!review) return { error: "Review not found." } satisfies AdminReviewCopySaveState;
+
+      for (const copy of copies) {
+        const locale = copy.locale.trim().toLowerCase();
+        const current = currentCopyFor(review, locale);
+        if (!sameText(current.title, copy.baseTitle) || !sameText(current.body, copy.baseBody)) {
+          return {
+            error: COPY_CONFLICT,
+            copy: {
+              locale: review.locale,
+              localeConfirmed: review.localeConfirmed,
+              title: review.title,
+              body: review.body,
+              translations: review.translations,
+            },
+          } satisfies AdminReviewCopySaveState;
+        }
+      }
+
       const language = reviewLanguage(review);
       if (language !== review.locale.toLowerCase()) {
         await changeProductReviewLocaleInTx(tx, { id: reviewId, locale: language });
       }
-      for (const copy of input.copies) {
+      for (const copy of copies) {
         const locale = copy.locale.trim().toLowerCase();
         if (locale === "original") {
           await tx.productReview.update({
@@ -282,28 +306,32 @@ export async function saveProductReviewCopyAction(input: {
           update: { title: copy.title, body: copy.body },
         });
       }
+
+      const saved = await readReviewCopy(reviewId, tx);
+      return {
+        success: "Saved.",
+        copy: saved
+          ? {
+              locale: saved.locale,
+              localeConfirmed: saved.localeConfirmed,
+              title: saved.title,
+              body: saved.body,
+              translations: saved.translations,
+            }
+          : undefined,
+      } satisfies AdminReviewCopySaveState;
     });
+
+    if (outcome.error) return outcome;
+
+    await revalidateReviewedProducts([reviewId]);
+    revalidatePath("/admin/reviews");
+    return outcome;
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : "Could not save the review.",
     };
   }
-
-  await revalidateReviewedProducts([reviewId]);
-  revalidatePath("/admin/reviews");
-  const saved = await readReviewCopy(reviewId);
-  return {
-    success: "Saved.",
-    copy: saved
-      ? {
-          locale: saved.locale,
-          localeConfirmed: saved.localeConfirmed,
-          title: saved.title,
-          body: saved.body,
-          translations: saved.translations,
-        }
-      : undefined,
-  };
 }
 
 export async function changeProductReviewLocaleAction(

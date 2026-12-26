@@ -36,6 +36,7 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminEntityList` | Dense list shell (header / row / infinite-scroll load more) |
 | `AdminListWorkspace` | Sticky list chrome (`Root` / `Header` / `Filters` / `Body`) over `AdminPanel` |
 | `AdminButton` | Text button (`primary` / `secondary` / `ghost` / `danger`) — reuses `.adm-btn-*` |
+| `AdminUnsavedBar` | Sticky unsaved bar: label, Discard, Save. Used for one review and for the reviews list |
 | `AdminIconButton` | Square icon action + tooltip (`adm-icon-btn`, fixed 2rem, no wrap) |
 | `AdminSignalChip` | Locale / problem / conflict glyph + tooltip (`empty`/`partial`/`progress`/`ok`; `danger` only for real errors) |
 | `AdminSortChips` | Compact sort chip bar |
@@ -57,7 +58,7 @@ two visual variants remain. Agent skill encodes this contract.
 
 New admin editors keep in-progress copy in the shared draft store (`lib/admin/draft-store.ts`) and the leave guard (`useUnsavedChangesGuard`). Compare the current value with the saved base (`sameText` normalizes line endings and does not trim). Persist only the record id and the edited text in `sessionStorage`. Show dirty marks from that comparison. Confirm before leaving with unsaved copy. Do not add a second dirty-flag or form library for a new editor.
 
-The reviews inbox is the first editor on this path. Other editors still use the older mechanisms until they move over. A changed review footer reads `Unsaved: PT, RU` with Discard and Save. The list bar counts every unsaved review, including reviews on other pages, with Discard all and Save all. Publish and Written in stay disabled until that review is saved or discarded.
+The reviews inbox is the first editor on this path. Other editors still use the older mechanisms until they move over. While a review has unsaved text, `AdminUnsavedBar` replaces its footer with `Unsaved: PT, RU`, Discard, and Save, so Hide and Publish stay hidden. The buyer's own text is named Original. The list bar reads `2 unsaved` with Discard all and Save all at the bottom of the list column. It shows when a review other than the open one has drafts, and on phones in the list when any review has drafts. Written in stays disabled until that review is saved or discarded.
 
 ## Contracts
 
@@ -270,7 +271,7 @@ import { AdminPanel } from "@/components/synarava-cms";
 ```
 
 - Rounded container (`--adm-panel-radius`, default `0.875rem`). Overflow stays **visible** so sticky pins to `.admin-content`.
-- Because the root cannot clip, painted fills that reach the floor (notably `.adm-section-tabs__well`) use `--adm-panel-inner-radius` (`outer − border`, 3px on locale frames) on their bottom corners so the fill tracks the gold border — never a square “broken” corner.
+- Because the root cannot clip, painted fills that reach the floor (notably `.adm-section-tabs__well`) use `--adm-panel-inner-radius` (`outer − border`, 2px on locale frames) on their bottom corners so the fill tracks the language gradient — never a square “broken” corner.
 - Soft refresh after save (`refreshPreservingScroll` in `lib/admin/preserve-scroll.ts`) must keep `.admin-content` scroll — do not call bare `router.refresh()` on stay-on-page saves. Navigation (`push` after create/delete) may reset scroll intentionally.
 - Sticky header `top: calc(stickyAbove - radius)` — header **occupies** the rounded top; it is not inset below the crescents.
 - Sticky headers always get `.adm-band` + `.adm-band--sticky-radius`: `padding-top = band-pad-y + radius` so optical vertical padding stays equal after the −radius lift.
@@ -370,16 +371,16 @@ Shopify commerce skeleton vs Synarava-only sections). Each item may set
 accessible name. Groups may set `compactLabel` for narrow viewports.
 Keyboard arrows still move across the whole tablist.
 
-Product editor color is two levels. Each language button carries its own
-hue (`--adm-locale-en` gold, `--adm-locale-pt` sage, `--adm-locale-ru`
-steel, and so on; a language without `--adm-locale-<code>` uses
-`--adm-locale-other`): a tint at rest, the solid color when selected. The two-letter label
-stays centered; a status mark sits on the chip’s corner. `AdminLocaleTabs`
-paints that same color as a 3px border on the shell that contains the tabs
-(the enclosing admin panel, or the form when there is no panel). Pages,
-collections, commerce copy, storefront copy, and reviews (an extra Original tab)
-use this one path. Inside
-a product, section tabs are colored by background: Shopify cool, Synarava warm.
+Product editor color is two levels. Each language button is a 36px pill with
+its own gradient (`--adm-locale-<code>-gradient`): a 1.5px gradient outline at
+rest, the filled gradient when selected, with `#1d1d1f` text. Unsaved languages
+show a 13px Pencil named `Unsaved changes`. Empty languages use `emptyLocales`,
+muted ink, and the name `Not translated yet`. Shopify conflict marks stay on
+the chip corner. `AdminLocaleTabs` paints the same gradient as a 2px border on
+the shell that contains the tabs (the enclosing admin panel, or the form when
+there is no panel). Pages, collections, commerce copy, storefront copy, and
+reviews (an extra Original tab) use this one path. Inside a product, section
+tabs are colored by background: Shopify cool, Synarava warm.
 
 ```tsx
 import { AdminSectionTabs } from "@/components/synarava-cms";
@@ -428,7 +429,7 @@ gold bottom corner with a dark gap between the radii.
 Tokens: `--adm-cool`, `--adm-cool-soft`, `--adm-tab-well`, `--adm-conflict-soft`.  
 Product editor uses this via `ProductEditorTabs` (always grouped). Story: `synarava-cms/AdminSectionTabs`.
 
-Locale editors (product, Shared) share one shell. `AdminPanel.Header` with `adm-panel__header--ruled` holds `AdminLocaleTabs` `embedded`. `AdminPanel.Body` holds `AdminSectionTabs` `embedded`. Field inset is `adm-inset-x`. Standalone `AdminSectionTabs` (its own border and top radius) is only for a tab strip that *is* the card. Nested inside a locale frame it climbs out of the 3px border.
+Locale editors (product, Shared) share one shell. `AdminPanel.Header` with `adm-panel__header--ruled` holds `AdminLocaleTabs` `embedded`. `AdminPanel.Body` holds `AdminSectionTabs` `embedded`. Field inset is `adm-inset-x`. Standalone `AdminSectionTabs` (its own border and top radius) is only for a tab strip that *is* the card. Nested inside a locale frame it climbs out of the 2px border.
 
 Embedded section tabs stick under the locale band. The product offset includes a workspace header (`--adm-product-workspace-sticky-height`, fallback `5.5rem`). `AdminPanel` sets that variable to `0px` when no workspace header sits above the panel, and measures the locale band, so the first field does not show in a gap above the tabs.
 
