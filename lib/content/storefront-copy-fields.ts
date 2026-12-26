@@ -156,15 +156,20 @@ const COOKIE_CONSENT_GROUP: StorefrontCopyGroup = {
     { key: "privacyConsent.eyebrow", label: "Eyebrow" },
     { key: "privacyConsent.title", label: "Banner title" },
     {
+      key: "privacyConsent.titleAccent",
+      label: "Banner title — italic part",
+      hint: "Second line of the banner title, in accent italics.",
+    },
+    {
       key: "privacyConsent.description",
       label: "Banner description",
       area: true,
-      hint: "Body under the banner title, before the privacy-policy link.",
+      hint: "Body under the banner title, above the buttons.",
     },
     {
       key: "privacyConsent.policyLink",
       label: "Policy link",
-      hint: "Link text after the banner description. Opens /privacy#cookies.",
+      hint: "Link under the banner buttons. Opens /privacy#cookies.",
     },
     { key: "privacyConsent.acceptAll", label: "Accept all" },
     {
