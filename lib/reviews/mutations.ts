@@ -62,6 +62,7 @@ const publishedSelect = {
   verifiedPurchase: true,
   createdAt: true,
   locale: true,
+  localeConfirmed: true,
   translations: { select: { locale: true, title: true, body: true } },
   photos: {
     orderBy: { position: "asc" as const },

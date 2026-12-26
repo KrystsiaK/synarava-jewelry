@@ -686,7 +686,10 @@
       "hideAria": "Ocultar esta opinión pendiente en este dispositivo"
     },
     "otherPiecesTitle": "Opiniones sobre otras piezas de Synarava",
-    "write": "Escribir una opinión"
+    "write": "Escribir una opinión",
+    "seeTranslation": "Ver traducción",
+    "showOriginal": "Ver original",
+    "translatedFrom": "Original: {language}"
   },
   "service": {
     "contactTitle": "¿Necesita una respuesta concreta?",

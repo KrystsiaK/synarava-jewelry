@@ -21,6 +21,7 @@ describe("toProductReviewsData", () => {
         verifiedPurchase: false,
         createdAt: new Date("2026-11-15T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
       },
       {
         id: "2",
@@ -32,6 +33,7 @@ describe("toProductReviewsData", () => {
         verifiedPurchase: false,
         createdAt: new Date("2026-11-15T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
       },
     ]);
     expect(data.count).toBe(1);
@@ -43,7 +45,7 @@ describe("toProductReviewsData", () => {
     expect(JSON.stringify(data)).not.toMatch(/authorEmail/i);
   });
 
-  it("localizes title/body for the visitor and falls back to the original", () => {
+  it("always keeps the buyer's words and adds the visitor's translation when there is one", () => {
     const rows = [
       {
         id: "1",
@@ -55,6 +57,7 @@ describe("toProductReviewsData", () => {
         verifiedPurchase: false,
         createdAt: new Date("2026-11-15T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
         translations: [
           { locale: "pt", title: "Adorei", body: "Trabalho belo." },
         ],
@@ -62,12 +65,17 @@ describe("toProductReviewsData", () => {
     ];
 
     const pt = toProductReviewsData(rows, "pt");
-    expect(pt.reviews[0]?.title).toBe("Adorei");
-    expect(pt.reviews[0]?.body).toBe("Trabalho belo.");
+    expect(pt.reviews[0]).toMatchObject({
+      title: "Loved it",
+      body: "Beautiful work.",
+      language: "en",
+      translation: { title: "Adorei", body: "Trabalho belo." },
+    });
 
     const ru = toProductReviewsData(rows, "ru");
     expect(ru.reviews[0]?.title).toBe("Loved it");
-    expect(ru.reviews[0]?.body).toBe("Beautiful work.");
+    expect(ru.reviews[0]?.translation).toBeNull();
+    expect(toProductReviewsData(rows, "en").reviews[0]?.translation).toBeNull();
 
     // JSON-LD / no visitor locale keeps the original.
     const original = toProductReviewsData(rows);

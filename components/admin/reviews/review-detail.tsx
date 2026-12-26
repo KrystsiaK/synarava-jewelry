@@ -10,11 +10,16 @@ import {
   saveProductReviewTranslationAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
+import {
+  AdminLocaleTabs,
+  type AdminLocaleTab,
+} from "@/components/admin/shared/admin-locale-workspace";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminButton,
   AdminIconButton,
   AdminLongTextField,
+  AdminPanel,
   AdminSelectControl,
   AdminTextField,
 } from "@/components/synarava-cms";
@@ -31,6 +36,8 @@ import {
 
 type Copy = { title: string; body: string };
 
+const ORIGINAL = "original";
+
 export function ReviewProductPhoto({ src, size }: { src: string | null; size: number }) {
   const box = { width: size, height: size };
   return src ? (
@@ -42,7 +49,7 @@ export function ReviewProductPhoto({ src, size }: { src: string | null; size: nu
 
 export function ReviewDetail({
   item,
-  locales,
+  localeTabs,
   requiredLocales,
   pending,
   onPublish,
@@ -52,7 +59,7 @@ export function ReviewDetail({
 }: {
   item: AdminReviewListItem;
   /** Every language the site has, Draft ones too. */
-  locales: readonly string[];
+  localeTabs: readonly AdminLocaleTab[];
   /** Published languages: visitors see these, and publishing needs them. */
   requiredLocales: readonly string[];
   pending: boolean;
@@ -63,13 +70,15 @@ export function ReviewDetail({
 }) {
   const { pushToast } = useAdminToast();
   const [translating, setTranslating] = useState<string | null>(null);
-  /** A locale code, or "original" for the buyer's own words. */
-  const [editing, setEditing] = useState<string | null>(null);
+  /** The open tab: the buyer's own words or one site language. */
+  const [active, setActive] = useState(ORIGINAL);
+  const [isEditing, setIsEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
   const busy = pending || isPending;
 
   const language = reviewLanguage(item);
   const firstName = item.authorName.split(" ")[0];
+  const locales = localeTabs.map((tab) => tab.code.toLowerCase());
   const rows = locales.map((code) => ({ code, ...reviewLocaleView(item, code) }));
   const todo = rows.filter((row) => row.state === "missing" || row.state === "wrong");
   const blocking = todo.filter(
@@ -81,6 +90,9 @@ export function ReviewDetail({
   );
 
   function translate(codes: string[]) {
+    if (codes.length === 1) openTab(codes[0]);
+    // Outside the transition: inside it React holds the update back until the translation is done.
+    setTranslating(codes[0]);
     startTransition(async () => {
       for (const code of codes) {
         setTranslating(code);
@@ -110,7 +122,7 @@ export function ReviewDetail({
 
   function saveCopy(target: string, copy: Copy) {
     startTransition(async () => {
-      const isOriginal = target === "original";
+      const isOriginal = target === ORIGINAL;
       const formData = new FormData();
       formData.set(isOriginal ? "id" : "reviewId", item.id);
       formData.set("locale", target);
@@ -133,10 +145,18 @@ export function ReviewDetail({
               ],
             },
       );
-      setEditing(null);
+      setIsEditing(false);
       pushToast({ message: result.success ?? "Saved.", tone: "success" });
     });
   }
+
+  function openTab(code: string) {
+    setActive(code);
+    setIsEditing(false);
+  }
+
+  const tab = rows.find((row) => row.code === active);
+  const copy = tab ? item.translations.find((row) => row.locale.toLowerCase() === active) : item;
 
   return (
     <article className="flex min-w-0 flex-1 flex-col" data-component="ReviewDetail">
@@ -144,23 +164,7 @@ export function ReviewDetail({
         <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <ReviewProductPhoto src={item.productImageUrl} size={56} />
           <div className="min-w-0 flex-1">
-            <h2 className="adm-glass__section-title flex flex-wrap items-center gap-x-1.5 !text-base">
-              {item.authorName} wrote in
-              <AdminSelectControl
-                groupClassName="adm-glass__language"
-                aria-label="Language the buyer wrote in"
-                title="Wrong language? Choose the right one"
-                value={language}
-                disabled={busy}
-                onChange={(event) => changeLanguage(event.target.value)}
-              >
-                {reviewOriginalLanguages([...locales, language]).map((code) => (
-                  <option key={code} value={code}>
-                    {reviewLanguageLabel(code)}
-                  </option>
-                ))}
-              </AdminSelectControl>
-            </h2>
+            <h2 className="adm-glass__section-title !text-base">{item.authorName}</h2>
             <p className="adm-glass__caption break-words">
               {item.productName}, {formatAdminDate(item.createdAt)}
               <br />
@@ -171,24 +175,6 @@ export function ReviewDetail({
             <ReviewStars rating={item.rating} label={`${item.rating} out of 5 stars`} className="size-3.5" />
           </div>
         </header>
-
-        {editing === "original" ? (
-          <CopyEditor
-            initial={item}
-            busy={busy}
-            note="Translations stay as they are. If the meaning changes, open each one and translate it again."
-            onCancel={() => setEditing(null)}
-            onSave={(copy) => saveCopy("original", copy)}
-          />
-        ) : (
-          <div
-            lang={language}
-            className="mt-6 max-w-[44ch] text-pretty text-[21px] leading-[1.45] tracking-[-0.012em]"
-          >
-            {item.title ? <p className="mb-1 font-semibold">{item.title}</p> : null}
-            <p className="whitespace-pre-wrap">{item.body || "No text, only a rating."}</p>
-          </div>
-        )}
 
         {item.photos.length > 0 ? (
           <ul className="mt-5 flex flex-wrap gap-3">
@@ -221,108 +207,126 @@ export function ReviewDetail({
           </p>
         ) : null}
 
-        <div className="mb-2 mt-8 flex min-h-[34px] flex-wrap items-center justify-between gap-3">
-          <h3 className="adm-glass__section-title">What visitors see</h3>
-          {todo.length > 1 ? (
-            <AdminButton
-              variant="secondary"
-              disabled={busy}
-              leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
-              onClick={() => translate(todo.map((row) => row.code))}
-            >
-              Translate all {todo.length}
-            </AdminButton>
-          ) : null}
-        </div>
-        <ul>
-          {rows.map(({ code, state, shownIn }) => {
-            const name = reviewLanguageLabel(code);
-            const isPublic = requiredLocales.includes(code);
-            const row = item.translations.find((entry) => entry.locale.toLowerCase() === code);
-            const target = state === "own" ? "original" : code;
-            // The buyer's words are filed under this wrong language: translating moves them first.
-            const isMisfiled = state === "missing" && code === item.locale.toLowerCase();
-            return (
-              <li
-                key={code}
-                data-locale={code}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 border-t py-4 md:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
-                style={{ borderColor: "var(--glass-divider)" }}
-              >
-                <p className="text-sm font-semibold">
-                  {name}
-                  {isPublic ? null : (
-                    <span className="adm-glass__caption block font-normal">Not public yet</span>
-                  )}
-                </p>
-                <div className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:row-start-auto">
-                  {translating === code ? (
-                    <p role="status" className="adm-glass__caption !text-sm">Translating to {name}…</p>
-                  ) : editing === code ? (
-                    <CopyEditor
-                      initial={row ?? { title: "", body: "" }}
-                      busy={busy}
-                      onCancel={() => setEditing(null)}
-                      onSave={(copy) => saveCopy(code, copy)}
-                      onTranslate={
-                        state === "translated"
-                          ? () => {
-                              setEditing(null);
-                              translate([code]);
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : state === "own" ? (
-                    <div lang={language} className="max-w-[68ch] text-sm leading-relaxed">
-                      {item.title ? <p className="font-semibold">{item.title}</p> : null}
-                      <p className="whitespace-pre-wrap">{item.body}</p>
-                      <p lang="en" className="adm-glass__caption mt-1">{firstName}’s own words</p>
-                    </div>
-                  ) : (
-                    <>
-                      {state !== "missing" && row ? (
-                        <div lang={shownIn} className="max-w-[68ch] text-sm leading-relaxed">
-                          {row.title ? <p className="font-semibold">{row.title}</p> : null}
-                          <p className="whitespace-pre-wrap">{row.body}</p>
-                        </div>
-                      ) : null}
-                      {state !== "translated" ? (
-                        <div className="adm-glass__note adm-glass__note--warn mt-1 flex-wrap !items-center justify-between !py-2 !pl-3.5 !pr-2.5 !text-[13px] font-medium">
-                          <span>
-                            {item.status === "PUBLISHED" && isPublic
-                              ? `Visitors see ${reviewLanguageLabel(shownIn)} here.`
-                              : state === "wrong"
-                                ? `This text is in ${reviewLanguageLabel(shownIn)}.`
-                                : "Not translated yet."}
-                          </span>
-                          <AdminButton
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => translate([code])}
-                          >
-                            Translate to {name}
-                          </AdminButton>
-                        </div>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-                {editing === target || translating === code || isMisfiled ? null : (
-                  <button
-                    type="button"
-                    className="adm-glass__link col-start-2 row-start-1 self-start md:col-start-3"
-                    aria-label={state === "own" ? `Edit ${firstName}’s own words` : `Edit ${name} text`}
+        <AdminPanel.Root className="mt-6">
+          <AdminPanel.Header className="adm-panel__header--ruled">
+            <AdminLocaleTabs
+              embedded
+              active={active}
+              onSelect={openTab}
+              locales={[{ code: ORIGINAL, label: "Original" }, ...localeTabs.map((entry, index) => ({ ...entry, code: locales[index] }))]}
+              conflictLocales={todo.map((row) => row.code)}
+              conflictHint="Not translated yet"
+              tabId={(code) => `review-tab-${code}`}
+              panelId={() => "review-copy"}
+              trailing={
+                todo.some((row) => row.code !== active) ? (
+                  <AdminButton
+                    variant="secondary"
                     disabled={busy}
-                    onClick={() => setEditing(target)}
+                    leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
+                    onClick={() => translate(todo.map((row) => row.code))}
                   >
-                    Edit
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    {todo.length === 1
+                      ? `Translate to ${reviewLanguageLabel(todo[0].code)}`
+                      : `Translate all ${todo.length}`}
+                  </AdminButton>
+                ) : null
+              }
+            />
+          </AdminPanel.Header>
+          <AdminPanel.Body className="adm-inset-x min-h-52 py-5">
+            <div role="tabpanel" id="review-copy" aria-labelledby={`review-tab-${active}`}>
+              {tab ? (
+                <p className="adm-glass__caption">
+                  {reviewLanguageLabel(tab.code)}
+                  {requiredLocales.includes(tab.code) ? null : ", not public yet"}
+                </p>
+              ) : (
+                <div className="adm-glass__caption flex h-[1lh] items-center gap-1.5">
+                  Written in
+                  <AdminSelectControl
+                    groupClassName="adm-glass__language"
+                    aria-label="Language the buyer wrote in"
+                    title="Wrong language? Choose the right one"
+                    value={language}
+                    disabled={busy}
+                    onChange={(event) => changeLanguage(event.target.value)}
+                  >
+                    {reviewOriginalLanguages([...locales, language]).map((code) => (
+                      <option key={code} value={code}>
+                        {reviewLanguageLabel(code)}
+                      </option>
+                    ))}
+                  </AdminSelectControl>
+                </div>
+              )}
+
+              {tab && translating === tab.code ? (
+                <p role="status" className="mt-3 text-sm">
+                  Translating to {reviewLanguageLabel(tab.code)}…
+                </p>
+              ) : isEditing ? (
+                <CopyEditor
+                  key={active}
+                  initial={copy ?? { title: "", body: "" }}
+                  busy={busy}
+                  note={
+                    tab
+                      ? undefined
+                      : "Translations stay as they are. If the meaning changes, open each language and translate it again."
+                  }
+                  onCancel={() => setIsEditing(false)}
+                  onSave={(next) => saveCopy(active, next)}
+                />
+              ) : !tab || tab.state === "own" ? (
+                <>
+                  <ReviewCopy copy={item} lang={language} />
+                  {tab ? (
+                    <p className="adm-glass__caption mt-3">
+                      Same as the original, no translation needed.
+                    </p>
+                  ) : (
+                    <div className="mt-4">
+                      <AdminButton variant="secondary" disabled={busy} onClick={() => setIsEditing(true)}>
+                        Edit
+                      </AdminButton>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {tab.state !== "missing" && copy ? <ReviewCopy copy={copy} lang={tab.shownIn} /> : null}
+                  {tab.state !== "translated" ? (
+                    <p className="adm-glass__note adm-glass__note--warn mt-3 !text-[13px]">
+                      {tab.state === "wrong"
+                        ? `This text is in ${reviewLanguageLabel(tab.shownIn)}, so visitors do not see it.`
+                        : "Not translated yet."}{" "}
+                      In {reviewLanguageLabel(tab.code)} the review shows only on its own product page, as the
+                      original.
+                    </p>
+                  ) : null}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <AdminButton
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => translate([tab.code])}
+                    >
+                      {tab.state === "translated"
+                        ? "Translate again"
+                        : `Translate to ${reviewLanguageLabel(tab.code)}`}
+                    </AdminButton>
+                    {/* The buyer's words are filed under this wrong language: translating moves them first. */}
+                    {tab.state === "missing" && tab.code === item.locale.toLowerCase() ? null : (
+                      <AdminButton variant="secondary" disabled={busy} onClick={() => setIsEditing(true)}>
+                        {tab.state === "missing" ? "Write it yourself" : "Edit"}
+                      </AdminButton>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </AdminPanel.Body>
+        </AdminPanel.Root>
       </div>
 
       <footer className="adm-glass__footer !px-5 md:!px-9">
@@ -354,20 +358,27 @@ export function ReviewDetail({
   );
 }
 
+function ReviewCopy({ copy, lang }: { copy: Copy; lang: string }) {
+  return (
+    <div lang={lang} className="mt-3 max-w-[60ch] text-pretty text-[17px] leading-relaxed">
+      {copy.title ? <p className="mb-1 font-semibold">{copy.title}</p> : null}
+      <p className="whitespace-pre-wrap">{copy.body || "No text, only a rating."}</p>
+    </div>
+  );
+}
+
 function CopyEditor({
   initial,
   busy,
   note,
   onCancel,
   onSave,
-  onTranslate,
 }: {
   initial: Copy;
   busy: boolean;
   note?: string;
   onCancel: () => void;
   onSave: (copy: Copy) => void;
-  onTranslate?: () => void;
 }) {
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState(initial.body);
@@ -383,11 +394,6 @@ function CopyEditor({
         <AdminButton variant="secondary" disabled={busy} onClick={onCancel}>
           Cancel
         </AdminButton>
-        {onTranslate ? (
-          <AdminButton variant="secondary" disabled={busy} onClick={onTranslate}>
-            Translate again
-          </AdminButton>
-        ) : null}
       </div>
     </div>
   );

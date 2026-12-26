@@ -37,8 +37,8 @@ beforeEach(() => {
 });
 
 describe("WornByYou", () => {
-  it("renders nothing below three reviews", () => {
-    const { container } = render(<WornByYou reviews={threeReviews.slice(0, 2)} />);
+  it("renders nothing without reviews", () => {
+    const { container } = render(<WornByYou reviews={[]} />);
     expect(container).toBeEmptyDOMElement();
     expect(render(<WornByYou reviews={null} />).container).toBeEmptyDOMElement();
   });

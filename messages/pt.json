@@ -686,7 +686,10 @@
       "hideAria": "Ocultar esta avaliação pendente neste dispositivo"
     },
     "otherPiecesTitle": "Avaliações de outras peças Synarava",
-    "write": "Escrever avaliação"
+    "write": "Escrever avaliação",
+    "seeTranslation": "Ver tradução",
+    "showOriginal": "Ver original",
+    "translatedFrom": "Original: {language}"
   },
   "service": {
     "contactTitle": "Precisa de uma resposta específica?",

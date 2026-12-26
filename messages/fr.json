@@ -686,7 +686,10 @@
       "hideAria": "Masquer cet avis en attente sur cet appareil"
     },
     "otherPiecesTitle": "Avis sur d’autres pièces Synarava",
-    "write": "Écrire un avis"
+    "write": "Écrire un avis",
+    "seeTranslation": "Voir la traduction",
+    "showOriginal": "Voir l’original",
+    "translatedFrom": "Original : {language}"
   },
   "service": {
     "contactTitle": "Besoin d’une réponse précise ?",

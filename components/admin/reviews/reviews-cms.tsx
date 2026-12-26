@@ -29,15 +29,15 @@ import { cn } from "@/lib/ui";
 
 /** Same order as the work: read the new ones, fix the broken ones, leave the rest. */
 function groupReviews(items: AdminReviewListItem[], requiredLocales: readonly string[]) {
-  const readsWrong = (item: AdminReviewListItem) =>
+  const needsTranslation = (item: AdminReviewListItem) =>
     requiredLocales.some((code) =>
       ["missing", "wrong"].includes(reviewLocaleView(item, code).state),
     );
   const live = items.filter((item) => item.status === "PUBLISHED");
   return [
     { label: "New", dot: "new", items: items.filter((item) => item.status === "PENDING") },
-    { label: "Wrong language on the site", dot: "warn", items: live.filter(readsWrong) },
-    { label: "On the site", dot: null, items: live.filter((item) => !readsWrong(item)) },
+    { label: "Needs translation", dot: "warn", items: live.filter(needsTranslation) },
+    { label: "On the site", dot: null, items: live.filter((item) => !needsTranslation(item)) },
     { label: "Hidden", dot: null, items: items.filter((item) => item.status === "HIDDEN") },
   ].filter((group) => group.items.length > 0);
 }
@@ -241,7 +241,7 @@ export function ReviewsCms({
           <ReviewDetail
             key={selected.id}
             item={selected}
-            locales={localeTabs.map((tab) => tab.code.toLowerCase())}
+            localeTabs={localeTabs}
             requiredLocales={requiredTranslationLocales}
             pending={isPending}
             onPublish={() =>

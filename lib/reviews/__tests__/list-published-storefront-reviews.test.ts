@@ -19,10 +19,11 @@ describe("listPublishedStorefrontReviews", () => {
     vi.clearAllMocks();
   });
 
-  it("queries only PUBLISHED reviews and maps through toProductReviewsData", async () => {
+  it("returns only PUBLISHED reviews that can be read in the visitor's language", async () => {
     mocks.findMany.mockResolvedValue([
       {
         id: "1",
+        productId: "p1",
         rating: 5,
         title: "Loved it",
         body: "Beautiful work.",
@@ -31,6 +32,7 @@ describe("listPublishedStorefrontReviews", () => {
         verifiedPurchase: true,
         createdAt: new Date("2026-11-15T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
         translations: [{ locale: "pt", title: "Adorei", body: "Trabalho belo." }],
         photos: [{ id: "photo-1", width: 800, height: 1000 }],
       },
@@ -44,6 +46,7 @@ describe("listPublishedStorefrontReviews", () => {
         verifiedPurchase: false,
         createdAt: new Date("2026-11-14T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
         translations: [],
         photos: [],
       },
@@ -57,6 +60,7 @@ describe("listPublishedStorefrontReviews", () => {
         verifiedPurchase: true,
         createdAt: new Date("2026-11-13T12:00:00Z"),
         locale: "en",
+        localeConfirmed: false,
         translations: [],
         photos: [],
       },
@@ -70,8 +74,9 @@ describe("listPublishedStorefrontReviews", () => {
         orderBy: { createdAt: "desc" },
       }),
     );
-    expect(data.reviews).toHaveLength(3);
-    expect(data.reviews[0]?.title).toBe("Adorei");
+    // 2 and 3 were never translated into Portuguese: English must not reach that page.
+    expect(data.reviews.map((review) => review.title)).toEqual(["Adorei"]);
+    expect(data.productIds).toEqual({ "1": "p1" });
     expect(JSON.stringify(data)).not.toMatch(/authorEmail/i);
   });
 });
