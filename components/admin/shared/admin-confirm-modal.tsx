@@ -10,6 +10,7 @@ type AdminConfirmModalProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel?: string;
   pending?: boolean;
   tone?: "default" | "danger";
   onCancel: () => void;
@@ -21,6 +22,7 @@ export function AdminConfirmModal({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   pending = false,
   tone = "default",
   onCancel,
@@ -41,7 +43,7 @@ export function AdminConfirmModal({
       <p className="adm-copy">{description}</p>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <AdminButton variant="ghost" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </AdminButton>
         <AdminButton
           variant={tone === "danger" ? "danger" : "primary"}

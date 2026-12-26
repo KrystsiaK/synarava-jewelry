@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { Pencil } from "lucide-react";
+
 import { AdminStatusBadge, type AdminStatusBadgeTone } from "@/components/synarava-cms";
 
 /**
@@ -41,8 +43,18 @@ function localeFrameHost(node: HTMLElement): HTMLElement | null {
   );
 }
 
+function localeToken(locale: string): string {
+  const code = locale.toLowerCase();
+  if (code === "original" || code === "other") return code === "original" ? "original" : "other";
+  return ["en", "pt", "ru", "es", "fr", "it", "de", "pl"].includes(code) ? code : "other";
+}
+
 function localeAccent(locale: string): string {
-  return `var(--adm-locale-${locale.toLowerCase()}, var(--adm-locale-other))`;
+  return `var(--adm-locale-${localeToken(locale)})`;
+}
+
+function localeGradient(locale: string): string {
+  return `var(--adm-locale-${localeToken(locale)}-gradient)`;
 }
 
 function paintLocaleFrame(host: HTMLElement, locale: string) {
@@ -50,6 +62,7 @@ function paintLocaleFrame(host: HTMLElement, locale: string) {
   host.classList.add("adm-locale-frame");
   host.dataset.locale = locale.toLowerCase();
   host.style.setProperty("--locale-tone-accent", accent);
+  host.style.setProperty("--locale-tone-gradient", localeGradient(locale));
   host.style.setProperty("--locale-tone-border", `color-mix(in srgb, ${accent} 42%, var(--adm-border))`);
   host.style.setProperty("--locale-tone-bg", "var(--adm-panel)");
 }
@@ -58,8 +71,13 @@ function clearLocaleFrame(host: HTMLElement) {
   host.classList.remove("adm-locale-frame");
   delete host.dataset.locale;
   host.style.removeProperty("--locale-tone-accent");
+  host.style.removeProperty("--locale-tone-gradient");
   host.style.removeProperty("--locale-tone-border");
   host.style.removeProperty("--locale-tone-bg");
+}
+
+function tabLabel(locale: AdminLocaleTab): string {
+  return locale.code.toLowerCase() === "original" ? "Original" : locale.code.toUpperCase();
 }
 
 function localeSyncTone(status: AdminLocaleStatus): AdminStatusBadgeTone {
@@ -152,6 +170,8 @@ export type AdminLocaleTabsProps = {
   panelId?: (locale: AdminLocale) => string;
   /** Locale codes with unsaved edits — shows a dirty marker on that tab. */
   dirtyLocales?: ReadonlySet<string> | readonly string[];
+  /** Locale codes with no translation yet. Muted until selected or drafted. */
+  emptyLocales?: ReadonlySet<string> | readonly string[];
   /**
    * Locale shells that should show a commerce conflict mark.
    * Base/shared conflicts mark EN only; locale-only copy marks that code.
@@ -189,6 +209,7 @@ export function AdminLocaleTabs({
   tabId,
   panelId,
   dirtyLocales,
+  emptyLocales,
   conflictLocales,
   conflictHint,
   embedded = false,
@@ -210,6 +231,9 @@ export function AdminLocaleTabs({
   const dirtySet = dirtyLocales instanceof Set
     ? dirtyLocales
     : new Set(dirtyLocales ?? []);
+  const emptySet = emptyLocales instanceof Set
+    ? emptyLocales
+    : new Set(emptyLocales ?? []);
   const conflictSet = conflictLocales instanceof Set
     ? conflictLocales
     : new Set(conflictLocales ?? []);
@@ -255,31 +279,42 @@ export function AdminLocaleTabs({
             id={idFor(locale.code)}
             aria-controls={panelIdFor?.(locale.code)}
             aria-selected={active === locale.code}
-            aria-label={locale.label}
+            aria-label={
+              emptySet.has(locale.code) && !dirtySet.has(locale.code)
+                ? `${locale.label}, Not translated yet`
+                : locale.label
+            }
             tabIndex={active === locale.code ? 0 : -1}
             onClick={() => onSelect(locale.code)}
             onKeyDown={(event) => onTabKeyDown(event, index)}
             data-locale={locale.code.toLowerCase()}
-            style={{ ["--adm-locale-chip" as string]: localeAccent(locale.code) }}
+            style={{
+              ["--adm-locale-chip" as string]: localeAccent(locale.code),
+              ["--adm-locale-chip-gradient" as string]: localeGradient(locale.code),
+            }}
             data-active={active === locale.code ? "true" : undefined}
             data-dirty={dirtySet.has(locale.code) ? "true" : undefined}
+            data-empty={emptySet.has(locale.code) && active !== locale.code && !dirtySet.has(locale.code) ? "true" : undefined}
             data-conflict={conflictSet.has(locale.code) ? "true" : undefined}
             className="adm-locale-tab"
           >
-            {locale.code}
-            {dirtySet.has(locale.code) || conflictSet.has(locale.code) ? (
+            {tabLabel(locale)}
+            {dirtySet.has(locale.code) ? (
+              <Pencil
+                className="adm-locale-tab__pencil"
+                size={13}
+                strokeWidth={2.25}
+                aria-label="Unsaved changes"
+              />
+            ) : null}
+            {conflictSet.has(locale.code) ? (
               <span className="adm-locale-tab__marks">
-                {dirtySet.has(locale.code) ? (
-                  <span className="adm-locale-tab__pip" data-tone="dirty" title="Unsaved edits" aria-label="Unsaved edits" />
-                ) : null}
-                {conflictSet.has(locale.code) ? (
-                  <span
-                    className="adm-locale-tab__pip"
-                    data-tone="conflict"
-                    title={conflictHint ?? "Shopify conflict"}
-                    aria-label={conflictHint ?? "Shopify conflict"}
-                  />
-                ) : null}
+                <span
+                  className="adm-locale-tab__pip"
+                  data-tone="conflict"
+                  title={conflictHint ?? "Shopify conflict"}
+                  aria-label={conflictHint ?? "Shopify conflict"}
+                />
               </span>
             ) : null}
           </button>

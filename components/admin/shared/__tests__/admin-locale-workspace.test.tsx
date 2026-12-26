@@ -225,6 +225,52 @@ describe("AdminLocaleTabs language frame", () => {
   });
 });
 
+describe("AdminLocaleTabs empty and unsaved marks", () => {
+  const locales = [
+    { code: "en", label: "English" },
+    { code: "pt", label: "Português" },
+    { code: "es", label: "Español" },
+  ];
+
+  it("mutes empty locales until selected and names them Not translated yet", () => {
+    render(
+      <AdminLocaleTabs
+        active="en"
+        onSelect={() => {}}
+        locales={locales}
+        emptyLocales={["es"]}
+      />,
+    );
+    const empty = screen.getByRole("tab", { name: "Español, Not translated yet" });
+    expect(empty).toHaveAttribute("data-empty", "true");
+    expect(screen.getByRole("tab", { name: "English" })).not.toHaveAttribute("data-empty");
+  });
+
+  it("marks unsaved locales with a pencil named Unsaved changes", () => {
+    render(
+      <AdminLocaleTabs
+        active="en"
+        onSelect={() => {}}
+        locales={locales}
+        dirtyLocales={["pt"]}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "Português" })).toHaveAttribute("data-dirty", "true");
+    expect(screen.getByLabelText("Unsaved changes")).toBeInTheDocument();
+  });
+
+  it("paints the locale gradient on the frame", () => {
+    render(
+      <div className="adm-panel" data-testid="shell">
+        <AdminLocaleTabs active="pt" onSelect={() => {}} locales={locales} />
+      </div>,
+    );
+    expect(screen.getByTestId("shell").style.getPropertyValue("--locale-tone-gradient")).toBe(
+      "var(--adm-locale-pt-gradient)",
+    );
+  });
+});
+
 describe("AdminLocaleTabs trailing", () => {
   it("renders the trailing slot when provided", () => {
     const { rerender } = render(<AdminLocaleTabs active="EN" onSelect={() => {}} />);

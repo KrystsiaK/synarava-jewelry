@@ -1,13 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useTransition } from "react";
-import { Sparkles, X } from "lucide-react";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { X } from "lucide-react";
 
 import {
   changeProductReviewLocaleAction,
-  saveProductReviewOriginalAction,
-  saveProductReviewTranslationAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
 import {
@@ -17,11 +15,13 @@ import {
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import {
   AdminButton,
+  AdminConfirmModal,
   AdminIconButton,
   AdminLongTextField,
   AdminPanel,
   AdminSelectControl,
   AdminTextField,
+  AdminUnsavedBar,
 } from "@/components/synarava-cms";
 import { ReviewStars } from "@/components/reviews/review-stars";
 import { formatAdminDate } from "@/lib/format/admin-date";
@@ -34,9 +34,13 @@ import {
   reviewOriginalLanguages,
 } from "@/lib/reviews/translations";
 
-type Copy = { title: string; body: string };
-
-const ORIGINAL = "original";
+import {
+  ORIGINAL_LOCALE,
+  reviewsDraftStore,
+  saveReview,
+  savedCopy,
+  type DraftCopy,
+} from "./use-reviews-drafts";
 
 export function ReviewProductPhoto({ src, size }: { src: string | null; size: number }) {
   const box = { width: size, height: size };
@@ -58,9 +62,7 @@ export function ReviewDetail({
   onItemChange,
 }: {
   item: AdminReviewListItem;
-  /** Every language the site has, Draft ones too. */
   localeTabs: readonly AdminLocaleTab[];
-  /** Published languages: visitors see these, and publishing needs them. */
   requiredLocales: readonly string[];
   pending: boolean;
   onPublish: () => void;
@@ -69,10 +71,17 @@ export function ReviewDetail({
   onItemChange: (patch: Partial<AdminReviewListItem>) => void;
 }) {
   const { pushToast } = useAdminToast();
+  useSyncExternalStore(
+    reviewsDraftStore.subscribe,
+    reviewsDraftStore.getSnapshot,
+    reviewsDraftStore.getServerSnapshot,
+  );
   const [translating, setTranslating] = useState<string | null>(null);
-  /** The open tab: the buyer's own words or one site language. */
-  const [active, setActive] = useState(ORIGINAL);
-  const [isEditing, setIsEditing] = useState(false);
+  const [active, setActive] = useState(ORIGINAL_LOCALE);
+  const [replaceLocale, setReplaceLocale] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>();
+  const [shimmer, setShimmer] = useState(false);
   const [isPending, startTransition] = useTransition();
   const busy = pending || isPending;
 
@@ -88,25 +97,58 @@ export function ReviewDetail({
     (signal) =>
       REVIEW_UPLOAD_SIGNAL_LABELS[signal as keyof typeof REVIEW_UPLOAD_SIGNAL_LABELS]?.en ?? signal,
   );
+  const dirtyLocales = reviewsDraftStore.dirtyLocales(item.id);
+  const originalDirty = dirtyLocales.includes(ORIGINAL_LOCALE);
+  const unsaved = dirtyLocales.length > 0;
+  const unsavedHint = unsaved ? "Save or discard your changes first" : undefined;
+  const unsavedLanguages = [ORIGINAL_LOCALE, ...locales]
+    .filter((locale) => dirtyLocales.includes(locale))
+    .map((locale) => (locale === ORIGINAL_LOCALE ? "Original" : locale.toUpperCase()))
+    .join(", ");
+  const emptyChanged = dirtyLocales.find((locale) => {
+    const copy = reviewsDraftStore.readCopy(item.id, locale, savedCopy(item, locale));
+    return !copy.body.trim();
+  });
 
-  function translate(codes: string[]) {
-    if (codes.length === 1) openTab(codes[0]);
-    // Outside the transition: inside it React holds the update back until the translation is done.
-    setTranslating(codes[0]);
+  function writeField(locale: string, field: "title" | "body", value: string) {
+    reviewsDraftStore.set(item.id, locale, field, value, savedCopy(item, locale));
+  }
+
+  function applyTranslation(code: string, title: string, body: string) {
+    const saved = savedCopy(item, code);
+    reviewsDraftStore.set(item.id, code, "title", title, saved);
+    reviewsDraftStore.set(item.id, code, "body", body, saved);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) {
+      setShimmer(true);
+      window.setTimeout(() => setShimmer(false), 1600);
+    }
+    pushToast({ message: "Draft ready. Check it and press Save.", tone: "success" });
+  }
+
+  function translate(code: string) {
+    if (originalDirty) return;
+    setActive(code);
+    setTranslating(code);
     startTransition(async () => {
-      for (const code of codes) {
-        setTranslating(code);
-        const result = await translateProductReviewAction(item.id, code);
-        // Even a failed translation may have corrected the original language.
-        if (result.copy) onItemChange(result.copy);
-        if (result.error) {
-          pushToast({ message: result.error, tone: "error" });
-          break;
-        }
-        pushToast({ message: result.success ?? "Translated.", tone: "success" });
+      const result = await translateProductReviewAction(item.id, code);
+      if (result.error || result.body === undefined) {
+        pushToast({ message: result.error ?? "Could not translate.", tone: "error" });
+        setTranslating(null);
+        return;
       }
+      applyTranslation(code, result.title ?? "", result.body);
       setTranslating(null);
     });
+  }
+
+  function requestTranslate(code: string) {
+    if (originalDirty) return;
+    if (reviewsDraftStore.getCopy(item.id, code, savedCopy(item, code))) {
+      setReplaceLocale(code);
+      return;
+    }
+    translate(code);
   }
 
   function changeLanguage(locale: string) {
@@ -120,43 +162,27 @@ export function ReviewDetail({
     });
   }
 
-  function saveCopy(target: string, copy: Copy) {
+  function onSave() {
+    if (emptyChanged) return;
     startTransition(async () => {
-      const isOriginal = target === ORIGINAL;
-      const formData = new FormData();
-      formData.set(isOriginal ? "id" : "reviewId", item.id);
-      formData.set("locale", target);
-      formData.set("title", copy.title);
-      formData.set("body", copy.body);
-      const result = isOriginal
-        ? await saveProductReviewOriginalAction(formData)
-        : await saveProductReviewTranslationAction(formData);
-      if (result.error) {
-        pushToast({ message: result.error, tone: "error" });
+      const result = await saveReview({
+        reviewId: item.id,
+        item,
+        onItemChange,
+      });
+      if (!result.saved) {
+        setSaveError(result.error);
+        if (result.error) pushToast({ message: result.error, tone: "error" });
         return;
       }
-      onItemChange(
-        isOriginal
-          ? copy
-          : {
-              translations: [
-                ...item.translations.filter((row) => row.locale.toLowerCase() !== target),
-                { locale: target, ...copy },
-              ],
-            },
-      );
-      setIsEditing(false);
-      pushToast({ message: result.success ?? "Saved.", tone: "success" });
+      setSaveError(undefined);
+      pushToast({ message: "Saved.", tone: "success" });
     });
   }
 
-  function openTab(code: string) {
-    setActive(code);
-    setIsEditing(false);
-  }
-
   const tab = rows.find((row) => row.code === active);
-  const copy = tab ? item.translations.find((row) => row.locale.toLowerCase() === active) : item;
+  const shown = reviewsDraftStore.readCopy(item.id, active, savedCopy(item, active));
+  const ownLanguage = Boolean(tab && tab.state === "own");
 
   return (
     <article className="flex min-w-0 flex-1 flex-col" data-component="ReviewDetail">
@@ -212,26 +238,12 @@ export function ReviewDetail({
             <AdminLocaleTabs
               embedded
               active={active}
-              onSelect={openTab}
-              locales={[{ code: ORIGINAL, label: "Original" }, ...localeTabs.map((entry, index) => ({ ...entry, code: locales[index] }))]}
-              conflictLocales={todo.map((row) => row.code)}
-              conflictHint="Not translated yet"
+              onSelect={setActive}
+              locales={[{ code: ORIGINAL_LOCALE, label: "Original" }, ...localeTabs.map((entry, index) => ({ ...entry, code: locales[index] }))]}
+              dirtyLocales={dirtyLocales}
+              emptyLocales={todo.map((row) => row.code)}
               tabId={(code) => `review-tab-${code}`}
               panelId={() => "review-copy"}
-              trailing={
-                todo.some((row) => row.code !== active) ? (
-                  <AdminButton
-                    variant="secondary"
-                    disabled={busy}
-                    leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
-                    onClick={() => translate(todo.map((row) => row.code))}
-                  >
-                    {todo.length === 1
-                      ? `Translate to ${reviewLanguageLabel(todo[0].code)}`
-                      : `Translate all ${todo.length}`}
-                  </AdminButton>
-                ) : null
-              }
             />
           </AdminPanel.Header>
           <AdminPanel.Body className="adm-inset-x min-h-52 py-5">
@@ -247,9 +259,9 @@ export function ReviewDetail({
                   <AdminSelectControl
                     groupClassName="adm-glass__language"
                     aria-label="Language the buyer wrote in"
-                    title="Wrong language? Choose the right one"
+                    title={unsavedHint ?? "Wrong language? Choose the right one"}
                     value={language}
-                    disabled={busy}
+                    disabled={busy || unsaved}
                     onChange={(event) => changeLanguage(event.target.value)}
                   >
                     {reviewOriginalLanguages([...locales, language]).map((code) => (
@@ -265,39 +277,34 @@ export function ReviewDetail({
                 <p role="status" className="mt-3 text-sm">
                   Translating to {reviewLanguageLabel(tab.code)}…
                 </p>
-              ) : isEditing ? (
-                <CopyEditor
-                  key={active}
-                  initial={copy ?? { title: "", body: "" }}
-                  busy={busy}
-                  note={
-                    tab
-                      ? undefined
-                      : "Translations stay as they are. If the meaning changes, open each language and translate it again."
-                  }
-                  onCancel={() => setIsEditing(false)}
-                  onSave={(next) => saveCopy(active, next)}
-                />
-              ) : !tab || tab.state === "own" ? (
+              ) : ownLanguage ? (
                 <>
                   <ReviewCopy copy={item} lang={language} />
-                  {tab ? (
-                    <p className="adm-glass__caption mt-3">
-                      Same as the original, no translation needed.
-                    </p>
-                  ) : (
-                    <div className="mt-4">
-                      <AdminButton variant="secondary" disabled={busy} onClick={() => setIsEditing(true)}>
-                        Edit
-                      </AdminButton>
-                    </div>
-                  )}
+                  <p className="adm-glass__caption mt-3">
+                    Same as the original, no translation needed.
+                  </p>
                 </>
               ) : (
-                <>
-                  {tab.state !== "missing" && copy ? <ReviewCopy copy={copy} lang={tab.shownIn} /> : null}
-                  {tab.state !== "translated" ? (
-                    <p className="adm-glass__note adm-glass__note--warn mt-3 !text-[13px]">
+                <div className={`mt-2 grid max-w-2xl gap-3 ${shimmer ? "adm-glass__copy--shimmer" : ""}`}>
+                  <AdminTextField
+                    label="Title"
+                    value={shown.title}
+                    onChange={(event) => writeField(active, "title", event.target.value)}
+                  />
+                  <AdminLongTextField
+                    inline
+                    label="Text"
+                    value={shown.body}
+                    onChange={(value) => writeField(active, "body", value)}
+                    rows={5}
+                  />
+                  {!tab ? (
+                    <p className="adm-glass__caption">
+                      Translations stay as they are. If the meaning changes, open each language and translate it again.
+                    </p>
+                  ) : null}
+                  {tab && tab.state !== "translated" ? (
+                    <p className="adm-glass__note adm-glass__note--warn mt-1 !text-[13px]">
                       {tab.state === "wrong"
                         ? `This text is in ${reviewLanguageLabel(tab.shownIn)}, so visitors do not see it.`
                         : "Not translated yet."}{" "}
@@ -305,96 +312,110 @@ export function ReviewDetail({
                       original.
                     </p>
                   ) : null}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <AdminButton
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => translate([tab.code])}
-                    >
-                      {tab.state === "translated"
-                        ? "Translate again"
-                        : `Translate to ${reviewLanguageLabel(tab.code)}`}
-                    </AdminButton>
-                    {/* The buyer's words are filed under this wrong language: translating moves them first. */}
-                    {tab.state === "missing" && tab.code === item.locale.toLowerCase() ? null : (
-                      <AdminButton variant="secondary" disabled={busy} onClick={() => setIsEditing(true)}>
-                        {tab.state === "missing" ? "Write it yourself" : "Edit"}
+                  {tab ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AdminButton
+                        variant="secondary"
+                        disabled={busy || originalDirty}
+                        onClick={() => requestTranslate(tab.code)}
+                      >
+                        {tab.state === "translated"
+                          ? "Translate again"
+                          : `Translate to ${reviewLanguageLabel(tab.code)}`}
                       </AdminButton>
-                    )}
-                  </div>
-                </>
+                      {originalDirty ? (
+                        <p className="adm-glass__caption">Save the original first</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
               )}
             </div>
           </AdminPanel.Body>
         </AdminPanel.Root>
       </div>
 
-      <footer className="adm-glass__footer !px-5 md:!px-9">
-        <p className="adm-glass__caption">
-          {item.status === "PUBLISHED" ? (
-            <span className="adm-glass__live">On the site</span>
-          ) : blocking.length > 0 ? (
-            `To publish, translate to ${blocking.map((row) => reviewLanguageLabel(row.code)).join(" and ")}.`
-          ) : item.status === "HIDDEN" ? (
-            "Hidden from the site"
-          ) : (
-            "Ready to publish"
-          )}
-        </p>
-        <div className="flex gap-2">
-          {item.status !== "HIDDEN" ? (
-            <AdminButton variant="secondary" disabled={busy} onClick={onHide}>
-              Hide
-            </AdminButton>
-          ) : null}
-          {item.status !== "PUBLISHED" ? (
-            <AdminButton disabled={busy || blocking.length > 0} onClick={onPublish}>
-              Publish
-            </AdminButton>
-          ) : null}
-        </div>
-      </footer>
+      {unsaved ? (
+        <AdminUnsavedBar
+          label={
+            emptyChanged
+              ? `Add text in ${reviewLanguageLabel(emptyChanged === ORIGINAL_LOCALE ? language : emptyChanged)} before saving.`
+              : `Unsaved: ${unsavedLanguages}`
+          }
+          discardLabel="Discard"
+          saveLabel="Save"
+          pending={busy}
+          error={saveError}
+          onDiscard={() => setDiscardOpen(true)}
+          onSave={onSave}
+        />
+      ) : (
+        <footer className="adm-glass__footer !px-5 md:!px-9">
+          <p className="adm-glass__caption">
+            {item.status === "PUBLISHED" ? (
+              <span className="adm-glass__live">On the site</span>
+            ) : blocking.length > 0 ? (
+              `To publish, translate to ${blocking.map((row) => reviewLanguageLabel(row.code)).join(" and ")}.`
+            ) : item.status === "HIDDEN" ? (
+              "Hidden from the site"
+            ) : (
+              "Ready to publish"
+            )}
+          </p>
+          <div className="flex gap-2">
+            {item.status !== "HIDDEN" ? (
+              <AdminButton variant="secondary" disabled={busy} onClick={onHide}>
+                Hide
+              </AdminButton>
+            ) : null}
+            {item.status !== "PUBLISHED" ? (
+              <AdminButton
+                disabled={busy || blocking.length > 0}
+                onClick={onPublish}
+              >
+                Publish
+              </AdminButton>
+            ) : null}
+          </div>
+        </footer>
+      )}
+
+      <AdminConfirmModal
+        open={discardOpen}
+        title="Discard changes?"
+        description="This review goes back to its last saved text."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        tone="danger"
+        onCancel={() => setDiscardOpen(false)}
+        onConfirm={() => {
+          reviewsDraftStore.discardReview(item.id);
+          setSaveError(undefined);
+          setDiscardOpen(false);
+        }}
+      />
+      <AdminConfirmModal
+        open={Boolean(replaceLocale)}
+        title="Replace your unsaved text?"
+        confirmLabel="Replace"
+        cancelLabel="Keep editing"
+        description="Translate will put new text in this language. Your unsaved edits here will be replaced."
+        onCancel={() => setReplaceLocale(null)}
+        onConfirm={() => {
+          const code = replaceLocale;
+          setReplaceLocale(null);
+          if (code) translate(code);
+        }}
+      />
     </article>
   );
 }
 
-function ReviewCopy({ copy, lang }: { copy: Copy; lang: string }) {
+function ReviewCopy({ copy, lang }: { copy: DraftCopy; lang: string }) {
   return (
     <div lang={lang} className="mt-3 max-w-[60ch] text-pretty text-[17px] leading-relaxed">
       {copy.title ? <p className="mb-1 font-semibold">{copy.title}</p> : null}
       <p className="whitespace-pre-wrap">{copy.body || "No text, only a rating."}</p>
-    </div>
-  );
-}
-
-function CopyEditor({
-  initial,
-  busy,
-  note,
-  onCancel,
-  onSave,
-}: {
-  initial: Copy;
-  busy: boolean;
-  note?: string;
-  onCancel: () => void;
-  onSave: (copy: Copy) => void;
-}) {
-  const [title, setTitle] = useState(initial.title);
-  const [body, setBody] = useState(initial.body);
-  return (
-    <div className="mt-2 grid max-w-2xl gap-3">
-      <AdminTextField label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-      <AdminLongTextField inline label="Text" value={body} onChange={setBody} rows={5} />
-      {note ? <p className="adm-glass__caption">{note}</p> : null}
-      <div className="flex gap-2">
-        <AdminButton disabled={busy || !body.trim()} onClick={() => onSave({ title, body })}>
-          Save
-        </AdminButton>
-        <AdminButton variant="secondary" disabled={busy} onClick={onCancel}>
-          Cancel
-        </AdminButton>
-      </div>
     </div>
   );
 }

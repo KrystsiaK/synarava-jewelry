@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const pushToast = vi.hoisted(() => vi.fn());
@@ -19,16 +19,27 @@ vi.mock("@/app/admin/actions/reviews", () => ({
   })),
   moderateProductReviewsAction: vi.fn(async () => ({ success: "ok", updated: 1 })),
   deleteProductReviewPhotoAction: vi.fn(async () => ({ success: "ok" })),
-  saveProductReviewOriginalAction: vi.fn(async () => ({ success: "ok" })),
-  saveProductReviewTranslationAction: vi.fn(async () => ({ success: "ok" })),
+  saveProductReviewCopyAction: vi.fn(async () => ({
+    success: "ok",
+    copy: {
+      locale: "en",
+      title: "Beautiful",
+      body: "Love it",
+      translations: [
+        { locale: "pt", title: "Bela", body: "Gosto imenso" },
+        { locale: "ru", title: "Красиво", body: "Люблю" },
+      ],
+    },
+  })),
   translateProductReviewAction: vi.fn(),
 }));
 
 import {
   moderateProductReviewsAction,
-  saveProductReviewTranslationAction,
+  saveProductReviewCopyAction,
   translateProductReviewAction,
 } from "@/app/admin/actions/reviews";
+import { reviewsDraftStore } from "../use-reviews-drafts";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
 
 import { ReviewsCms } from "../reviews-cms";
@@ -94,12 +105,29 @@ function renderInbox(items: AdminReviewListItem[]) {
   return userEvent.setup();
 }
 
-const tab = (name: string) => screen.getByRole("tab", { name });
+const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name}`) });
 const panel = () => within(screen.getByRole("tabpanel"));
 const language = () => screen.getByLabelText("Language the buyer wrote in");
 
 describe("ReviewsCms", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(saveProductReviewCopyAction).mockResolvedValue({
+      success: "ok",
+      copy: {
+        locale: "en",
+        localeConfirmed: false,
+        title: "Beautiful",
+        body: "Love it",
+        translations: [
+          { locale: "pt", title: "Bela", body: "Gosto imenso" },
+          { locale: "ru", title: "Красиво", body: "Люблю" },
+        ],
+      },
+    });
+    reviewsDraftStore.resetForTests();
+    sessionStorage.clear();
+  });
 
   it("renders an empty inbox safely, with search and rating only", () => {
     renderInbox([]);
@@ -136,9 +164,15 @@ describe("ReviewsCms", () => {
 
   it("fixes a wrongly filed review with one click", async () => {
     vi.mocked(translateProductReviewAction).mockResolvedValue({
-      success: "Translated to Portuguese and saved.",
+      title: "",
+      body: "Gostei muito da pulseira.",
+    });
+    vi.mocked(saveProductReviewCopyAction).mockResolvedValue({
+      success: "ok",
       copy: {
         locale: "ru",
+        title: "",
+        body: misfiled.body,
         translations: [
           ...misfiled.translations,
           { locale: "pt", title: "", body: "Gostei muito da pulseira." },
@@ -146,17 +180,23 @@ describe("ReviewsCms", () => {
       },
     });
     const user = renderInbox([misfiled]);
-    // The words are Russian whatever the form said.
     expect(language()).toHaveValue("ru");
     await user.click(tab("Русский"));
     expect(panel().getByText(/Same as the original/)).toBeInTheDocument();
     await user.click(tab("Português"));
-    expect(panel().getByText(/Not translated yet/)).toBeInTheDocument();
+    expect(panel().getByLabelText("Text")).toHaveValue("");
 
     await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
     expect(translateProductReviewAction).toHaveBeenCalledWith("r2", "pt");
-    expect(await panel().findByText("Gostei muito da pulseira.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "On the site · 1" })).toBeInTheDocument();
+    expect(await panel().findByDisplayValue("Gostei muito da pulseira.")).toBeInTheDocument();
+    expect(pushToast).toHaveBeenCalledWith({
+      message: "Draft ready. Check it and press Save.",
+      tone: "success",
+    });
+
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(saveProductReviewCopyAction).toHaveBeenCalled();
+    expect(await screen.findByRole("heading", { name: "On the site · 1" })).toBeInTheDocument();
   });
 
   it("says that it is translating while the AI works", async () => {
@@ -169,14 +209,17 @@ describe("ReviewsCms", () => {
     await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
     expect(panel().getByRole("status")).toHaveTextContent("Translating to Portuguese…");
     finish({ error: "AI provider timed out" });
-    expect(await panel().findByText(/Not translated yet/)).toBeInTheDocument();
+    expect(await panel().findByLabelText("Text")).toHaveValue("");
   });
 
-  it("stops at the first failed translation and says why", async () => {
+  it("translates only the open language and says why a translation failed", async () => {
     vi.mocked(translateProductReviewAction).mockResolvedValue({ error: "AI provider timed out" });
     const user = renderInbox([{ ...pending, translations: [] }]);
-    await user.click(screen.getByRole("button", { name: "Translate all 3" }));
+    expect(screen.queryByRole("button", { name: /Translate all/ })).not.toBeInTheDocument();
+    await user.click(tab("Português"));
+    await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
     expect(translateProductReviewAction).toHaveBeenCalledTimes(1);
+    expect(translateProductReviewAction).toHaveBeenCalledWith("r1", "pt");
     expect(pushToast).toHaveBeenCalledWith({ message: "AI provider timed out", tone: "error" });
   });
 
@@ -184,50 +227,72 @@ describe("ReviewsCms", () => {
     const user = renderInbox([pending]);
     await user.selectOptions(language(), "pt");
     expect(language()).toHaveValue("pt");
-    // The submitted text is now the Portuguese original; the old PT text sits under English.
     await user.click(tab("Português"));
     expect(panel().getByText(/Same as the original/)).toBeInTheDocument();
     await user.click(tab("English"));
-    expect(panel().getByText("Bela")).toBeInTheDocument();
+    expect(panel().getByDisplayValue("Bela")).toBeInTheDocument();
   });
 
   it("edits a translation in place", async () => {
     const user = renderInbox([pending]);
     await user.click(tab("Português"));
-    await user.click(panel().getByRole("button", { name: "Edit" }));
+    expect(panel().queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(panel().queryByRole("button", { name: "Write it yourself" })).not.toBeInTheDocument();
     await user.clear(panel().getByLabelText("Text"));
     await user.type(panel().getByLabelText("Text"), "Gosto imenso");
-    await user.click(panel().getByRole("button", { name: "Save" }));
-    expect(await panel().findByText("Gosto imenso")).toBeInTheDocument();
-    const sent = vi.mocked(saveProductReviewTranslationAction).mock.calls[0][0];
-    expect(Object.fromEntries(sent)).toEqual({
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(saveProductReviewCopyAction).toHaveBeenCalledWith({
       reviewId: "r1",
-      locale: "pt",
-      title: "Bela",
-      body: "Gosto imenso",
+      copies: [
+        {
+          locale: "pt",
+          title: "Bela",
+          body: "Gosto imenso",
+          baseTitle: "Bela",
+          baseBody: "Adoro",
+        },
+      ],
     });
+    expect(await panel().findByDisplayValue("Gosto imenso")).toBeInTheDocument();
   });
 
   it("keeps every translation after translate, then edit and save of the buyer's words", async () => {
     vi.mocked(translateProductReviewAction).mockResolvedValue({
-      success: "ok",
-      copy: {
-        locale: "ru",
-        translations: [...misfiled.translations, { locale: "pt", title: "", body: "Gostei muito." }],
-      },
+      title: "",
+      body: "Gostei muito.",
     });
+    vi.mocked(saveProductReviewCopyAction)
+      .mockResolvedValueOnce({
+        success: "ok",
+        copy: {
+          locale: "ru",
+          title: "",
+          body: misfiled.body,
+          translations: [...misfiled.translations, { locale: "pt", title: "", body: "Gostei muito." }],
+        },
+      })
+      .mockResolvedValueOnce({
+        success: "ok",
+        copy: {
+          locale: "ru",
+          title: "",
+          body: `${misfiled.body}.`,
+          translations: [...misfiled.translations, { locale: "pt", title: "", body: "Gostei muito." }],
+        },
+      });
     const user = renderInbox([misfiled]);
     await user.click(tab("Português"));
     await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
-    await panel().findByText("Gostei muito.");
+    await panel().findByDisplayValue("Gostei muito.");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
     await user.click(tab("Original"));
-    await user.click(panel().getByRole("button", { name: "Edit" }));
-    await user.click(panel().getByRole("button", { name: "Save" }));
-    expect(await panel().findByText(misfiled.body)).toBeInTheDocument();
+    await user.type(panel().getByLabelText("Text"), ".");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(await panel().findByDisplayValue(`${misfiled.body}.`)).toBeInTheDocument();
     await user.click(tab("Português"));
-    expect(panel().getByText("Gostei muito.")).toBeInTheDocument();
+    expect(panel().getByDisplayValue("Gostei muito.")).toBeInTheDocument();
     await user.click(tab("English"));
-    expect(panel().getByText(misfiled.translations[0].body)).toBeInTheDocument();
+    expect(panel().getByDisplayValue(misfiled.translations[0].body)).toBeInTheDocument();
   });
 
   it("can translate an existing translation again", async () => {
@@ -236,17 +301,18 @@ describe("ReviewsCms", () => {
     await user.click(tab("Português"));
     await user.click(panel().getByRole("button", { name: "Translate again" }));
     expect(translateProductReviewAction).toHaveBeenCalledWith("r1", "pt");
-    expect(await panel().findByText("Adoro")).toBeInTheDocument();
+    expect(await panel().findByDisplayValue("Adoro")).toBeInTheDocument();
   });
 
   it("has the original and every site language as tabs, and marks the untranslated ones", () => {
     renderInbox([pending]);
     expect(screen.getAllByRole("tab").map((item) => item.getAttribute("aria-label"))).toEqual([
-      "Original", "English", "Português", "Русский", "Español",
+      "Original", "English", "Português", "Русский", "Español, Not translated yet",
     ]);
     expect(tab("Original")).toHaveAttribute("aria-selected", "true");
-    expect(document.querySelectorAll('[data-conflict="true"]')).toHaveLength(1);
-    expect(tab("Español")).toHaveAttribute("data-conflict", "true");
+    expect(document.querySelectorAll('[data-empty="true"]')).toHaveLength(1);
+    expect(tab("Español")).toHaveAttribute("data-empty", "true");
+    expect(screen.queryByRole("button", { name: /Translate all/ })).not.toBeInTheDocument();
   });
 
   it("does not block publish when Draft es is empty but Published locales are filled", async () => {
@@ -260,5 +326,263 @@ describe("ReviewsCms", () => {
     renderInbox([{ ...pending, translations: [{ locale: "pt", title: "Bela", body: "Adoro" }] }]);
     expect(screen.getByText("To publish, translate to Russian.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+
+  it("marks unsaved languages and disables publish and written-in until save", async () => {
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(tab("Original")).toHaveAttribute("data-dirty", "true");
+    expect(screen.getByText("Unsaved: Original")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
+    expect(language()).toBeDisabled();
+    expect(language()).toHaveAttribute("title", "Save or discard your changes first");
+    expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Save$/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Unsaved changes")).toBeInTheDocument();
+    expect(screen.getByText("Unsaved")).toBeInTheDocument();
+  });
+
+  it("names every changed language in the footer", async () => {
+    const user = renderInbox([pending]);
+    await user.click(tab("Português"));
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(tab("Русский"));
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(screen.getByText("Unsaved: PT, RU")).toBeInTheDocument();
+  });
+
+  it("counts unsaved reviews on the list bar, including reviews off this page", async () => {
+    reviewsDraftStore.set("r-other", "pt", "body", "Rascunho", { title: "", body: "" });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(screen.getByText("2 unsaved")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Discard all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save all" })).toBeInTheDocument();
+  });
+
+  it("saves every unsaved review, including reviews off this page", async () => {
+    reviewsDraftStore.set("r-other", "pt", "body", "Rascunho", { title: "", body: "" });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => {
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r-other" }),
+      );
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r1" }),
+      );
+    });
+  });
+
+  it("disables translate while the original has unsaved edits", async () => {
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(tab("Português"));
+    expect(panel().getByRole("button", { name: "Translate again" })).toBeDisabled();
+    expect(panel().getByText("Save the original first")).toBeInTheDocument();
+  });
+
+  it("asks before replacing unsaved translation text", async () => {
+    const user = renderInbox([pending]);
+    await user.click(tab("Português"));
+    await user.type(panel().getByLabelText("Text"), " extra");
+    await user.click(panel().getByRole("button", { name: "Translate again" }));
+    expect(screen.getByRole("heading", { name: "Replace your unsaved text?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep editing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+    expect(translateProductReviewAction).not.toHaveBeenCalled();
+  });
+
+  it("asks before discarding one review", async () => {
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByRole("heading", { name: "Discard changes?" })).toBeInTheDocument();
+    expect(screen.getByText("This review goes back to its last saved text.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep editing" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(panel().getByLabelText("Text")).toHaveValue("Love it!");
+  });
+
+  it("asks before discarding every review", async () => {
+    reviewsDraftStore.set("r-other", "pt", "body", "Rascunho", { title: "", body: "" });
+    const user = renderInbox([pending]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Discard all" }));
+    expect(screen.getByRole("heading", { name: "Discard all changes?" })).toBeInTheDocument();
+    expect(screen.getByText("2 reviews go back to their last saved text.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep editing" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Discard all" }).length).toBeGreaterThan(1);
+  });
+
+  it("shimmers translated text once, and skips the shimmer when motion is reduced", async () => {
+    vi.mocked(translateProductReviewAction).mockResolvedValue({
+      title: "",
+      body: "Gostei muito da pulseira.",
+    });
+    const user = renderInbox([misfiled]);
+    await user.click(tab("Português"));
+    await user.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
+    expect(await panel().findByDisplayValue("Gostei muito da pulseira.")).toBeInTheDocument();
+    expect(document.querySelector(".adm-glass__copy--shimmer")).toBeTruthy();
+
+    cleanup();
+    reviewsDraftStore.resetForTests();
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const reduced = renderInbox([misfiled]);
+    await reduced.click(tab("Português"));
+    await reduced.click(panel().getByRole("button", { name: "Translate to Portuguese" }));
+    expect(await panel().findByDisplayValue("Gostei muito da pulseira.")).toBeInTheDocument();
+    expect(document.querySelector(".adm-glass__copy--shimmer")).toBeNull();
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  });
+
+  it("names the language when a changed translation has empty text", async () => {
+    const user = renderInbox([pending]);
+    await user.click(tab("Português"));
+    await user.clear(panel().getByLabelText("Text"));
+    expect(screen.getByText("Add text in Portuguese before saving.")).toBeInTheDocument();
+  });
+
+  it("keeps typed text after a conflict and saves again with the new base", async () => {
+    vi.mocked(saveProductReviewCopyAction)
+      .mockResolvedValueOnce({
+        error: "This text was changed elsewhere. Check it and save again.",
+        copy: {
+          locale: "en",
+          localeConfirmed: false,
+          title: "Beautiful",
+          body: "Love it",
+          translations: [
+            { locale: "pt", title: "Bela", body: "Adoro agora" },
+            { locale: "ru", title: "Красиво", body: "Люблю" },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        success: "Saved.",
+        copy: {
+          locale: "en",
+          localeConfirmed: false,
+          title: "Beautiful",
+          body: "Love it",
+          translations: [
+            { locale: "pt", title: "Bela", body: "Gosto imenso" },
+            { locale: "ru", title: "Красиво", body: "Люблю" },
+          ],
+        },
+      });
+    const user = renderInbox([pending]);
+    await user.click(tab("Português"));
+    await user.clear(panel().getByLabelText("Text"));
+    await user.type(panel().getByLabelText("Text"), "Gosto imenso");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(await screen.findByDisplayValue("Gosto imenso")).toBeInTheDocument();
+    expect(pushToast).toHaveBeenCalledWith({
+      message: "This text was changed elsewhere. Check it and save again.",
+      tone: "error",
+    });
+
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(saveProductReviewCopyAction).toHaveBeenLastCalledWith({
+      reviewId: "r1",
+      copies: [
+        {
+          locale: "pt",
+          title: "Bela",
+          body: "Gosto imenso",
+          baseTitle: "Bela",
+          baseBody: "Adoro agora",
+        },
+      ],
+    });
+  });
+
+  it("saves the rest when one review fails or is empty", async () => {
+    const second: AdminReviewListItem = {
+      ...pending,
+      id: "r3",
+      authorName: "Bea L.",
+    };
+    vi.mocked(saveProductReviewCopyAction).mockImplementation(async ({ reviewId }) => {
+      if (reviewId === "r1") {
+        return { error: "Could not save the review." };
+      }
+      return {
+        success: "Saved.",
+        copy: {
+          locale: "en",
+          localeConfirmed: false,
+          title: "Beautiful",
+          body: "Love it!",
+          translations: second.translations,
+        },
+      };
+    });
+    const user = renderInbox([pending, second]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: /Bea L\./ }));
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => {
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r1" }),
+      );
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r3" }),
+      );
+    });
+    expect(pushToast).not.toHaveBeenCalledWith({ message: "Saved.", tone: "success" });
+    expect(pushToast).toHaveBeenCalledWith({
+      message: "Could not save the review.",
+      tone: "error",
+    });
+    expect(reviewsDraftStore.dirtyLocales("r1").length).toBeGreaterThan(0);
+    expect(reviewsDraftStore.dirtyLocales("r3")).toEqual([]);
+  });
+
+  it("saves the rest when one review has empty text", async () => {
+    const second: AdminReviewListItem = {
+      ...pending,
+      id: "r3",
+      authorName: "Bea L.",
+    };
+    const user = renderInbox([pending, second]);
+    await user.click(tab("Português"));
+    await user.clear(panel().getByLabelText("Text"));
+    await user.click(screen.getByRole("button", { name: /Bea L\./ }));
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => {
+      expect(saveProductReviewCopyAction).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewId: "r3" }),
+      );
+    });
+    expect(saveProductReviewCopyAction).not.toHaveBeenCalledWith(
+      expect.objectContaining({ reviewId: "r1" }),
+    );
+    expect(pushToast).not.toHaveBeenCalledWith({ message: "Saved.", tone: "success" });
+    expect(reviewsDraftStore.dirtyLocales("r1").length).toBeGreaterThan(0);
+    expect(reviewsDraftStore.dirtyLocales("r3")).toEqual([]);
   });
 });

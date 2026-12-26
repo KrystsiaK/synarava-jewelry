@@ -75,11 +75,15 @@ function TabsPlayground({
 function LanguageAndSections() {
   const [locale, setLocale] = useState<(typeof LOCALES)[number]>("en");
   const accent = `var(--adm-locale-${locale})`;
+  const gradient = `var(--adm-locale-${locale}-gradient)`;
   return (
     <div
-      className="adm-locale-frame overflow-hidden rounded-[0.875rem] bg-[var(--adm-panel)]"
+      className="adm-locale-frame overflow-hidden rounded-[0.875rem]"
       data-locale={locale}
-      style={{ ["--locale-tone-accent" as string]: accent }}
+      style={{
+        ["--locale-tone-accent" as string]: accent,
+        ["--locale-tone-gradient" as string]: gradient,
+      }}
     >
       <div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
         <div className="adm-locale-tabs">
@@ -90,9 +94,13 @@ function LanguageAndSections() {
             className="adm-locale-tab"
             data-locale={code}
             data-active={locale === code ? "true" : undefined}
+            style={{
+              ["--adm-locale-chip" as string]: `var(--adm-locale-${code})`,
+              ["--adm-locale-chip-gradient" as string]: `var(--adm-locale-${code}-gradient)`,
+            }}
             onClick={() => setLocale(code)}
           >
-            {code}
+            {code.toUpperCase()}
             <span className="adm-locale-tab__marks">
               <span className="adm-locale-tab__pip" data-tone="conflict" />
             </span>
