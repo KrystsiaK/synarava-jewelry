@@ -10,7 +10,7 @@
   --glass-card-bg: rgba(255, 255, 255, 0.7);
   --glass-panel-bg: rgba(255, 255, 255, 0.82);
   --glass-panel-border: rgba(255, 255, 255, 0.7);
-  --glass-panel-shadow: 0 30px 80px -24px rgba(60, 20, 90, 0.4);
+  --glass-panel-shadow: 0 30px 80px -30px rgba(120, 40, 20, 0.28);
   --glass-panel-radius: 24px;
   --glass-card-radius: 16px;
   --glass-note-bg: rgba(120, 120, 128, 0.08);
@@ -23,12 +23,15 @@
   --glass-btn-secondary-border: rgba(60, 60, 67, 0.18);
   --glass-btn-disabled-bg: rgba(120, 120, 128, 0.16);
   --glass-btn-disabled-ink: rgba(60, 60, 67, 0.4);
-  --glass-focus-ring: rgba(139, 92, 255, 0.35);
-  --glass-selected-shadow: 0 10px 30px -12px rgba(139, 92, 255, 0.5);
-  --glass-gradient: linear-gradient(120deg, #ff8a3d 0%, #ff4f9a 35%, #8b5cff 70%, #2fb8ff 100%);
-  --glass-icon-gradient: linear-gradient(135deg, #ff8a3d, #ff4f9a, #8b5cff);
-  --glass-arrow-gradient: linear-gradient(135deg, #ff7a2f, #ff3d8b, #7c4dff);
-  --glass-shimmer: linear-gradient(90deg, #ff3d8b, #7c4dff, #ff3d8b);
+  --glass-focus-ring: rgba(226, 85, 12, 0.45);
+  --glass-selected-shadow: 0 10px 30px -12px rgba(216, 31, 79, 0.45);
+  --glass-selected-bg: rgba(255, 106, 61, 0.12);
+  --glass-mark: #e2550c;
+  --glass-mark-ink: #a83a06;
+  --glass-gradient: linear-gradient(120deg, #cf430c, #d81f4f 55%, #a6192e);
+  --glass-icon-gradient: linear-gradient(120deg, #ff9a3d, #ff5a5f 50%, #d81f4f);
+  --glass-arrow-gradient: linear-gradient(120deg, #ff9a3d, #ff5a5f 50%, #d81f4f);
+  --glass-shimmer: linear-gradient(90deg, var(--glass-ink), #ff7a2f, #e8265a, var(--glass-ink));
   --glass-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --glass-dur: 160ms;
   --glass-space-1: 8px;
@@ -58,26 +61,30 @@ html[data-theme="dark"] .adm-glass {
   --glass-btn-disabled-ink: rgba(235, 235, 245, 0.35);
   --glass-warn-bg: rgba(255, 159, 10, 0.16);
   --glass-warn-ink: #ffd60a;
+  --glass-focus-ring: rgba(255, 138, 76, 0.55);
+  --glass-selected-bg: rgba(255, 122, 61, 0.18);
+  --glass-mark: #ff8a4c;
+  --glass-mark-ink: #ffb185;
+  --glass-shimmer: linear-gradient(90deg, var(--glass-ink), #ffa25f, #ff5f86, var(--glass-ink));
 }
 
 /* Backdrop wash behind glass dialogs */
 .adm-glass-root .modal-backdrop {
   background:
     radial-gradient(ellipse 80% 60% at 12% 8%, #ffb38a 0%, transparent 55%),
-    radial-gradient(ellipse 70% 55% at 88% 10%, #ff8cc0 0%, transparent 50%),
-    radial-gradient(ellipse 75% 60% at 90% 88%, #a596ff 0%, transparent 55%),
-    radial-gradient(ellipse 70% 55% at 10% 90%, #7fd3ff 0%, transparent 50%),
-    #f4c6dc;
+    radial-gradient(ellipse 70% 55% at 88% 10%, #ff9a9a 0%, transparent 50%),
+    radial-gradient(ellipse 75% 60% at 90% 88%, #ffc9a0 0%, transparent 55%),
+    radial-gradient(ellipse 70% 55% at 10% 90%, #ffd9c9 0%, transparent 50%),
+    #f8d3c8;
   opacity: 0.92;
 }
 
 html[data-theme="dark"] .adm-glass-root .modal-backdrop {
   background:
     radial-gradient(ellipse 80% 60% at 12% 8%, rgba(255, 138, 61, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 55% at 88% 10%, rgba(255, 79, 154, 0.3) 0%, transparent 50%),
-    radial-gradient(ellipse 75% 60% at 90% 88%, rgba(139, 92, 255, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 55% at 10% 90%, rgba(47, 184, 255, 0.28) 0%, transparent 50%),
-    rgba(10, 10, 12, 0.88);
+    radial-gradient(ellipse 70% 55% at 88% 10%, rgba(232, 38, 90, 0.3) 0%, transparent 50%),
+    radial-gradient(ellipse 75% 60% at 90% 88%, rgba(255, 110, 70, 0.25) 0%, transparent 55%),
+    #0c0a0a;
   opacity: 1;
 }
 
@@ -207,7 +214,7 @@ html[data-theme="dark"] .adm-glass-root .modal-backdrop {
   border: 2px solid transparent;
   background:
     linear-gradient(var(--glass-card-bg), var(--glass-card-bg)) padding-box,
-    linear-gradient(120deg, #ff8a3d, #ff4f9a, #8b5cff, #2fb8ff) border-box;
+    var(--glass-icon-gradient) border-box;
   box-shadow: var(--glass-selected-shadow);
 }
 
@@ -241,14 +248,14 @@ html[data-theme="dark"] .adm-glass__value {
   border: 2px solid transparent;
   background:
     linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.55)) padding-box,
-    linear-gradient(120deg, #ff8a3d, #ff4f9a, #8b5cff, #2fb8ff) border-box;
+    var(--glass-icon-gradient) border-box;
   box-shadow: var(--glass-selected-shadow);
 }
 
 html[data-theme="dark"] .adm-glass__value--selected {
   background:
     linear-gradient(rgba(58, 58, 60, 0.85), rgba(58, 58, 60, 0.85)) padding-box,
-    linear-gradient(120deg, #ff8a3d, #ff4f9a, #8b5cff, #2fb8ff) border-box;
+    var(--glass-icon-gradient) border-box;
 }
 
 .adm-glass__key {
@@ -363,7 +370,7 @@ html[data-theme="dark"] .adm-glass__value--selected {
 
 .adm-glass__btn--secondary:hover:not(:disabled) {
   background: #fff;
-  box-shadow: 0 4px 12px -4px rgba(60, 20, 90, 0.35), inset 0 0 0 0.5px var(--glass-btn-secondary-border);
+  box-shadow: 0 4px 12px -4px rgba(120, 40, 20, 0.28), inset 0 0 0 0.5px var(--glass-btn-secondary-border);
 }
 
 html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
@@ -375,12 +382,12 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
   background-image: var(--glass-gradient);
   background-size: 160% 100%;
   background-position: 0% 50%;
-  box-shadow: 0 8px 24px -10px rgba(139, 92, 255, 0.55);
+  box-shadow: 0 8px 24px -10px rgba(216, 31, 79, 0.45);
 }
 
 .adm-glass__btn--primary:hover:not(:disabled) {
   background-position: 100% 50%;
-  box-shadow: 0 12px 32px -10px rgba(139, 92, 255, 0.7);
+  box-shadow: 0 12px 32px -10px rgba(216, 31, 79, 0.45);
 }
 
 .adm-glass__btn--ghost {
@@ -437,7 +444,7 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
     animation: none !important;
   }
   .adm-glass__val--after {
-    color: #ff3d8b;
+    color: var(--glass-mark-ink);
     background: none;
     -webkit-background-clip: unset;
     background-clip: unset;
@@ -495,6 +502,10 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
 /* Languages admin page reuses the same glass tokens — no second token set. */
 .adm-glass--page {
   color: var(--glass-ink);
+}
+
+html[data-theme="light"] .admin-terminal:has(.adm-glass--page) {
+  background: #f5f6f8;
 }
 
 .adm-glass--page .adm-glass__title,
@@ -559,7 +570,7 @@ html[data-theme="dark"] .adm-glass__btn--secondary:hover:not(:disabled) {
   background-image: var(--glass-gradient);
   background-size: 160% 100%;
   background-position: 0% 50%;
-  box-shadow: 0 8px 24px -10px rgba(139, 92, 255, 0.55);
+  box-shadow: 0 8px 24px -10px rgba(216, 31, 79, 0.45);
 }
 
 .adm-glass .adm-btn-secondary,
@@ -613,7 +624,7 @@ html[data-theme="dark"] .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
 }
 
 .adm-glass__mail[aria-current="true"] {
-  background: rgba(139, 92, 255, 0.13);
+  background: var(--glass-selected-bg);
 }
 
 .adm-glass__mail:focus-visible,
@@ -631,7 +642,7 @@ html[data-theme="dark"] .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
 }
 
 .adm-glass__dot--new {
-  background: #8b5cff;
+  background: var(--glass-mark);
 }
 
 .adm-glass__dot--warn {
