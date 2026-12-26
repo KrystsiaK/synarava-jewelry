@@ -91,6 +91,8 @@ export function ReviewDetail({
 
   function translate(codes: string[]) {
     if (codes.length === 1) openTab(codes[0]);
+    // Outside the transition: inside it React holds the update back until the translation is done.
+    setTranslating(codes[0]);
     startTransition(async () => {
       for (const code of codes) {
         setTranslating(code);
@@ -217,7 +219,7 @@ export function ReviewDetail({
               tabId={(code) => `review-tab-${code}`}
               panelId={() => "review-copy"}
               trailing={
-                todo.length > 0 ? (
+                todo.some((row) => row.code !== active) ? (
                   <AdminButton
                     variant="secondary"
                     disabled={busy}
