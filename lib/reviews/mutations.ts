@@ -252,68 +252,44 @@ export async function updateProductReviewOriginal(input: {
  * unused, so choosing a wrong language and going back loses nothing. A plain
  * duplicate of the original is dropped.
  */
+export async function changeProductReviewLocaleInTx(
+  tx: Prisma.TransactionClient,
+  input: {
+    id: string;
+    locale: string;
+    confirmed?: boolean;
+  },
+): Promise<ReviewTranslationCopy[]> {
+  const locale = input.locale.trim().toLowerCase();
+  const review = await tx.productReview.findUnique({
+    where: { id: input.id },
+    select: { locale: true, body: true, translations: { where: { locale } } },
+  });
+  if (!review) throw new Error("Review not found.");
+
+  const [displaced] = review.translations;
+  if (displaced?.body.trim() === review.body.trim()) {
+    await tx.productReviewTranslation.delete({ where: { id: displaced.id } });
+  } else if (displaced && detectReviewLanguage(displaced.body) === review.locale.toLowerCase()) {
+    await tx.productReviewTranslation.update({
+      where: { id: displaced.id },
+      data: { locale: review.locale.toLowerCase() },
+    });
+  }
+  const updated = await tx.productReview.update({
+    where: { id: input.id },
+    data: { locale, ...(input.confirmed ? { localeConfirmed: true } : {}) },
+    select: { translations: { select: { locale: true, title: true, body: true } } },
+  });
+  return updated.translations;
+}
+
 export async function changeProductReviewLocale(input: {
   id: string;
   locale: string;
   /** An admin chose it by hand, so detection must respect it from now on. */
   confirmed?: boolean;
 }): Promise<ReviewTranslationCopy[]> {
-  const locale = input.locale.trim().toLowerCase();
-  return db.$transaction(async (tx) => {
-    const review = await tx.productReview.findUnique({
-      where: { id: input.id },
-      select: { locale: true, body: true, translations: { where: { locale } } },
-    });
-    if (!review) throw new Error("Review not found.");
-
-    const [displaced] = review.translations;
-    if (displaced?.body.trim() === review.body.trim()) {
-      await tx.productReviewTranslation.delete({ where: { id: displaced.id } });
-    } else if (displaced && detectReviewLanguage(displaced.body) === review.locale.toLowerCase()) {
-      await tx.productReviewTranslation.update({
-        where: { id: displaced.id },
-        data: { locale: review.locale.toLowerCase() },
-      });
-    }
-    const updated = await tx.productReview.update({
-      where: { id: input.id },
-      data: { locale, ...(input.confirmed ? { localeConfirmed: true } : {}) },
-      select: { translations: { select: { locale: true, title: true, body: true } } },
-    });
-    return updated.translations;
-  });
+  return db.$transaction((tx) => changeProductReviewLocaleInTx(tx, input));
 }
 
-/** Upsert one non-original locale translation (admin-prepared). */
-export async function upsertProductReviewTranslation(input: {
-  reviewId: string;
-  locale: string;
-  title: string;
-  body: string;
-}): Promise<void> {
-  const locale = input.locale.trim().toLowerCase();
-  const review = await db.productReview.findUnique({
-    where: { id: input.reviewId },
-    select: { locale: true },
-  });
-  if (!review) throw new Error("Review not found.");
-  if (review.locale.toLowerCase() === locale) {
-    throw new Error("Original locale does not use a translation row.");
-  }
-
-  await db.productReviewTranslation.upsert({
-    where: {
-      reviewId_locale: { reviewId: input.reviewId, locale },
-    },
-    create: {
-      reviewId: input.reviewId,
-      locale,
-      title: input.title,
-      body: input.body,
-    },
-    update: {
-      title: input.title,
-      body: input.body,
-    },
-  });
-}

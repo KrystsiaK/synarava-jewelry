@@ -203,6 +203,11 @@ export { AdminImmediateFileButton } from "@/components/admin/shared/admin-immedi
 export { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 
 export {
+  AdminUnsavedBar,
+  type AdminUnsavedBarProps,
+} from "@/components/admin/shared/admin-unsaved-bar";
+
+export {
   CatalogConflictStatus,
   CatalogConflictRowBadges,
 } from "@/components/admin/shared/catalog-conflict-signals";

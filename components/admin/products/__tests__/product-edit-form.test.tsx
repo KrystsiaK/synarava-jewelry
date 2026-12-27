@@ -518,7 +518,7 @@ describe("EditProductForm", () => {
     await user.keyboard("lava-band");
     expect(slug).toHaveValue("lava-band");
 
-    await user.click(screen.getByRole("tab", { name: "Português" }));
+    await user.click(screen.getByRole("tab", { name: "Português, Unsaved changes" }));
     expect(screen.getByRole("textbox", { name: /Slug/ })).toHaveValue("lava-band");
     expect(screen.queryByLabelText(/URL handle/i)).not.toBeInTheDocument();
   });
