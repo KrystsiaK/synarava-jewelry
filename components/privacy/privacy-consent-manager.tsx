@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { CookiePreferencesForm } from "@/components/privacy/cookie-preferences-form";
 import { AnimatedModal } from "@/components/ui/animated-modal";
@@ -178,6 +179,8 @@ export function PrivacyConsentManager({
   nonce?: string;
 }) {
   const { t, locale } = useTranslations();
+  // The card is for shoppers: in the admin it covered the sign-in button.
+  const isAdmin = usePathname()?.startsWith("/admin");
   const [consent, setConsent] = useState<PrivacyConsent | null>(() => parsePrivacyConsent(initialConsent));
   const [draft, setDraft] = useState<PrivacyConsentChoices>(() => consent ?? DEFAULT_PRIVACY_CHOICES);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -263,7 +266,7 @@ export function PrivacyConsentManager({
 
       <ConsentDestinations consent={consent} gtmId={gtmId} metaPixelId={metaPixelId} claritySiteId={claritySiteId} nonce={nonce} />
 
-      {!consent && !preferencesOpen ? (
+      {!consent && !preferencesOpen && !isAdmin ? (
         <section
           aria-labelledby="privacy-consent-title"
           className="fixed inset-x-0 bottom-0 z-[70] drop-shadow-[0_-6px_24px_rgb(0_0_0/0.3)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[31.25rem] sm:max-w-[calc(100vw-3rem)]"
