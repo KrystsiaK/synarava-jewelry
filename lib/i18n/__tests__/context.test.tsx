@@ -177,6 +177,6 @@ describe("TranslationProvider (REV-20)", () => {
         <CartLabel />
       </TranslationProvider>,
     );
-    expect(html).toContain("es:Cesta");
+    expect(html.replace(/<!--.*?-->/g, "")).toContain("es:Cesta");
   });
 });
