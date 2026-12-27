@@ -2217,16 +2217,27 @@ body.admin-mode .artifact-footer {
   --adm-border-strong: rgba(216, 182, 106, 0.42);
   --adm-accent: #d8b66a;
   --adm-accent-soft: rgba(216, 182, 106, 0.12);
-  /* Language frame — not the Shopify cool / Synarava gold of the inner tabs */
-  --adm-locale-en: #d8b66a;
-  --adm-locale-pt: #9dbe93;
-  --adm-locale-ru: #9bb6d4;
-  --adm-locale-es: #eda58c;
-  --adm-locale-fr: #b8addf;
-  --adm-locale-it: #84cdb9;
-  --adm-locale-de: #e3a5bc;
-  --adm-locale-pl: #cfc08f;
-  --adm-locale-other: #b9b5ae;
+  /* Language frame — one set for both themes */
+  --adm-locale-en: #ffb92e;
+  --adm-locale-pt: #4ccb7f;
+  --adm-locale-ru: #5cb0ff;
+  --adm-locale-es: #ff8a66;
+  --adm-locale-fr: #ff94bb;
+  --adm-locale-it: #3fcbc0;
+  --adm-locale-de: #cfe04a;
+  --adm-locale-pl: #ff7f86;
+  --adm-locale-other: #a9a9b0;
+  --adm-locale-original: #a9a9b0;
+  --adm-locale-en-gradient: linear-gradient(120deg, #ffd95a, #ff9f2e);
+  --adm-locale-pt-gradient: linear-gradient(120deg, #9be86a, #2fc48d);
+  --adm-locale-ru-gradient: linear-gradient(120deg, #7fd8ff, #5b9dff);
+  --adm-locale-es-gradient: linear-gradient(120deg, #ffb36b, #ff7a6b);
+  --adm-locale-fr-gradient: linear-gradient(120deg, #ffb3c1, #ff85b0);
+  --adm-locale-it-gradient: linear-gradient(120deg, #7be8c4, #34bfd0);
+  --adm-locale-de-gradient: linear-gradient(120deg, #eef07a, #b4cf2f);
+  --adm-locale-pl-gradient: linear-gradient(120deg, #ffa3a0, #f2606e);
+  --adm-locale-other-gradient: linear-gradient(120deg, #d0d0d6, #9d9da6);
+  --adm-locale-original-gradient: linear-gradient(120deg, #d0d0d6, #9d9da6);
   /* Apple system blue — info mark only, kept off the gold accent */
   --adm-info: #4c9eff;
   --adm-info-soft: rgba(76, 158, 255, 0.16);
@@ -2329,15 +2340,6 @@ html[data-theme="light"] .admin-modal-root {
   --adm-border-strong: rgba(138, 102, 31, 0.46);
   --adm-accent: #7b5b1c;
   --adm-accent-soft: rgba(138, 102, 31, 0.1);
-  --adm-locale-en: #e0b84a;
-  --adm-locale-pt: #7eae80;
-  --adm-locale-ru: #6f97c8;
-  --adm-locale-es: #e58c6e;
-  --adm-locale-fr: #9d90d6;
-  --adm-locale-it: #58b59c;
-  --adm-locale-de: #d886a6;
-  --adm-locale-pl: #bfa95f;
-  --adm-locale-other: #aeaaa3;
   --adm-info: #0071e3;
   --adm-info-soft: rgba(0, 113, 227, 0.12);
   --adm-success: #456229;
@@ -4606,15 +4608,21 @@ body.admin-mode .ui-tooltip,
    keeps the edge on --adm-border no matter the inline color. */
 .adm-panel.adm-locale-frame,
 .adm-locale-frame {
-  border-style: solid;
-  border-width: 3px;
-  border-color: var(--locale-tone-accent, var(--adm-border));
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--adm-panel), var(--adm-panel)) padding-box,
+    var(--locale-tone-gradient, linear-gradient(var(--adm-border), var(--adm-border))) border-box;
+  background-color: var(--adm-panel);
   transition: border-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* 3px locale frame → well fill must track the inner curve, not the outer. */
+/* 2px locale frame → well fill must track the inner curve, not the outer. */
 .adm-panel.adm-locale-frame {
-  --adm-panel-inner-radius: calc(var(--adm-panel-radius) - 3px);
+  --adm-panel-inner-radius: calc(var(--adm-panel-radius) - 2px);
+}
+
+.adm-locale-frame .adm-panel__header {
+  background: var(--adm-panel);
 }
 
 .adm-panel__header {
@@ -5211,59 +5219,45 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 8px;
 }
 
 .adm-locale-tab {
   --adm-locale-chip: var(--adm-ink);
-  --adm-locale-chip-ink: #1a1612;
+  --adm-locale-chip-gradient: linear-gradient(var(--adm-ink), var(--adm-ink));
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-sans), sans-serif;
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1;
-  text-transform: uppercase;
   box-sizing: border-box;
-  border: 0;
-  border-radius: 0.625rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
   min-width: 2.75rem;
-  min-height: 2rem;
+  height: 36px;
   padding: 0 0.85rem;
   cursor: pointer;
-  background: color-mix(in srgb, var(--adm-locale-chip) 34%, var(--adm-panel));
-  color: var(--adm-locale-chip);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
+  background:
+    linear-gradient(var(--adm-panel), var(--adm-panel)) padding-box,
+    var(--adm-locale-chip-gradient) border-box;
+  color: var(--adm-ink);
   transition:
     color 180ms cubic-bezier(0.23, 1, 0.32, 1),
     background 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
     transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-html[data-theme="light"] .adm-locale-tab {
-  background: color-mix(in srgb, var(--adm-locale-chip) 78%, white);
-  color: var(--adm-locale-chip-ink);
+.adm-locale-tab[data-empty="true"] {
+  color: var(--adm-muted);
 }
 
-html[data-theme="light"] .adm-locale-tab[data-active="true"],
 .adm-locale-tab[data-active="true"] {
-  background: var(--adm-locale-chip);
-  color: var(--adm-locale-chip-ink);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 48%, transparent),
-    0 1px 2px rgba(0, 0, 0, 0.14);
-}
-
-.adm-locale-tab:hover:not([data-active="true"]) {
-  background: color-mix(in srgb, var(--adm-locale-chip) 48%, var(--adm-panel));
-}
-
-html[data-theme="light"] .adm-locale-tab:hover:not([data-active="true"]) {
-  background: color-mix(in srgb, var(--adm-locale-chip) 90%, white);
+  background: var(--adm-locale-chip-gradient);
+  color: #1d1d1f;
 }
 
 .adm-locale-tab:focus-visible {
@@ -5273,6 +5267,14 @@ html[data-theme="light"] .adm-locale-tab:hover:not([data-active="true"]) {
 
 .adm-locale-tab:active {
   transform: scale(0.97);
+}
+
+.adm-locale-tab__pencil {
+  width: 13px;
+  height: 13px;
+  margin-inline-start: 6px;
+  color: inherit;
+  flex-shrink: 0;
 }
 
 .adm-locale-tab__marks {
@@ -5291,7 +5293,6 @@ html[data-theme="light"] .adm-locale-tab:hover:not([data-active="true"]) {
   box-shadow: 0 0 0 1.5px var(--adm-panel);
 }
 
-.adm-locale-tab__pip[data-tone="dirty"],
 .adm-locale-tab__pip[data-tone="conflict"] {
   background: var(--adm-warning);
 }

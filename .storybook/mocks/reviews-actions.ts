@@ -10,11 +10,7 @@ export async function deleteProductReviewPhotoAction() {
   return { success: "Photo deleted." };
 }
 
-export async function saveProductReviewOriginalAction() {
-  return { success: "Saved" };
-}
-
-export async function saveProductReviewTranslationAction() {
+export async function saveProductReviewCopyAction() {
   return { success: "Saved" };
 }
 
@@ -23,7 +19,7 @@ export async function changeProductReviewLocaleAction() {
 }
 
 export async function translateProductReviewAction() {
-  return { error: "Not available in Storybook" };
+  return { title: "", body: "Storybook draft translation." };
 }
 
 export type AdminReviewsActionState = {
