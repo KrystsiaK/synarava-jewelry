@@ -74,10 +74,11 @@ export function ReviewsCms({
   const [isOpen, setIsOpen] = useState(false);
   const [phoneList, setPhoneList] = useState(false);
   const [confirming, setConfirming] = useState<"hide" | "publish" | "discard-all" | null>(null);
-  const [saveAllError, setSaveAllError] = useState<string | undefined>();
+  /** Shown only while the drafts are the ones that failed. */
+  const [saveAllError, setSaveAllError] = useState<{ drafts: unknown; message: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const inboxRef = useRef<HTMLElement>(null);
-  useReviewsDrafts();
+  const drafts = useReviewsDrafts();
   const { leaveModal } = useUnsavedChangesGuard(reviewsDraftStore.hasDrafts());
 
   useEffect(() => {
@@ -157,12 +158,11 @@ export function ReviewsCms({
         }
       }
       if (allSaved) {
-        setSaveAllError(undefined);
         pushToast({ message: "Saved.", tone: "success" });
         return;
       }
       const message = errors[0] ?? "Could not save the review.";
-      setSaveAllError(message);
+      setSaveAllError({ drafts: reviewsDraftStore.getSnapshot(), message });
       pushToast({ message, tone: "error" });
     });
   }
@@ -290,7 +290,7 @@ export function ReviewsCms({
             saveLabel="Save all"
             saveVariant="secondary"
             pending={isPending}
-            error={saveAllError}
+            error={saveAllError?.drafts === drafts ? saveAllError.message : undefined}
             onDiscard={() => setConfirming("discard-all")}
             onSave={saveAll}
           />
@@ -363,7 +363,6 @@ export function ReviewsCms({
         onCancel={() => setConfirming(null)}
         onConfirm={() => {
           reviewsDraftStore.discardAll();
-          setSaveAllError(undefined);
           setConfirming(null);
         }}
       />

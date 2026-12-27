@@ -15,6 +15,8 @@ export type AdminUnsavedBarProps = {
 
 /**
  * Sticky unsaved-changes bar. One chrome for a single record and for a list.
+ * The negative offsets cancel the bottom padding of `.admin-content` (admin layout),
+ * so the bar sits on the screen edge with no text showing under it.
  */
 export function AdminUnsavedBar({
   label,
@@ -29,7 +31,7 @@ export function AdminUnsavedBar({
   return (
     <div
       data-component="AdminUnsavedBar"
-      className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3"
+      className="sticky -bottom-4 z-10 md:-bottom-6 xl:-bottom-8 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3"
       style={{
         background: "var(--adm-panel, #ffffff)",
         borderColor: "var(--adm-border, rgba(66, 55, 42, 0.18))",

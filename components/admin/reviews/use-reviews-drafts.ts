@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { saveProductReviewCopyAction } from "@/app/admin/actions/reviews";
-import { createDraftStore, sameText, type DraftSnapshot } from "@/lib/admin/draft-store";
+import { createDraftStore, sameText } from "@/lib/admin/draft-store";
 import type { AdminReviewListItem } from "@/lib/reviews/queries";
 import { reviewLanguage, reviewLanguageLabel } from "@/lib/reviews/translations";
 
@@ -15,29 +15,32 @@ export type DraftCopy = { title: string; body: string };
 const store = createDraftStore(REVIEWS_DRAFT_STORAGE_KEY);
 const SEP = "\u001f";
 
-function fieldId(reviewId: string, locale: string, field: "title" | "body"): string {
-  return `${reviewId}${SEP}${locale}${SEP}${field}`;
+/** Title and text are one draft: an untouched half keeps its saved text off this page too. */
+function draftId(reviewId: string, locale: string): string {
+  return `${reviewId}${SEP}${locale}`;
 }
 
-function parseFieldId(itemId: string): { reviewId: string; locale: string; field: "title" | "body" } | null {
-  const [reviewId, locale, field] = itemId.split(SEP);
-  if (!reviewId || !locale || (field !== "title" && field !== "body")) return null;
-  return { reviewId, locale, field };
+function pack(copy: DraftCopy): string {
+  return `${copy.title}${SEP}${copy.body}`;
 }
 
-export function savedCopy(item: AdminReviewListItem, locale: string): DraftCopy {
+function unpack(text: string): DraftCopy {
+  const at = text.indexOf(SEP);
+  return { title: text.slice(0, at), body: text.slice(at + 1) };
+}
+
+function draftOf(reviewId: string, locale: string): { base: DraftCopy; value: DraftCopy } | null {
+  const draft = store.getSnapshot()[draftId(reviewId, locale)];
+  return draft ? { base: unpack(draft.base), value: unpack(draft.value) } : null;
+}
+
+export function savedCopy(
+  item: Pick<AdminReviewListItem, "title" | "body"> & { translations: (DraftCopy & { locale: string })[] },
+  locale: string,
+): DraftCopy {
   if (locale === ORIGINAL_LOCALE) return { title: item.title, body: item.body };
   const row = item.translations.find((entry) => entry.locale.toLowerCase() === locale);
   return row ? { title: row.title, body: row.body } : { title: "", body: "" };
-}
-
-function snapshot(): DraftSnapshot {
-  store.hydrate();
-  return store.getSnapshot();
-}
-
-function fieldOf(reviewId: string, locale: string, field: "title" | "body") {
-  return snapshot()[fieldId(reviewId, locale, field)];
 }
 
 export const reviewsDraftStore = {
@@ -45,87 +48,52 @@ export const reviewsDraftStore = {
   getSnapshot: store.getSnapshot,
   getServerSnapshot: store.getServerSnapshot,
   hasDrafts() {
-    return Object.keys(snapshot()).length > 0;
+    return Object.keys(store.getSnapshot()).length > 0;
   },
   reviewIds() {
-    const ids = new Set<string>();
-    for (const itemId of Object.keys(snapshot())) {
-      const parsed = parseFieldId(itemId);
-      if (parsed) ids.add(parsed.reviewId);
-    }
-    return [...ids];
+    return [...new Set(Object.keys(store.getSnapshot()).map((id) => id.split(SEP)[0]))];
   },
   dirtyLocales(reviewId: string) {
-    const locales = new Set<string>();
-    for (const itemId of Object.keys(snapshot())) {
-      const parsed = parseFieldId(itemId);
-      if (parsed?.reviewId === reviewId) locales.add(parsed.locale);
-    }
-    return [...locales];
+    return Object.keys(store.getSnapshot())
+      .map((id) => id.split(SEP))
+      .filter(([id]) => id === reviewId)
+      .map(([, locale]) => locale);
   },
-  getCopy(reviewId: string, locale: string, saved?: DraftCopy): DraftCopy | null {
-    const title = fieldOf(reviewId, locale, "title");
-    const body = fieldOf(reviewId, locale, "body");
-    if (!title && !body) return null;
-    return {
-      title: title?.value ?? saved?.title ?? "",
-      body: body?.value ?? saved?.body ?? "",
-    };
+  getCopy(reviewId: string, locale: string): DraftCopy | null {
+    return draftOf(reviewId, locale)?.value ?? null;
   },
-  getBase(reviewId: string, locale: string, saved?: DraftCopy): DraftCopy | null {
-    const title = fieldOf(reviewId, locale, "title");
-    const body = fieldOf(reviewId, locale, "body");
-    if (!title && !body) return null;
-    return {
-      title: title?.base ?? saved?.title ?? "",
-      body: body?.base ?? saved?.body ?? "",
-    };
+  getBase(reviewId: string, locale: string): DraftCopy | null {
+    return draftOf(reviewId, locale)?.base ?? null;
   },
   readCopy(reviewId: string, locale: string, saved: DraftCopy): DraftCopy {
-    return this.getCopy(reviewId, locale, saved) ?? saved;
+    return this.getCopy(reviewId, locale) ?? saved;
   },
   set(reviewId: string, locale: string, field: "title" | "body", value: string, saved: DraftCopy) {
-    const currentTitle = fieldOf(reviewId, locale, "title");
-    const currentBody = fieldOf(reviewId, locale, "body");
-    const titleBase = currentTitle?.base ?? saved.title;
-    const bodyBase = currentBody?.base ?? saved.body;
-    const titleValue = field === "title" ? value : (currentTitle?.value ?? saved.title);
-    const bodyValue = field === "body" ? value : (currentBody?.value ?? saved.body);
-    store.set(fieldId(reviewId, locale, "title"), { base: titleBase, value: titleValue });
-    store.set(fieldId(reviewId, locale, "body"), { base: bodyBase, value: bodyValue });
-    if (sameText(titleValue, titleBase) && sameText(bodyValue, bodyBase)) {
-      store.reset(fieldId(reviewId, locale, "title"));
-      store.reset(fieldId(reviewId, locale, "body"));
-    }
-  },
-  rebase(reviewId: string, locale: string, nextBase: DraftCopy) {
-    const title = fieldOf(reviewId, locale, "title");
-    const body = fieldOf(reviewId, locale, "body");
-    if (!title && !body) return;
-    store.set(fieldId(reviewId, locale, "title"), {
-      base: nextBase.title,
-      value: title?.value ?? nextBase.title,
+    const draft = draftOf(reviewId, locale) ?? { base: saved, value: saved };
+    store.set(draftId(reviewId, locale), {
+      base: pack(draft.base),
+      value: pack({ ...draft.value, [field]: value }),
     });
-    store.set(fieldId(reviewId, locale, "body"), {
-      base: nextBase.body,
-      value: body?.value ?? nextBase.body,
+  },
+  /** Someone else saved first: keep what was typed here, take their text in the untouched half. */
+  rebase(reviewId: string, locale: string, nextBase: DraftCopy) {
+    const draft = draftOf(reviewId, locale);
+    if (!draft) return;
+    const keep = (field: "title" | "body") =>
+      sameText(draft.value[field], draft.base[field]) ? nextBase[field] : draft.value[field];
+    store.set(draftId(reviewId, locale), {
+      base: pack(nextBase),
+      value: pack({ title: keep("title"), body: keep("body") }),
     });
   },
   discardReview(reviewId: string) {
-    for (const itemId of Object.keys(snapshot())) {
-      const parsed = parseFieldId(itemId);
-      if (parsed?.reviewId === reviewId) store.reset(itemId);
-    }
+    for (const locale of this.dirtyLocales(reviewId)) store.reset(draftId(reviewId, locale));
   },
   discardAll() {
     store.reset();
   },
   markSaved(reviewId: string, locale: string, sent: DraftCopy) {
-    const title = fieldOf(reviewId, locale, "title");
-    const body = fieldOf(reviewId, locale, "body");
-    if (!title && !body) return;
-    store.markSaved(fieldId(reviewId, locale, "title"), sent.title);
-    store.markSaved(fieldId(reviewId, locale, "body"), sent.body);
+    store.markSaved(draftId(reviewId, locale), pack(sent));
   },
   resetForTests() {
     store.resetForTests();
@@ -140,19 +108,6 @@ export function useReviewsDrafts() {
   );
 }
 
-function currentCopyFromSaved(
-  copy: {
-    title: string;
-    body: string;
-    translations: { locale: string; title: string; body: string }[];
-  },
-  locale: string,
-): DraftCopy {
-  if (locale === ORIGINAL_LOCALE) return { title: copy.title, body: copy.body };
-  const row = copy.translations.find((entry) => entry.locale.toLowerCase() === locale);
-  return row ? { title: row.title, body: row.body } : { title: "", body: "" };
-}
-
 export async function saveReview(input: {
   reviewId: string;
   item?: AdminReviewListItem;
@@ -160,19 +115,10 @@ export async function saveReview(input: {
 }): Promise<{ saved: boolean; error?: string }> {
   const locales = reviewsDraftStore.dirtyLocales(input.reviewId);
   const copies = locales.flatMap((locale) => {
-    const saved = input.item
-      ? savedCopy(input.item, locale)
-      : reviewsDraftStore.getBase(input.reviewId, locale);
-    if (!saved) return [];
-    const value = reviewsDraftStore.readCopy(input.reviewId, locale, saved);
-    const base = reviewsDraftStore.getBase(input.reviewId, locale, saved) ?? saved;
-    return [{
-      locale,
-      title: value.title,
-      body: value.body,
-      baseTitle: base.title,
-      baseBody: base.body,
-    }];
+    const value = reviewsDraftStore.getCopy(input.reviewId, locale);
+    const base = reviewsDraftStore.getBase(input.reviewId, locale);
+    if (!value || !base) return [];
+    return [{ locale, ...value, baseTitle: base.title, baseBody: base.body }];
   });
   if (copies.length === 0) return { saved: true };
 
@@ -192,7 +138,12 @@ export async function saveReview(input: {
     };
   }
 
-  const result = await saveProductReviewCopyAction({ reviewId: input.reviewId, copies });
+  // A lost connection must not replace the screen or stop Save all: the draft stays.
+  const result = await saveProductReviewCopyAction({ reviewId: input.reviewId, copies }).catch(
+    (): Awaited<ReturnType<typeof saveProductReviewCopyAction>> => ({
+      error: "Could not reach the server. Your text is kept, save again.",
+    }),
+  );
   if (result.copy) {
     input.onItemChange?.({
       locale: result.copy.locale,
@@ -208,7 +159,7 @@ export async function saveReview(input: {
         reviewsDraftStore.rebase(
           input.reviewId,
           locale,
-          currentCopyFromSaved(result.copy, locale),
+          savedCopy(result.copy, locale),
         );
       }
     }

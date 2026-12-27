@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 const pushToast = vi.hoisted(() => vi.fn());
 
@@ -89,8 +91,8 @@ const misfiled: AdminReviewListItem = {
   translations: [{ locale: "en", title: "", body: "I really like the bracelet and wear it daily." }],
 };
 
-function renderInbox(items: AdminReviewListItem[]) {
-  render(
+function inbox(items: AdminReviewListItem[]) {
+  return (
     <ReviewsCms
       initialPage={{ items, total: items.length, page: 1, pageSize: 100 }}
       initialListState={{
@@ -100,8 +102,12 @@ function renderInbox(items: AdminReviewListItem[]) {
       }}
       localeTabs={localeTabs}
       requiredTranslationLocales={["en", "pt", "ru"]}
-    />,
+    />
   );
+}
+
+function renderInbox(items: AdminReviewListItem[]) {
+  render(inbox(items));
   return userEvent.setup();
 }
 
@@ -328,6 +334,62 @@ describe("ReviewsCms", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
+  it("saves the untouched title too when the review is no longer in the list", async () => {
+    const user = renderInbox([pending, misfiled]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    cleanup();
+    renderInbox([misfiled]);
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    await waitFor(() => expect(reviewsDraftStore.hasDrafts()).toBe(false));
+    expect(saveProductReviewCopyAction).toHaveBeenCalledWith({
+      reviewId: "r1",
+      copies: [
+        { locale: "original", title: "Beautiful", body: "Love it!", baseTitle: "Beautiful", baseBody: "Love it" },
+      ],
+    });
+  });
+
+  it("keeps the screen and the text when the connection drops, and still saves the rest", async () => {
+    const user = renderInbox([pending, misfiled]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: /Natalya/ }));
+    await user.type(panel().getByLabelText("Text"), "!");
+    vi.mocked(saveProductReviewCopyAction).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server");
+    expect(reviewsDraftStore.reviewIds()).toEqual(["r1"]);
+  });
+
+  it("drops the Save all error once the drafts change", async () => {
+    const user = renderInbox([pending, misfiled]);
+    await user.type(panel().getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: /Natalya/ }));
+    vi.mocked(saveProductReviewCopyAction).mockResolvedValueOnce({ error: "Changed elsewhere." });
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Changed elsewhere.");
+    await user.type(panel().getByLabelText("Text"), "!");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the draft after a reload without a hydration mismatch", async () => {
+    const browser = globalThis.window;
+    vi.stubGlobal("window", undefined);
+    const html = renderToString(inbox([pending]));
+    vi.stubGlobal("window", browser);
+    sessionStorage.setItem(
+      "adm-draft:reviews",
+      JSON.stringify({ "r1\u001foriginal": { base: "Beautiful\u001fLove it", value: "Beautiful\u001fTyped" } }),
+    );
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = html;
+    const onRecoverableError = vi.fn();
+    const root = await act(async () => hydrateRoot(host, inbox([pending]), { onRecoverableError }));
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(panel().getByLabelText("Text")).toHaveValue("Typed");
+    act(() => root.unmount());
+    host.remove();
+  });
+
   it("marks unsaved languages and disables publish and written-in until save", async () => {
     const user = renderInbox([pending]);
     await user.type(panel().getByLabelText("Text"), "!");
@@ -339,7 +401,7 @@ describe("ReviewsCms", () => {
     expect(language()).toHaveAttribute("title", "Save or discard your changes first");
     expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Save$/ })).toBeInTheDocument();
-    expect(screen.getByLabelText("Unsaved changes")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Original, Unsaved changes" })).toBeInTheDocument();
     expect(screen.getByText("Unsaved")).toBeInTheDocument();
   });
 

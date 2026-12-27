@@ -280,9 +280,11 @@ export function AdminLocaleTabs({
             aria-controls={panelIdFor?.(locale.code)}
             aria-selected={active === locale.code}
             aria-label={
-              emptySet.has(locale.code) && !dirtySet.has(locale.code)
-                ? `${locale.label}, Not translated yet`
-                : locale.label
+              dirtySet.has(locale.code)
+                ? `${locale.label}, Unsaved changes`
+                : emptySet.has(locale.code)
+                  ? `${locale.label}, Not translated yet`
+                  : locale.label
             }
             tabIndex={active === locale.code ? 0 : -1}
             onClick={() => onSelect(locale.code)}
@@ -304,7 +306,7 @@ export function AdminLocaleTabs({
                 className="adm-locale-tab__pencil"
                 size={13}
                 strokeWidth={2.25}
-                aria-label="Unsaved changes"
+                aria-hidden="true"
               />
             ) : null}
             {conflictSet.has(locale.code) ? (

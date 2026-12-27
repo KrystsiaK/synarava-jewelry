@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { X } from "lucide-react";
 
 import {
@@ -39,6 +39,7 @@ import {
   reviewsDraftStore,
   saveReview,
   savedCopy,
+  useReviewsDrafts,
   type DraftCopy,
 } from "./use-reviews-drafts";
 
@@ -71,16 +72,13 @@ export function ReviewDetail({
   onItemChange: (patch: Partial<AdminReviewListItem>) => void;
 }) {
   const { pushToast } = useAdminToast();
-  useSyncExternalStore(
-    reviewsDraftStore.subscribe,
-    reviewsDraftStore.getSnapshot,
-    reviewsDraftStore.getServerSnapshot,
-  );
+  const drafts = useReviewsDrafts();
   const [translating, setTranslating] = useState<string | null>(null);
   const [active, setActive] = useState(ORIGINAL_LOCALE);
   const [replaceLocale, setReplaceLocale] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [saveError, setSaveError] = useState<string | undefined>();
+  /** Shown only while the drafts are the ones that failed. */
+  const [saveError, setSaveError] = useState<{ drafts: unknown; message?: string } | null>(null);
   const [shimmer, setShimmer] = useState(false);
   const [isPending, startTransition] = useTransition();
   const busy = pending || isPending;
@@ -144,7 +142,7 @@ export function ReviewDetail({
 
   function requestTranslate(code: string) {
     if (originalDirty) return;
-    if (reviewsDraftStore.getCopy(item.id, code, savedCopy(item, code))) {
+    if (reviewsDraftStore.getCopy(item.id, code)) {
       setReplaceLocale(code);
       return;
     }
@@ -171,11 +169,10 @@ export function ReviewDetail({
         onItemChange,
       });
       if (!result.saved) {
-        setSaveError(result.error);
+        setSaveError({ drafts: reviewsDraftStore.getSnapshot(), message: result.error });
         if (result.error) pushToast({ message: result.error, tone: "error" });
         return;
       }
-      setSaveError(undefined);
       pushToast({ message: "Saved.", tone: "success" });
     });
   }
@@ -345,7 +342,7 @@ export function ReviewDetail({
           discardLabel="Discard"
           saveLabel="Save"
           pending={busy}
-          error={saveError}
+          error={saveError?.drafts === drafts ? saveError.message : undefined}
           onDiscard={() => setDiscardOpen(true)}
           onSave={onSave}
         />
@@ -390,7 +387,6 @@ export function ReviewDetail({
         onCancel={() => setDiscardOpen(false)}
         onConfirm={() => {
           reviewsDraftStore.discardReview(item.id);
-          setSaveError(undefined);
           setDiscardOpen(false);
         }}
       />

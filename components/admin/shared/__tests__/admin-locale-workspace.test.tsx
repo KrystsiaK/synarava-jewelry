@@ -246,7 +246,7 @@ describe("AdminLocaleTabs empty and unsaved marks", () => {
     expect(screen.getByRole("tab", { name: "English" })).not.toHaveAttribute("data-empty");
   });
 
-  it("marks unsaved locales with a pencil named Unsaved changes", () => {
+  it("marks unsaved locales with a pencil and says so in the tab name", () => {
     render(
       <AdminLocaleTabs
         active="en"
@@ -255,8 +255,9 @@ describe("AdminLocaleTabs empty and unsaved marks", () => {
         dirtyLocales={["pt"]}
       />,
     );
-    expect(screen.getByRole("tab", { name: "Português" })).toHaveAttribute("data-dirty", "true");
-    expect(screen.getByLabelText("Unsaved changes")).toBeInTheDocument();
+    const dirty = screen.getByRole("tab", { name: "Português, Unsaved changes" });
+    expect(dirty).toHaveAttribute("data-dirty", "true");
+    expect(dirty.querySelector(".adm-locale-tab__pencil")).toBeInTheDocument();
   });
 
   it("paints the locale gradient on the frame", () => {

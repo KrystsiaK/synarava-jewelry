@@ -611,7 +611,8 @@ html[data-theme="light"] .admin-terminal:has(.adm-glass--page) {
 .adm-glass--page .adm-glass__inbox.adm-glass__inbox {
   /* Long reading surface: secondary text at 4.5:1 or better */
   --glass-ink-secondary: #606168;
-  overflow: hidden;
+  /* clip, not hidden: hidden is a scroll box, so the save bar would not stick to the screen */
+  overflow: clip;
   padding: 0;
   scroll-margin-top: 6rem;
 }
