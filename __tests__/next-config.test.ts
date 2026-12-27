@@ -29,6 +29,12 @@ describe("Next.js deployment identity", () => {
     expect(config.experimental?.serverActions?.bodySizeLimit).toBe("12mb");
   });
 
+  it("caps the on-disk image cache that Railway bills as memory", async () => {
+    const { default: config } = await import("@/next.config");
+
+    expect(config.images?.maximumDiskCacheSize).toBe(200_000_000);
+  });
+
   it("adds an X-Robots-Tag guard to Railway staging", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("RAILWAY_ENVIRONMENT_NAME", "staging");

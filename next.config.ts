@@ -78,6 +78,9 @@ const nextConfig: NextConfig = {
     formats: ["image/webp"],
     qualities: [75, 85, 90],
     minimumCacheTTL: 31_536_000,
+    // Railway bills the page cache of these files as memory; the default cap is
+    // half of the free disk. Least recently used variants are evicted.
+    maximumDiskCacheSize: 200_000_000,
     maximumRedirects: 2,
     contentDispositionType: "inline",
     remotePatterns: [
