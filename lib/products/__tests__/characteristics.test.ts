@@ -136,6 +136,23 @@ describe("characteristicLabel / characteristicGroupLabel / characteristicUnit", 
     }
   });
 
+  it("has es/fr/it translations for every defined characteristic, group, and unit", () => {
+    const NO_TRANSLATION = "\0NO_TRANSLATION\0";
+    for (const locale of ["es", "fr", "it"] as const) {
+      for (const definition of PRODUCT_CHARACTERISTICS) {
+        const label = characteristicLabel(definition.key, NO_TRANSLATION, locale);
+        expect(label, `missing ${locale} label for "${definition.key}"`).not.toBe(NO_TRANSLATION);
+      }
+      for (const group of PRODUCT_CHARACTERISTIC_GROUPS) {
+        const label = characteristicGroupLabel(group, locale);
+        expect(label, `missing ${locale} label for group "${group}"`).not.toBe(group);
+      }
+    }
+    expect(characteristicUnit("cm", "es")).toBe("cm");
+    expect(characteristicUnit("g", "fr")).toBe("g");
+    expect(characteristicUnit("cm", "it")).toBe("cm");
+  });
+
   it("localizes units for display", () => {
     expect(characteristicUnit("cm", "ru")).toBe("см");
     expect(characteristicUnit("g", "ru")).toBe("г");
@@ -155,6 +172,19 @@ describe("characteristicLabel / characteristicGroupLabel / characteristicUnit", 
     expect(characteristicDisplayValue(value, "en")).toBe("Yes");
     expect(characteristicDisplayValue(value, "pt")).toBe("Sim");
     expect(characteristicDisplayValue(value, "ru")).toBe("Да");
+    expect(characteristicDisplayValue(value, "es")).toBe("Sí");
+    expect(characteristicDisplayValue(value, "fr")).toBe("Oui");
+    expect(characteristicDisplayValue(value, "it")).toBe("Sì");
+  });
+
+  it("falls BOOLEAN labels back to English for an unknown language instead of throwing", () => {
+    const value = {
+      key: "lead_free", label: "Lead free", group: "Compliance", valueType: "BOOLEAN" as const,
+      textValue: null, numberValue: null, booleanValue: true, unit: null, certificateUrl: null, sortOrder: 0,
+    };
+    expect(() => characteristicDisplayValue(value, "de")).not.toThrow();
+    expect(characteristicDisplayValue(value, "de")).toBe("Yes");
+    expect(characteristicDisplayValue({ ...value, booleanValue: false }, "de")).toBe("No");
   });
 
   it("resolves TEXT overlay over EN source value", () => {

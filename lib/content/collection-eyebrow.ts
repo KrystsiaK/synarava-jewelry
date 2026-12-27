@@ -1,4 +1,7 @@
 import en from "@/messages/en.json";
+import es from "@/messages/es.json";
+import fr from "@/messages/fr.json";
+import itMessages from "@/messages/it.json";
 import pt from "@/messages/pt.json";
 import ru from "@/messages/ru.json";
 import type { Locale } from "@/lib/i18n/locales";
@@ -7,6 +10,9 @@ const SHIPPED_COLLECTION_LABEL: Record<Locale, string> = {
   en: en.home.archive.collection,
   pt: pt.home.archive.collection,
   ru: ru.home.archive.collection,
+  es: es.home.archive.collection,
+  fr: fr.home.archive.collection,
+  it: itMessages.home.archive.collection,
 };
 
 /** Shipped dictionary label for the Collection / Coleção / Коллекция chrome word. */

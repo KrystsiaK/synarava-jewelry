@@ -86,6 +86,24 @@ const CHARACTERISTIC_GROUP_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<str
     Care: "Уход",
     Compliance: "Соответствие",
   },
+  es: {
+    "Dimensions & fit": "Dimensiones y ajuste",
+    "Materials & construction": "Materiales y construcción",
+    Care: "Cuidado",
+    Compliance: "Cumplimiento",
+  },
+  fr: {
+    "Dimensions & fit": "Dimensions et ajustement",
+    "Materials & construction": "Matériaux et construction",
+    Care: "Entretien",
+    Compliance: "Conformité",
+  },
+  it: {
+    "Dimensions & fit": "Dimensioni e vestibilità",
+    "Materials & construction": "Materiali e costruzione",
+    Care: "Cura",
+    Compliance: "Conformità",
+  },
 };
 
 const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, string>>> = {
@@ -125,12 +143,69 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     cadmium_free: "Без кадмия",
     nickel_free: "Без выделения никеля",
   },
+  es: {
+    size: "Talla",
+    fit_notes: "Notas de ajuste",
+    chain_length: "Longitud de la cadena",
+    adjustable_length: "Longitud ajustable",
+    material: "Material principal",
+    metal: "Metal",
+    stone_type: "Piedra / gema",
+    color: "Color",
+    finish: "Acabado",
+    plating: "Chapado",
+    origin: "País / región de origen",
+    care_instructions: "Instrucciones de cuidado",
+    reach_certified: "Certificado REACH",
+    lead_free: "Sin plomo",
+    cadmium_free: "Sin cadmio",
+    nickel_free: "Liberación sin níquel",
+  },
+  fr: {
+    size: "Taille",
+    fit_notes: "Notes d’ajustement",
+    chain_length: "Longueur de chaîne",
+    adjustable_length: "Longueur réglable",
+    material: "Matière principale",
+    metal: "Métal",
+    stone_type: "Pierre / gemme",
+    color: "Couleur",
+    finish: "Finition",
+    plating: "Placage",
+    origin: "Pays / région d’origine",
+    care_instructions: "Conseils d’entretien",
+    reach_certified: "Certifié REACH",
+    lead_free: "Sans plomb",
+    cadmium_free: "Sans cadmium",
+    nickel_free: "Sans libération de nickel",
+  },
+  it: {
+    size: "Taglia",
+    fit_notes: "Note di vestibilità",
+    chain_length: "Lunghezza della catena",
+    adjustable_length: "Lunghezza regolabile",
+    material: "Materiale principale",
+    metal: "Metallo",
+    stone_type: "Pietra / gemma",
+    color: "Colore",
+    finish: "Finitura",
+    plating: "Placcatura",
+    origin: "Paese / regione di origine",
+    care_instructions: "Istruzioni di cura",
+    reach_certified: "Certificato REACH",
+    lead_free: "Senza piombo",
+    cadmium_free: "Senza cadmio",
+    nickel_free: "Senza rilascio di nichel",
+  },
 };
 
 /** Canonical unit strings (definition.unit) → locale display. */
 const CHARACTERISTIC_UNIT_TRANSLATIONS: Partial<Record<Locale, Record<string, string>>> = {
   pt: { cm: "cm", g: "g" },
   ru: { cm: "см", g: "г" },
+  es: { cm: "cm", g: "g" },
+  fr: { cm: "cm", g: "g" },
+  it: { cm: "cm", g: "g" },
 };
 
 /** Locale-aware label for a characteristic key — falls back to the English source. */
@@ -241,15 +316,18 @@ export function readCharacteristicTextOverlayFromForm(formData: FormData, locale
   return out;
 }
 
-const BOOLEAN_LABELS: Record<Locale, { yes: string; no: string }> = {
+const BOOLEAN_LABELS: Partial<Record<Locale, { yes: string; no: string }>> = {
   en: { yes: "Yes", no: "No" },
   pt: { yes: "Sim", no: "Não" },
   ru: { yes: "Да", no: "Нет" },
+  es: { yes: "Sí", no: "No" },
+  fr: { yes: "Oui", no: "Non" },
+  it: { yes: "Sì", no: "No" },
 };
 
 export function characteristicDisplayValue(value: ProductCharacteristicValue, locale: Locale = "en") {
   if (value.valueType === "BOOLEAN") {
-    const labels = BOOLEAN_LABELS[locale];
+    const labels = BOOLEAN_LABELS[locale] ?? BOOLEAN_LABELS.en ?? { yes: "Yes", no: "No" };
     return value.booleanValue ? labels.yes : labels.no;
   }
   if (value.valueType === "NUMBER") {

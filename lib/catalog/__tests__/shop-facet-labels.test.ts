@@ -5,6 +5,8 @@ import {
   buyerFacingTagNames,
   characteristicFacetLabel,
   isBuyerFacingTagName,
+  JEWELRY_PASSPORT_VALUE_TRANSLATIONS,
+  JEWELRY_TAXONOMY_VALUE_TRANSLATIONS,
   localizeShopFacetValue,
   resolvePdpCharacteristicDisplayValue,
 } from "../shop-facet-labels";
@@ -33,6 +35,17 @@ describe("localizeShopFacetValue", () => {
     expect(localizeShopFacetValue("Necklaces", "ru")).toBe("Колье");
     expect(localizeShopFacetValue("Earrings", "pt")).toBe("Brincos");
     expect(localizeShopFacetValue("18K Gold PVD", "ru")).toBe("PVD золото 18K");
+  });
+
+  it("ships es/fr/it dictionaries with the same keys as pt", () => {
+    const ptTaxonomyKeys = Object.keys(JEWELRY_TAXONOMY_VALUE_TRANSLATIONS.pt ?? {}).sort();
+    const ptPassportKeys = Object.keys(JEWELRY_PASSPORT_VALUE_TRANSLATIONS.pt ?? {}).sort();
+    expect(ptTaxonomyKeys.length).toBeGreaterThan(0);
+    expect(ptPassportKeys.length).toBeGreaterThan(0);
+    for (const locale of ["es", "fr", "it"] as const) {
+      expect(Object.keys(JEWELRY_TAXONOMY_VALUE_TRANSLATIONS[locale] ?? {}).sort()).toEqual(ptTaxonomyKeys);
+      expect(Object.keys(JEWELRY_PASSPORT_VALUE_TRANSLATIONS[locale] ?? {}).sort()).toEqual(ptPassportKeys);
+    }
   });
 
   it("localizes catalog Shopify product types used on shop filters", () => {
