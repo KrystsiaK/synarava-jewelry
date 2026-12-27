@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { usePathname, useRouter } from "next/navigation";
 
+import { BOOTSTRAP_LOCALES } from "../locales";
+import { resetRegisteredRouteSegmentsForTests } from "../registered-route-segments";
 import { TranslationProvider, useTranslations } from "../context";
 
 const mockUsePathname = usePathname as ReturnType<typeof vi.fn>;
@@ -8,6 +11,7 @@ const mockUsePathname = usePathname as ReturnType<typeof vi.fn>;
 beforeEach(() => {
   mockUsePathname.mockReturnValue("/");
   window.history.replaceState({}, "", "/");
+  resetRegisteredRouteSegmentsForTests();
 });
 
 function CartLabel() {
@@ -153,5 +157,26 @@ describe("TranslationProvider (REV-20)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
 
     expect(useRouter().push).toHaveBeenCalledWith("/ru/shop");
+  });
+
+  it("renders Spanish immediately on /es/cart when es is in availableLocales, including server render", () => {
+    const availableLocales = [...BOOTSTRAP_LOCALES, { code: "es", name: "Español" }];
+    mockUsePathname.mockReturnValue("/es/cart");
+
+    render(
+      <TranslationProvider initialLocale="es" availableLocales={availableLocales}>
+        <CartLabel />
+      </TranslationProvider>,
+    );
+
+    expect(screen.getByText("es:Cesta")).toBeInTheDocument();
+
+    resetRegisteredRouteSegmentsForTests();
+    const html = renderToString(
+      <TranslationProvider initialLocale="es" availableLocales={availableLocales}>
+        <CartLabel />
+      </TranslationProvider>,
+    );
+    expect(html).toContain("es:Cesta");
   });
 });
