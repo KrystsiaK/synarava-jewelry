@@ -839,9 +839,9 @@
     "backToSite": "Retour au site"
   },
   "wornByYou": {
-    "eyebrow": "Index des lettres",
-    "title": "Ce qui est arrivé,",
-    "titleAccent": "et ce que l’on a ressenti",
+    "eyebrow": "Avis",
+    "title": "Ce que disent",
+    "titleAccent": "les clients",
     "shop": "Voir les pièces",
     "rating": "{rating} étoiles sur 5"
   },

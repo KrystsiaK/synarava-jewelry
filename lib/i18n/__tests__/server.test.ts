@@ -1,3 +1,4 @@
+import * as catalog from "@/lib/i18n/message-catalog";
 import { getServerTranslations } from "@/lib/i18n/server";
 
 const mocks = vi.hoisted(() => ({
@@ -22,10 +23,12 @@ describe("server translations", () => {
     expect(t("nav.cart")).toBe("Корзина");
   });
 
-  it("uses an English fallback for keys missing from the partial Russian dictionary", async () => {
+  it("uses an English fallback for keys missing from a dictionary", async () => {
+    const partial = vi.spyOn(catalog, "getFlatMessages").mockReturnValue({ "nav.cart": "Корзина" });
     const { t } = await getServerTranslations();
+    partial.mockRestore();
 
-    // shop.allProducts is translated in ru.json; pick a key still EN-only.
+    expect(t("nav.cart")).toBe("Корзина");
     expect(t("footer.returns")).toBe("Returns");
   });
 

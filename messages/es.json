@@ -839,9 +839,9 @@
     "backToSite": "Volver al sitio"
   },
   "wornByYou": {
-    "eyebrow": "Índice de cartas",
-    "title": "Lo que llegó",
-    "titleAccent": "y cómo se sintió",
+    "eyebrow": "Reseñas",
+    "title": "Lo que dicen",
+    "titleAccent": "los clientes",
     "shop": "Ver las piezas",
     "rating": "{rating} de 5 estrellas"
   },
