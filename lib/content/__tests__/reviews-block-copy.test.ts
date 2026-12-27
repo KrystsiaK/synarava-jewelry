@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import en from "@/messages/en.json";
+import es from "@/messages/es.json";
+import fr from "@/messages/fr.json";
+import itMessages from "@/messages/it.json";
 import pt from "@/messages/pt.json";
 import ru from "@/messages/ru.json";
 import { STOREFRONT_COPY_GROUPS } from "@/lib/content/storefront-copy-fields";
@@ -12,6 +15,15 @@ describe("reviews block copy", () => {
       ["Reviews", "What customers", "are saying"],
       ["Avaliações", "O que dizem", "os clientes"],
       ["Отзывы", "Что говорят", "покупатели"],
+    ]);
+  });
+
+  it("ships the plain reviews heading in Spanish, French and Italian", () => {
+    const lines = [es, fr, itMessages].map(({ wornByYou: copy }) => [copy.eyebrow, copy.title, copy.titleAccent]);
+    expect(lines).toEqual([
+      ["Reseñas", "Lo que dicen", "los clientes"],
+      ["Avis", "Ce que disent", "les clients"],
+      ["Recensioni", "Cosa dicono", "i clienti"],
     ]);
   });
 

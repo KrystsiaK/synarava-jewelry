@@ -5,6 +5,9 @@ import {
   shippedCollectionEyebrowLabel,
 } from "@/lib/content/collection-eyebrow";
 import en from "@/messages/en.json";
+import es from "@/messages/es.json";
+import fr from "@/messages/fr.json";
+import itMessages from "@/messages/it.json";
 import pt from "@/messages/pt.json";
 import ru from "@/messages/ru.json";
 
@@ -13,6 +16,15 @@ describe("formatCollectionEyebrow", () => {
     expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("en"))).toBe("Collection 02");
     expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("pt"))).toBe("Coleção 02");
     expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("ru"))).toBe("Коллекция 02");
+  });
+
+  it("localizes the Collection word for es / fr / it from shipped messages", () => {
+    expect(shippedCollectionEyebrowLabel("es")).toBe(es.home.archive.collection);
+    expect(shippedCollectionEyebrowLabel("fr")).toBe(fr.home.archive.collection);
+    expect(shippedCollectionEyebrowLabel("it")).toBe(itMessages.home.archive.collection);
+    expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("es"))).toBe(`${es.home.archive.collection} 02`);
+    expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("fr"))).toBe(`${fr.home.archive.collection} 02`);
+    expect(formatCollectionEyebrow(2, shippedCollectionEyebrowLabel("it"))).toBe(`${itMessages.home.archive.collection} 02`);
   });
 
   it("falls back to the bare label when sort order is missing", () => {
