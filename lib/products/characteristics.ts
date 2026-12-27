@@ -159,7 +159,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     reach_certified: "Certificado REACH",
     lead_free: "Sin plomo",
     cadmium_free: "Sin cadmio",
-    nickel_free: "Liberación sin níquel",
+    nickel_free: "Sin liberación de níquel",
   },
   fr: {
     size: "Taille",
