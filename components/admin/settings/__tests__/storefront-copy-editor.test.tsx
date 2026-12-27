@@ -289,6 +289,8 @@ describe("StorefrontCopyEditor", () => {
     await user.click(sharedAreaTab(/^Review texts/));
     const reviews = area("shared-reviews");
     expect(reviews.getByText("Reviews — leave a review")).toBeVisible();
+    expect(reviews.getByText("Reviews — Home and About block")).toBeVisible();
+    expect(field("shared-reviews", "Heading — first part (EN)")).toHaveAttribute("name", "en:wornByYou.title");
     expect(field("shared-reviews", "Heading (EN)")).toHaveAttribute("placeholder", "Share your experience");
     expect(screen.queryByText("Header — main links")).not.toBeVisible();
   }, 30_000);

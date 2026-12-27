@@ -51,12 +51,13 @@
   },
   "privacyConsent": {
     "eyebrow": "Opciones de privacidad",
-    "title": "Su privacidad, su elección",
-    "description": "Cookies para estadísticas y anuncios",
-    "policyLink": "Leer los detalles de las cookies",
+    "title": "Su privacidad,",
+    "titleAccent": "su elección",
+    "description": "Las cookies nos muestran qué piezas le gustan y ayudan a mostrarle publicidad relevante. Sin ellas, la tienda funciona igual.",
+    "policyLink": "Saber más",
     "acceptAll": "Aceptar",
     "rejectAll": "Rechazar",
-    "customize": "Elegir",
+    "customize": "Personalizar",
     "preferencesTitle": "Preferencias de cookies",
     "preferencesDescription": "Elija cada finalidad opcional por separado. Puede volver en cualquier momento desde Configuración de cookies en el pie de página.",
     "necessaryTitle": "Estrictamente necesarias",
@@ -838,9 +839,9 @@
     "backToSite": "Volver al sitio"
   },
   "wornByYou": {
-    "eyebrow": "Índice de cartas",
-    "title": "Lo que llegó",
-    "titleAccent": "y cómo se sintió",
+    "eyebrow": "Reseñas",
+    "title": "Lo que dicen",
+    "titleAccent": "los clientes",
     "shop": "Ver las piezas",
     "rating": "{rating} de 5 estrellas"
   },

@@ -11,6 +11,9 @@ import {
   type PrivacyConsent,
 } from "@/lib/privacy/consent";
 
+const pathname = vi.hoisted(() => ({ current: "/en" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+
 vi.mock("next/script", () => ({
   default: ({
     id,
@@ -28,6 +31,7 @@ vi.mock("next/script", () => ({
 
 describe("PrivacyConsentManager", () => {
   beforeEach(() => {
+    pathname.current = "/en";
     document.cookie = `${PRIVACY_CONSENT_COOKIE}=; Path=/; Max-Age=0`;
     Reflect.deleteProperty(window, "clarity");
   });
@@ -42,7 +46,7 @@ describe("PrivacyConsentManager", () => {
 
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Choose" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
@@ -50,11 +54,19 @@ describe("PrivacyConsentManager", () => {
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
   });
 
+  it("stays out of the admin, where it covered the sign-in button", () => {
+    pathname.current = "/admin/login";
+    render(<PrivacyConsentManager />);
+
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
+    expect(document.cookie).not.toContain(`${PRIVACY_CONSENT_COOKIE}=`);
+  });
+
   it("opens the shared preferences form from Customize on first visit", async () => {
     const user = userEvent.setup();
     render(<PrivacyConsentManager />);
 
-    await user.click(screen.getByRole("button", { name: "Choose" }));
+    await user.click(screen.getByRole("button", { name: "Customize" }));
 
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Cookie preferences" })).toBeInTheDocument();

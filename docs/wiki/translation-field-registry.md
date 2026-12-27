@@ -87,7 +87,7 @@ native resource a given page instance binds to).
 
 Derived programmatically from `STOREFRONT_COPY_KEYS`
 (`lib/content/storefront-copy-fields.ts`) so the two lists cannot drift.
-Keys target metaobject `storefront_copy.<key>` — chrome, footer, contact CTA, home Featured collections / material / final-CTA chrome (`home.archive.*`, `home.material.*`, `home.finalCta.eyebrow`), PDP continue-exploring footer (`product.continueExploring.*`), skip link / appearance (`a11y.skip`, `theme.appearance`), header-under-logo wordmark subtitle (`brand.curatedGoods` — Shared → Header; also reused in the footer wordmark), cookie consent / settings copy, and the leave-a-review form (`reviews.shareTitle`, `reviews.form.*`).
+Keys target metaobject `storefront_copy.<key>` — chrome, footer, contact CTA, home Featured collections / material / final-CTA chrome (`home.archive.*`, `home.material.*`, `home.finalCta.eyebrow`), PDP continue-exploring footer (`product.continueExploring.*`), skip link / appearance (`a11y.skip`, `theme.appearance`), header-under-logo wordmark subtitle (`brand.curatedGoods` — Shared → Header; also reused in the footer wordmark), cookie consent / settings copy, the reviews block on Home and About (`wornByYou.eyebrow`, `wornByYou.title`, `wornByYou.titleAccent`), and the leave-a-review form (`reviews.shareTitle`, `reviews.form.*`).
 Buyer review **content** translations are not storefront-copy keys: they live in
 `ProductReviewTranslation` (admin-prepared title/body per EN/PT/RU locale, same
 set as product editors) and are gated before publish.

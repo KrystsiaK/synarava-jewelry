@@ -309,6 +309,43 @@ describe("registry-driven locale routing", () => {
     expect(response.headers.get("location")).toBe("https://synarava.test/en/shop");
   });
 
+  it.each([
+    ["pt-PT,pt;q=0.9,en;q=0.8", undefined, "pt"],
+    ["ru-RU,ru;q=0.9", undefined, "ru"],
+    ["en-GB,en;q=0.9,pt;q=0.5", undefined, "en"],
+    ["de-DE,de;q=0.9", undefined, "en"],
+    ["@@@", undefined, "en"],
+    ["pt-PT,pt;q=0.9", "ru", "ru"],
+    ["pt-PT,pt;q=0.9", "xx", "pt"],
+  ])("opens a bare product link for browser %s and saved choice %s in %s", async (language, saved, expected) => {
+    mocks.findMany.mockResolvedValue(
+      REGISTRY_ROWS.map((row) => ({ ...row, status: "PUBLISHED", isPublished: true })),
+    );
+    const headers = new Headers({ "accept-language": language });
+    if (saved) headers.set("cookie", `synarava-locale=${saved}`);
+    const response = await proxy(new NextRequest(
+      "https://synarava.test/products/gala-bracelet?fbclid=abc&utm_source=ig&utm_campaign=x%20y",
+      { headers },
+    ));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      `https://synarava.test/${expected}/products/gala-bracelet?fbclid=abc&utm_source=ig&utm_campaign=x%20y`,
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("vary")).toBe("Accept-Language, Cookie");
+  });
+
+  it("keeps the permanent default for crawlers and for pages other than products", async () => {
+    const crawler = await proxy(new NextRequest("https://synarava.test/products/gala-bracelet"));
+    expect(crawler.status).toBe(308);
+    expect(crawler.headers.get("location")).toBe("https://synarava.test/en/products/gala-bracelet");
+
+    const shop = await proxy(new NextRequest("https://synarava.test/shop", { headers: { "accept-language": "pt" } }));
+    expect(shop.status).toBe(308);
+    expect(shop.headers.get("location")).toBe("https://synarava.test/en/shop");
+  });
+
   it("temporarily redirects a bare path to a valid, published cookie locale", async () => {
     const response = await proxy(new NextRequest("https://synarava.test/shop", {
       headers: { cookie: "synarava-locale=pt" },

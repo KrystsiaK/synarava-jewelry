@@ -63,9 +63,9 @@ export function TranslationProvider({
     return [...codes];
   }, [availableLocales]);
 
-  useEffect(() => {
-    setRegisteredRouteSegments(segmentCodes);
-  }, [segmentCodes]);
+  // Path helpers read a module snapshot. Register before computing locale so
+  // extra route segments resolve on the first render, including server render.
+  setRegisteredRouteSegments(segmentCodes);
 
   // The URL is the single source of truth for locale (REV-21) — a useState here
   // survives client-side navigation (root layout never remounts), so browser

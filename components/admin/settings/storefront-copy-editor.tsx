@@ -56,6 +56,7 @@ const GROUP_AREA: Record<string, SharedAreaId | "announcement"> = {
   "cookies-consent": "cookies",
   "cookies-page": "cookies",
   "service-contact": "contact",
+  "reviews-block": "reviews",
   "reviews-form": "reviews",
 };
 
@@ -68,7 +69,7 @@ function areaForHash(hash: string): SharedAreaId | null {
   if (id === "shared-product" || id.startsWith("copy-product")) return "product";
   if (id === "shared-cookies" || id.startsWith("copy-cookies")) return "cookies";
   if (id === "shared-contact" || id === "copy-service-contact") return "contact";
-  if (id === "shared-reviews" || id === "copy-reviews-form") return "reviews";
+  if (id === "shared-reviews" || id.startsWith("copy-reviews")) return "reviews";
   return null;
 }
 
