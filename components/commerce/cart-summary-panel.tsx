@@ -18,6 +18,8 @@ type CartSummaryPanelProps = {
 const PAYMENT_LOGOS = [
   ["mbway", "MB WAY"],
   ["multibanco", "Multibanco"],
+  ["apple-pay", "Apple Pay"],
+  ["google-pay", "Google Pay"],
   ["visa", "Visa"],
   ["mastercard", "Mastercard"],
   ["paypal", "PayPal"],
