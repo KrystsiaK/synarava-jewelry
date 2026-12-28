@@ -14,6 +14,16 @@ type CartSummaryPanelProps = {
   note?: string;
 };
 
+/** The same badges the Shopify checkout shows (public/payments). */
+const PAYMENT_LOGOS = [
+  ["mbway", "MB WAY"],
+  ["multibanco", "Multibanco"],
+  ["visa", "Visa"],
+  ["mastercard", "Mastercard"],
+  ["paypal", "PayPal"],
+  ["klarna", "Klarna"],
+] as const;
+
 export function CartSummaryPanel({
   itemCount,
   subtotal,
@@ -53,6 +63,14 @@ export function CartSummaryPanel({
       ) : null}
 
       {note ? <p className="mt-2 max-w-[32rem] text-xs leading-5 text-foreground/80 md:mt-5 md:text-sm md:leading-6">{note}</p> : null}
+      <ul className="mt-1.5 flex flex-wrap gap-1.5 md:mt-3">
+        {PAYMENT_LOGOS.map(([file, name]) => (
+          <li key={file} className="flex h-6 w-[2.375rem] items-center justify-center overflow-hidden rounded-[3px] bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static SVG badge, nothing to optimise */}
+            <img src={`/payments/${file}.svg`} alt={name} width={38} height={24} className="max-h-full w-full object-contain" />
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }
