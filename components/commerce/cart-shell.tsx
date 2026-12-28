@@ -230,6 +230,7 @@ export function CartShell({
                     })),
                   }}
                   note={shipsFree ? t("cart.freeShippingNote") : (shippingLine ?? t("cart.shopifyNote"))}
+                  payments={t("cart.paymentMethods")}
                 />
 
                 <motion.div

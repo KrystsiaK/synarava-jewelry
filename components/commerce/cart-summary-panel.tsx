@@ -12,6 +12,7 @@ type CartSummaryPanelProps = {
   ctaLabel?: string;
   ecommerce?: CommerceEcommerce;
   note?: string;
+  payments?: string;
 };
 
 export function CartSummaryPanel({
@@ -21,6 +22,7 @@ export function CartSummaryPanel({
   ctaLabel,
   ecommerce,
   note,
+  payments,
 }: CartSummaryPanelProps) {
   const { t, plural } = useTranslations();
   return (
@@ -53,6 +55,7 @@ export function CartSummaryPanel({
       ) : null}
 
       {note ? <p className="mt-2 max-w-[32rem] text-xs leading-5 text-foreground/80 md:mt-5 md:text-sm md:leading-6">{note}</p> : null}
+      {payments ? <p className="text-xs leading-5 text-foreground/58 md:mt-1 md:text-sm md:leading-6">{payments}</p> : null}
     </aside>
   );
 }
