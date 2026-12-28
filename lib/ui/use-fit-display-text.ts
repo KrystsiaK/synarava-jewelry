@@ -48,13 +48,9 @@ function measureMaxWordWidth(words: string[], font: string): number {
 
 function measureSingleLineWidth(el: HTMLElement): number {
   const previousWhiteSpace = el.style.whiteSpace;
-  const previousFontSize = el.style.fontSize;
-  // Batch writes before layout reads.
-  el.style.fontSize = "";
   el.style.whiteSpace = "nowrap";
   const width = el.scrollWidth;
   el.style.whiteSpace = previousWhiteSpace;
-  el.style.fontSize = previousFontSize;
   return width;
 }
 
@@ -80,6 +76,14 @@ export function useFitDisplayText({
 
     let frame = 0;
     let cancelled = false;
+    // The caller's own inline font-size is the base to fit from; never drop it.
+    let base = "";
+    let written: string | null = null;
+    const restoreBase = (node: HTMLElement) => {
+      if (node.style.fontSize !== written) base = node.style.fontSize;
+      node.style.fontSize = base;
+      written = node.style.fontSize;
+    };
 
     const measure = () => {
       if (cancelled) return;
@@ -88,8 +92,8 @@ export function useFitDisplayText({
 
       const tokenWords = wordsKey.length > 0 ? wordsKey.split("\u0001").filter(Boolean) : [];
 
-      // Clear previous fit so Tailwind clamp / class font-size applies as base.
-      node.style.fontSize = "";
+      // Undo the previous fit so the caller's (or class) font-size applies as base.
+      restoreBase(node);
 
       const styles = getComputedStyle(node);
       const basePx = parseFloat(styles.fontSize);
@@ -131,6 +135,7 @@ export function useFitDisplayText({
       setScale(next);
       if (next < 1) {
         node.style.fontSize = `${basePx * next}px`;
+        written = node.style.fontSize;
       }
     };
 
@@ -155,7 +160,7 @@ export function useFitDisplayText({
       if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener("resize", schedule);
-      el.style.fontSize = "";
+      restoreBase(el);
     };
   }, [enabled, reveal, wordsKey]);
 
