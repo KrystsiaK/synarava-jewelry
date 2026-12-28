@@ -97,3 +97,8 @@ describe("DisplayHeading", () => {
     expect(screen.getByText("мм")).toHaveClass("italic", "text-couture-red");
   });
 });
+
+it("keeps the caller's inline font size after fitting", () => {
+  const { getByRole } = render(<DisplayHeading style={{ fontSize: "40px" }}>Carrinho</DisplayHeading>);
+  expect(getByRole("heading").style.fontSize).toBe("40px");
+});
