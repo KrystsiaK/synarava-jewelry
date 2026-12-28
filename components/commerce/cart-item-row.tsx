@@ -50,13 +50,13 @@ export function CartItemRow({ item }: CartItemRowProps) {
         : null;
 
   return (
-    <article data-component="CartItemRow" className="grid gap-5 border-t border-stroke py-6 md:grid-cols-[8rem_minmax(0,1fr)_auto]" aria-busy={isBusy}>
-      <Link href={localePath(locale, `/products/${item.slug}`)} className="relative aspect-[4/5] overflow-hidden bg-stone-beige">
+    <article data-component="CartItemRow" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-stroke py-4 md:grid-cols-[8rem_minmax(0,1fr)_auto] md:gap-5 md:py-6" aria-busy={isBusy}>
+      <Link href={localePath(locale, `/products/${item.slug}`)} className="relative row-span-2 aspect-[4/5] self-start overflow-hidden bg-stone-beige md:row-span-1">
         <Image
           alt={item.title}
           src={item.imageUrl}
           fill
-          sizes="(min-width: 768px) 8rem, calc(100vw - 2rem)"
+          sizes="(min-width: 768px) 8rem, 6rem"
           className="object-cover"
         />
       </Link>
@@ -132,7 +132,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
       </div>
 
       <div className="space-y-1 text-left md:text-right">
-        <p className="label-caps text-muted">{item.price} {t("cart.each")}</p>
+        {item.quantity > 1 ? <p className="label-caps text-muted">{item.price} {t("cart.each")}</p> : null}
         <p className="font-sans text-sm uppercase tracking-[0.14em]">{item.total}</p>
       </div>
     </article>

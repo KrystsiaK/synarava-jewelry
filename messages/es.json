@@ -275,6 +275,7 @@
     "secureCheckout": "Pagar",
     "continueDelivery": "Continuar con la entrega",
     "shopifyNote": "Las opciones y costes de entrega se muestran en el pago, antes de abonar.",
+    "paymentMethods": "MB WAY · Multibanco · Tarjeta · PayPal · Klarna",
     "localNote": "Primero los datos de entrega. En el pago puede iniciar sesión o continuar como invitado.",
     "continueShopping": "Seguir comprando",
     "decrease": "Disminuir cantidad",

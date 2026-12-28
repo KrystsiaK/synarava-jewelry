@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CartBuyAgainNotice } from "@/components/commerce/cart-buy-again-notice";
 import { CartShell } from "@/components/commerce/cart-shell";
 import { readBuyAgainNotice } from "@/lib/commerce/buy-again-notice";
+import { resolveStorefrontAnnouncementMessage } from "@/lib/content/resolve-storefront-announcement-message";
 import { listWornTogetherMerchandiseIdsByMerchandiseIds } from "@/lib/commerce/product-pairings";
 import { getStorefrontCartViewModel } from "@/lib/commerce/storefront-cart";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
@@ -68,10 +69,11 @@ function orderItemsWithPairingsAdjacent<
 }
 
 export default async function CartPage() {
-  const [cart, isSignedIn, buyAgainNotice] = await Promise.all([
+  const [cart, isSignedIn, buyAgainNotice, shippingLine] = await Promise.all([
     getStorefrontCartViewModel(),
     hasShopifyCustomerSession(),
     readBuyAgainNotice(),
+    resolveStorefrontAnnouncementMessage(),
   ]);
 
   const merchandiseIds = cart.items
@@ -100,6 +102,7 @@ export default async function CartPage() {
       subtotal={cart.subtotal}
       currency={cart.currency}
       isSignedIn={isSignedIn}
+      shippingLine={shippingLine}
       notice={<CartBuyAgainNotice notice={buyAgainNotice} />}
     />
   );

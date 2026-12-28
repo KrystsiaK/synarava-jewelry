@@ -38,6 +38,8 @@ type CartShellProps = {
   subtotal: string;
   currency: string;
   isSignedIn: boolean;
+  /** Same text as the header free-shipping banner; null when the banner is off. */
+  shippingLine?: string | null;
   notice?: ReactNode;
 };
 
@@ -99,6 +101,7 @@ export function CartShell({
   subtotal,
   currency,
   isSignedIn,
+  shippingLine,
   notice,
 }: CartShellProps) {
   const { t, locale } = useTranslations();
@@ -117,8 +120,8 @@ export function CartShell({
     <main data-component="CartShell"
       className="cart-experience artifact-shell min-h-screen overflow-x-clip bg-background text-foreground"
     >
-      <div className="relative z-10 pt-28">
-        <div className="border-b border-foreground/10 pb-10 pt-8 md:pb-14 md:pt-12">
+      <div className="relative z-10 md:pt-8">
+        <div className="border-b border-foreground/10 pb-4 pt-4 md:pb-14 md:pt-12">
           <div className="site-shell grid gap-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
               {isSignedIn ? (
@@ -157,7 +160,7 @@ export function CartShell({
               </motion.div>
             </div>
             <motion.p
-              className="max-w-xl text-pretty text-base leading-[1.8] text-foreground/62 md:col-span-5 md:pb-1"
+              className="hidden max-w-xl text-pretty text-base leading-[1.8] text-foreground/62 md:col-span-5 md:block md:pb-1"
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease, delay: 0.22 }}
@@ -167,14 +170,14 @@ export function CartShell({
           </div>
         </div>
 
-        <div className="site-shell py-10 md:py-14">
+        <div className="site-shell py-2 md:py-14">
           {notice}
           {items.length === 0 ? (
             <section>
               <EmptyCart />
             </section>
           ) : (
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid gap-2 md:gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
               <section>
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -222,7 +225,8 @@ export function CartShell({
                         : undefined,
                     })),
                   }}
-                  note={t("cart.shopifyNote")}
+                  note={shippingLine ?? t("cart.shopifyNote")}
+                  payments={t("cart.paymentMethods")}
                 />
 
                 <motion.div

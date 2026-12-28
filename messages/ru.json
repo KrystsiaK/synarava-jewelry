@@ -133,6 +133,7 @@
     "description": "Проверьте выбор, прежде чем перейти к оформлению.",
     "secureCheckout": "Оформить",
     "shopifyNote": "Варианты и стоимость доставки показываются при оформлении, до оплаты.",
+    "paymentMethods": "MB WAY · Multibanco · Карта · PayPal · Klarna",
     "continueShopping": "Продолжить покупки",
     "decrease": "Уменьшить количество",
     "increase": "Увеличить количество",
