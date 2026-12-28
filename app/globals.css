@@ -8172,3 +8172,10 @@ html[data-theme="dark"] {
 
 /* ConflictResolver glass view (.adm-glass) */
 @import "../components/synarava-cms/views/glass/adm-glass.css";
+
+/* The phone cart pins its total and button to the bottom; let the footer scroll clear of them. */
+@media (max-width: 767px) {
+  body:has([data-component="CartSummaryPanel"]) footer {
+    padding-bottom: 11rem;
+  }
+}

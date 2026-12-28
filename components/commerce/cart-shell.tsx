@@ -40,6 +40,8 @@ type CartShellProps = {
   isSignedIn: boolean;
   /** Same text as the header free-shipping banner; null when the banner is off. */
   shippingLine?: string | null;
+  /** The subtotal has reached the free-shipping threshold. */
+  shipsFree?: boolean;
   notice?: ReactNode;
 };
 
@@ -102,6 +104,7 @@ export function CartShell({
   currency,
   isSignedIn,
   shippingLine,
+  shipsFree,
   notice,
 }: CartShellProps) {
   const { t, locale } = useTranslations();
@@ -121,7 +124,7 @@ export function CartShell({
       className="cart-experience artifact-shell min-h-screen overflow-x-clip bg-background text-foreground"
     >
       <div className="relative z-10 md:pt-8">
-        <div className="border-b border-foreground/10 pb-4 pt-4 md:pb-14 md:pt-12">
+        <div className="border-b border-foreground/10 pb-2 pt-2 md:pb-14 md:pt-12">
           <div className="site-shell grid gap-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
               {isSignedIn ? (
@@ -199,8 +202,9 @@ export function CartShell({
 
               <motion.div
                 className="lg:sticky lg:top-28 lg:self-start"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
+                // Opacity only: a transform here would trap the fixed phone bar inside this column.
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, ease, delay: 0.2 }}
               >
                 <CartSummaryPanel
@@ -225,8 +229,7 @@ export function CartShell({
                         : undefined,
                     })),
                   }}
-                  note={shippingLine ?? t("cart.shopifyNote")}
-                  payments={t("cart.paymentMethods")}
+                  note={shipsFree ? t("cart.freeShippingNote") : (shippingLine ?? t("cart.shopifyNote"))}
                 />
 
                 <motion.div

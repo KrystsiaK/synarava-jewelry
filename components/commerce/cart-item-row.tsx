@@ -50,8 +50,8 @@ export function CartItemRow({ item }: CartItemRowProps) {
         : null;
 
   return (
-    <article data-component="CartItemRow" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-stroke py-4 md:grid-cols-[8rem_minmax(0,1fr)_auto] md:gap-5 md:py-6" aria-busy={isBusy}>
-      <Link href={localePath(locale, `/products/${item.slug}`)} className="relative row-span-2 aspect-[4/5] self-start overflow-hidden bg-stone-beige md:row-span-1">
+    <article data-component="CartItemRow" className="grid grid-cols-[6rem_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-4 gap-y-1 md:grid-rows-[auto_1fr] border-t border-stroke py-3 md:grid-cols-[8rem_minmax(0,1fr)_auto] md:gap-x-5 md:gap-y-3 md:py-6" aria-busy={isBusy}>
+      <Link href={localePath(locale, `/products/${item.slug}`)} className="relative row-span-3 aspect-[4/5] self-start overflow-hidden bg-stone-beige md:row-span-2">
         <Image
           alt={item.title}
           src={item.imageUrl}
@@ -61,18 +61,23 @@ export function CartItemRow({ item }: CartItemRowProps) {
         />
       </Link>
 
-      <div className="space-y-3">
-        <div>
-          <p className="font-serif text-[1.5rem]">{item.title}</p>
+      <div className="col-start-2">
+          <p className="font-serif text-[1.25rem] leading-tight md:text-[1.5rem]">{item.title}</p>
           <p className="mt-1 text-sm leading-6 text-foreground/60">{item.materialLine}</p>
           {item.wornTogetherWith && item.wornTogetherWith.length > 0 ? (
             <p className="mt-2 text-sm leading-6 text-foreground/55">
               {t("cart.wornTogetherWith", { titles: item.wornTogetherWith.join(", ") })}
             </p>
           ) : null}
-        </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="col-start-2 flex items-baseline gap-3 md:col-start-3 md:row-start-1 md:block md:space-y-1 md:text-right">
+        {item.quantity > 1 ? <p className="label-caps text-muted">{item.price} {t("cart.each")}</p> : null}
+        <p className="font-sans text-sm uppercase tracking-[0.14em]">{item.total}</p>
+      </div>
+
+      <div className="col-start-2 self-start">
+        <div className="flex flex-wrap items-center gap-1 md:gap-3">
           <form action={decreaseAction}>
             <input type="hidden" name="itemId" value={item.id} />
             <button
@@ -114,7 +119,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
           <form
             action={removeAction}
-            className="ml-2"
+            className="md:ml-2"
             onSubmit={() => {
               clarityEvent("remove_from_cart");
             }}
@@ -131,10 +136,6 @@ export function CartItemRow({ item }: CartItemRowProps) {
         ) : null}
       </div>
 
-      <div className="space-y-1 text-left md:text-right">
-        {item.quantity > 1 ? <p className="label-caps text-muted">{item.price} {t("cart.each")}</p> : null}
-        <p className="font-sans text-sm uppercase tracking-[0.14em]">{item.total}</p>
-      </div>
     </article>
   );
 }
