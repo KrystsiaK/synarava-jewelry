@@ -1,4 +1,5 @@
 import { hasAdminCredentials } from "./support/auth";
+import { createTestProduct } from "./support/factories";
 import { expect, test } from "./support/fixtures";
 
 test.describe("Admin catalog sticky header", () => {
@@ -10,13 +11,20 @@ test.describe("Admin catalog sticky header", () => {
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
   ] as const) {
-    test(`keeps catalog chrome stuck at ${viewport.width}px`, async ({ page }) => {
+    test(`keeps catalog chrome stuck at ${viewport.width}px`, async ({ page, runId }) => {
       await page.setViewportSize(viewport);
+      // An empty catalog does not scroll, so sticky cannot be measured.
+      await Promise.all(
+        Array.from({ length: 12 }, (_, index) =>
+          createTestProduct(runId, { slugSuffix: `sticky-${viewport.width}-${index}` }),
+        ),
+      );
       await page.goto("/admin/products");
       await expect(page.getByRole("heading", { name: "Catalog" })).toBeVisible();
 
       const header = page.locator(".adm-catalog__header");
-      const tabs = page.getByRole("tablist", { name: "Product status" });
+      // Phone layout uses display:contents on the tablist so Conflicts can sit second.
+      const tabs = page.getByRole("tab", { name: "All" });
       const search = page.getByLabel("Search");
       const content = page.locator(".admin-content");
 

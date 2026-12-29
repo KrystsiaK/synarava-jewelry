@@ -216,8 +216,44 @@ describe("ProductsCms catalog list", () => {
     expect(commerce).not.toBeNull();
     const labels = [...(commerce?.children ?? [])].map((node) => node.textContent?.trim());
     expect(labels[0]).toMatch(/EUR$/);
-    expect(labels[1]).toBe("PUBLISHED");
+    expect(labels[1]).toBe("Published");
     expect(labels[2]).toBe("2 conflicts");
+    expect(commerce?.querySelector("[data-component='AdminStatusBadge']")).toBeNull();
+    expect(commerce?.querySelector(".adm-catalog-card__status")).toHaveAttribute("data-status", "PUBLISHED");
+  });
+
+  it("shows catalog status as plain text for every workflow state", () => {
+    renderCatalog({
+      ...initialPage,
+      nodes: [
+        listItem({ id: "p-published", name: "Published piece", status: "ACTIVE", visibility: "PUBLIC" }),
+        listItem({ id: "p-draft", name: "Draft piece", status: "DRAFT", visibility: "PRIVATE" }),
+        listItem({ id: "p-unlisted", name: "Unlisted piece", status: "UNLISTED", visibility: "PRIVATE" }),
+        listItem({ id: "p-archived", name: "Archived piece", status: "ARCHIVED", visibility: "PRIVATE" }),
+      ],
+    });
+
+    const statuses = [...document.querySelectorAll(".adm-catalog-card__status")].map((node) => node.textContent);
+    expect(statuses).toEqual(["Published", "Draft", "Unlisted", "Archived"]);
+    expect(screen.getByText("Published", { selector: ".adm-catalog-card__status" })).toHaveAttribute("data-status", "PUBLISHED");
+    expect(screen.getByText("Draft", { selector: ".adm-catalog-card__status" })).toHaveAttribute("data-status", "DRAFT");
+    expect(screen.getByText("Unlisted", { selector: ".adm-catalog-card__status" })).toHaveAttribute("data-status", "UNLISTED");
+    expect(screen.getByText("Archived", { selector: ".adm-catalog-card__status" })).toHaveAttribute("data-status", "ARCHIVED");
+    expect(document.querySelector("[data-component='AdminStatusBadge']")).toBeNull();
+  });
+
+  it("marks a row conflict count with the shared conflict icon", () => {
+    renderCatalog();
+
+    const conflicts = screen.getByRole("button", { name: "2 conflicts" });
+    expect(conflicts.querySelector("[data-icon='arrowsLeftRight'], svg")).not.toBeNull();
+    expect(conflicts).toHaveClass("adm-catalog-card__conflicts");
+  });
+
+  it("renders Clear as a catalog text action", () => {
+    renderCatalog();
+
+    expect(screen.getByRole("button", { name: "Clear" })).toHaveClass("adm-catalog__clear");
   });
 
   it("renders the product photo and a placeholder when there is no photo", () => {

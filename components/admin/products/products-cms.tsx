@@ -39,7 +39,6 @@ import {
   AdminIconButton,
   AdminPanel,
   AdminSelectControl,
-  AdminStatusBadge,
   AdminTextControl,
 } from "@/components/synarava-cms";
 import {
@@ -513,7 +512,7 @@ export function ProductsCms({
                 </option>
               ))}
             </AdminSelectControl>
-            <button type="button" className="adm-btn-ghost" onClick={() => clearListState()}>
+            <button type="button" className="adm-catalog__clear" onClick={() => clearListState()}>
               Clear
             </button>
           </div>
@@ -647,7 +646,13 @@ export function ProductsCms({
                     <div className="adm-catalog-card__footer">
                       <div className="adm-catalog-card__commerce">
                         <span className="adm-catalog-card__price">{centsToPrice(product.priceCents)} EUR</span>
-                        <AdminStatusBadge status={status} />
+                        <span
+                          className="adm-catalog-card__status"
+                          data-role="workflow-status"
+                          data-status={status}
+                        >
+                          {status.charAt(0) + status.slice(1).toLowerCase()}
+                        </span>
                         {conflict ? (
                           <button
                             type="button"
@@ -655,6 +660,7 @@ export function ProductsCms({
                             title={productConflictTooltip(conflict)}
                             onClick={() => showConflicts(product.id)}
                           >
+                            <AdminIcon name="arrowsLeftRight" size={14} />
                             {productConflictCount(conflict)} conflict{productConflictCount(conflict) === 1 ? "" : "s"}
                           </button>
                         ) : null}

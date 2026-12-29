@@ -97,21 +97,19 @@ test.describe("Admin products CRUD", () => {
     await page.goto("/admin/products");
     const row = page.locator("article.adm-catalog-card").filter({ hasText: product.slug });
 
-    // The row also carries EN/PT translation-readiness badges that reuse the
-    // same .adm-badge-draft/.adm-badge-published classes — scope to the
-    // actual workflow-status badge so this doesn't match more than one span.
+    // Catalog status is plain text under the price, not the shared pill badge.
     const workflowStatus = row.locator('[data-role="workflow-status"]');
     await row.getByRole("button", { name: "Publish" }).click();
     await page.getByRole("button", { name: "Publish product" }).click();
-    await expect(workflowStatus).toHaveText("PUBLISHED");
+    await expect(workflowStatus).toHaveText("Published");
 
     await row.getByRole("button", { name: "Draft" }).click();
     await page.getByRole("button", { name: "Move to draft" }).click();
-    await expect(workflowStatus).toHaveText("DRAFT");
+    await expect(workflowStatus).toHaveText("Draft");
 
     await row.getByRole("button", { name: "Archive" }).click();
     await page.getByRole("button", { name: "Archive product" }).click();
-    await expect(workflowStatus).toHaveText("ARCHIVED");
+    await expect(workflowStatus).toHaveText("Archived");
 
     await row.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Delete permanently" }).click();
