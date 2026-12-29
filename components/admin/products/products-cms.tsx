@@ -1,20 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Archive,
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  FilePenLine,
-  GripVertical,
-  Info,
-  RotateCcw,
-  Trash2,
-  Upload,
-} from "lucide-react";
 
 import {
   deleteProductAction,
@@ -33,18 +22,24 @@ import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
 import type { CatalogConflictViewScope } from "@/components/admin/products/catalog-conflict-view";
 import { CatalogConflictWorkspace } from "@/components/admin/products/product-conflict-adapter";
-import { ProductListMetaLine, ProductListSignals } from "@/components/admin/products/product-list-signals";
+import {
+  catalogConflictCheckedAt,
+  catalogConflictStatusText,
+  productConflictCount,
+  productConflictTooltip,
+  ProductListDates,
+  ProductListMetaLine,
+  ProductListSignals,
+} from "@/components/admin/products/product-list-signals";
 import { collectionSelectOptionLabel } from "@/lib/admin/collection-select-options";
 import {
   AdminAlert,
   AdminEntityList,
+  AdminIcon,
   AdminIconButton,
-  AdminListWorkspace,
-  AdminSelectField,
-  AdminSortChips,
-  AdminStatusBadge,
-  AdminTextField,
-  CatalogConflictStatus,
+  AdminPanel,
+  AdminSelectControl,
+  AdminTextControl,
 } from "@/components/synarava-cms";
 import {
   centsToPrice,
@@ -64,14 +59,29 @@ import {
 import {
   ADMIN_PRODUCTS_LIST_ID,
   ADMIN_PRODUCTS_LIST_STORAGE_VERSION,
+  ADMIN_PRODUCT_STATUS_OPTIONS,
   adminProductsListSchema,
-  type AdminProductsListState,
 } from "@/lib/admin/products-list-state";
 import { moveCollectionItem, syncedOrderPosition } from "@/lib/catalog/collection-order";
 import {
   createAdminListStateAdapter,
   useListState,
 } from "@/components/shared/list-state";
+
+const SHOPIFY_CDN_HOST = "cdn.shopify.com";
+const SHOPIFY_CDN_PHOTO_WIDTH = "264";
+const FILTER_SHEET_GAP_PX = 8;
+
+function catalogPhotoSrc(imageUrl: string): string {
+  try {
+    const url = new URL(imageUrl);
+    if (url.hostname !== SHOPIFY_CDN_HOST) return imageUrl;
+    url.searchParams.set("width", SHOPIFY_CDN_PHOTO_WIDTH);
+    return url.toString();
+  } catch {
+    return imageUrl;
+  }
+}
 
 function patchListItem(item: AdminProductListItem, saved: SavedProductPayload): AdminProductListItem {
   return {
@@ -82,6 +92,7 @@ function patchListItem(item: AdminProductListItem, saved: SavedProductPayload): 
     status: saved.status,
     visibility: saved.visibility,
     priceCents: saved.variants[0]?.priceCents ?? saved.priceCents,
+    imageUrl: saved.imageUrl,
     shopifyCategoryId: saved.shopifyCategoryId,
     shopifyCategoryName: saved.shopifyCategoryName,
     shopifyProductId: saved.shopifyProductId,
@@ -173,6 +184,11 @@ export function ProductsCms({
   const [conflictViewScope, setConflictViewScope] = useState<CatalogConflictViewScope>({ kind: "catalog" });
   const [focusedConflictProductId, setFocusedConflictProductId] = useState<string | null>(null);
   const [draggedProductId, setDraggedProductId] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersSheetTop, setFiltersSheetTop] = useState(0);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const listAnchorRef = useRef<HTMLDivElement>(null);
+  const lastListScrollKeyRef = useRef<string | null>(null);
   const [isRowActionPending, startRowActionTransition] = useTransition();
   const [isOrderPending, startOrderTransition] = useTransition();
   const { pushToast } = useAdminToast();
@@ -227,6 +243,24 @@ export function ProductsCms({
     skipFilterFetchRef.current = false;
     void reloadProductList();
   }, [reloadProductList, listState]);
+
+  const listScrollKey = JSON.stringify([
+    debouncedQuery,
+    statusFilter,
+    categoryFilter,
+    collectionFilter,
+    sortBy,
+  ]);
+
+  useEffect(() => {
+    // Strict Mode reconnects effects without resetting refs. Skip while the
+    // filter key is unchanged so the first paint does not yank the list.
+    if (lastListScrollKeyRef.current === listScrollKey) return;
+    const isFirstPass = lastListScrollKeyRef.current === null;
+    lastListScrollKeyRef.current = listScrollKey;
+    if (isFirstPass) return;
+    listAnchorRef.current?.scrollIntoView({ block: "start" });
+  }, [listScrollKey]);
 
   /** Pull/create from Shopify updates the DB, but this list is client state — router.refresh alone leaves stale rows until hard reload. */
   function handleConflictsApplied() {
@@ -329,26 +363,48 @@ export function ProductsCms({
   const priorityMode = Boolean(selectedCollection) && sortBy === "collection-priority";
   const hasNarrowingFilters = Boolean(debouncedQuery.trim()) || statusFilter !== "ALL" || categoryFilter !== "ALL";
   const canReorder = priorityMode && !hasNarrowingFilters && Boolean(selectedCollection?.shopifyCollectionId);
-  const filterSummaryParts = [
-    query.trim() ? `“${query.trim()}”` : null,
-    statusFilter !== "ALL" ? statusFilter : null,
-    categoryFilter !== "ALL"
-      ? (categories.find((category) => category.slug === categoryFilter)?.name ?? categoryFilter)
-      : null,
-    collectionFilter !== "ALL"
-      ? (collections.find((collection) => collection.id === collectionFilter)?.name ?? "Collection")
-      : null,
-  ].filter(Boolean);
-  const filterSummary = filterSummaryParts.length > 0 ? filterSummaryParts.join(" · ") : undefined;
-  // Actions: 4×2rem icons + 3×0.25rem gaps ≈ 8.75rem — keep nowrap (see AdminIconButton).
-  const desktopTableGridClass = selectedCollection
-    ? "xl:grid-cols-[5.5rem_minmax(12rem,1.6fr)_5.5rem_5rem_minmax(7rem,0.9fr)_9rem]"
-    : "xl:grid-cols-[minmax(12rem,1.6fr)_5.5rem_5rem_minmax(7rem,0.9fr)_9rem]";
+  const sortOptions = ADMIN_PRODUCT_SORT_OPTIONS.filter(
+    (option) => option.value !== "collection-priority" || Boolean(selectedCollection),
+  );
+  const conflictCount = conflictSignals.totalCount;
+  const conflictStatus = catalogConflictStatusText(conflictSignals);
+  const conflictCheckedAt = catalogConflictCheckedAt(conflictSignals);
+  const activeFilterCount = Number(categoryFilter !== "ALL") + Number(collectionFilter !== "ALL");
 
-  const sortOptions = ADMIN_PRODUCT_SORT_OPTIONS.map((option) => ({
-    ...option,
-    hidden: option.value === "collection-priority" && !selectedCollection,
-  }));
+  function toggleFilters() {
+    if (filtersOpen) {
+      setFiltersOpen(false);
+      return;
+    }
+    const bottom = filtersButtonRef.current?.getBoundingClientRect().bottom ?? 0;
+    setFiltersSheetTop(bottom + FILTER_SHEET_GAP_PX);
+    setFiltersOpen(true);
+  }
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const closeFilters = () => setFiltersOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeFilters();
+    };
+    const onScroll = () => closeFilters();
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("scroll", onScroll, true);
+    };
+  }, [filtersOpen]);
+
+  function openProduct(productId: string) {
+    router.push(`/admin/products/${productId}`);
+  }
+
+  function onCardActivate(event: MouseEvent<HTMLElement>, productId: string) {
+    const target = event.target as HTMLElement;
+    if (target.closest("a, button, input, select, textarea, label")) return;
+    openProduct(productId);
+  }
 
   function moveProduct(productId: string, newPosition: number) {
     if (!canReorder || !selectedCollection || isOrderPending) return;
@@ -384,286 +440,367 @@ export function ProductsCms({
     });
   }
 
+  const categorySelect = (
+    <AdminSelectControl
+      aria-label="Category"
+      value={categoryFilter}
+      onChange={(event) => setListField("category", event.target.value)}
+    >
+      <option value="ALL">All categories</option>
+      {categories.map((category) => (
+        <option key={category.slug} value={category.slug}>
+          {category.name}
+        </option>
+      ))}
+    </AdminSelectControl>
+  );
+
+  const collectionSelect = (
+    <AdminSelectControl
+      aria-label="Collection"
+      value={collectionFilter}
+      onChange={(event) => {
+        const value = event.target.value;
+        setListState((prev) => ({
+          ...prev,
+          collection: value,
+          sort: value === "ALL" ? "published" : "collection-priority",
+        }));
+      }}
+    >
+      <option value="ALL">All collections</option>
+      {collections.map((collection) => (
+        <option key={collection.id} value={collection.id}>
+          {collectionSelectOptionLabel(collection)}
+          {collection.isStorefrontDefault ? " (global priority)" : ""}
+        </option>
+      ))}
+    </AdminSelectControl>
+  );
+
   return (
-    <section data-component="ProductsCms" className="grid gap-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="adm-section-tag mb-3">[ SYN-ADM // CAT ]</p>
-          <h1 className="adm-page-title">Catalog</h1>
-          <p className="adm-page-subtitle">Products, categories, tags, media, and site publishing state.</p>
-        </div>
-        <CatalogConflictStatus signals={conflictSignals} onShow={() => showConflicts()} />
-      </div>
-      <AdminListWorkspace.Root>
-        <AdminListWorkspace.Header
-          tag="[ CURRENT CATALOG ]"
-          title="Products list"
-          meta={`${products.length} of ${totalCount} · ${categories.length} categories · ${tags.length} tags · ${collections.length} collections`}
-          actions={
-            <>
-              <CatalogConflictStatus signals={conflictSignals} onShow={() => showConflicts()} compact />
-              <Link href="/admin/products/new" className="adm-btn-primary">
-                New product
-              </Link>
-            </>
-          }
-        >
-          <AdminListWorkspace.Filters summary={filterSummary}>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.2fr)_8rem_9rem_9rem]">
-              <AdminTextField
-                label="Search"
-                value={query}
-                onChange={(event) => setListFieldDebounced("q", event.target.value)}
-                onClear={() => setListField("q", "")}
-                placeholder="Name, slug, SKU"
-                clearable
-              />
-              <AdminSelectField
-                label="Status"
-                value={statusFilter}
-                onChange={(event) => setListField("status", event.target.value as AdminProductsListState["status"])}
-              >
-                <option value="ALL">All</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-                <option value="UNLISTED">Unlisted</option>
-                <option value="ARCHIVED">Archived</option>
-              </AdminSelectField>
-              <AdminSelectField
-                label="Category"
-                value={categoryFilter}
-                onChange={(event) => setListField("category", event.target.value)}
-              >
-                <option value="ALL">All categories</option>
-                {categories.map((category) => (
-                  <option key={category.slug} value={category.slug}>
-                    {category.name}
-                  </option>
-                ))}
-              </AdminSelectField>
-              <AdminSelectField
-                label="Collection"
-                value={collectionFilter}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setListState((prev) => ({
-                    ...prev,
-                    collection: value,
-                    sort: value === "ALL" ? "published" : "collection-priority",
-                  }));
-                }}
-              >
-                <option value="ALL">All collections</option>
-                {collections.map((collection) => (
-                  <option key={collection.id} value={collection.id}>
-                    {collectionSelectOptionLabel(collection)}
-                    {collection.isStorefrontDefault ? " (global priority)" : ""}
-                  </option>
-                ))}
-              </AdminSelectField>
+    <section data-component="ProductsCms" className="adm-catalog">
+      <AdminPanel.Root className="adm-catalog__panel">
+        <AdminPanel.Header sticky stickyBand="list-workspace" className="adm-catalog__header">
+          <div className="adm-catalog__title-row" data-sticky-band="catalog-title">
+            <div className="min-w-0">
+              <h1 className="adm-glass__title">Catalog</h1>
+              <p className="adm-glass__caption">
+                {products.length} of {totalCount} products · {categories.length} categories · {tags.length} tags · {collections.length} collections
+              </p>
+              <p className="adm-catalog__conflict-status adm-catalog__conflict-status--phone" role="status">
+                {conflictStatus}
+                {conflictCheckedAt ? ` · ${conflictCheckedAt}` : ""}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <AdminSortChips
-                value={sortBy}
-                options={sortOptions}
-                onChange={(value) => setListField("sort", value)}
-              />
+            <Link href="/admin/products/new" className="adm-btn-primary">
+              New product
+            </Link>
+          </div>
+
+          <div className="adm-catalog__tabs-row">
+            <div className="adm-catalog__status-strip">
+              <div className="adm-catalog__tabs" role="tablist" aria-label="Product status">
+                {ADMIN_PRODUCT_STATUS_OPTIONS.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    role="tab"
+                    data-status={status}
+                    aria-selected={statusFilter === status}
+                    className="adm-catalog__tab"
+                    onClick={() => setListField("status", status)}
+                  >
+                    {status === "ALL" ? "All" : status.charAt(0) + status.slice(1).toLowerCase()}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
-                className="adm-btn-ghost text-xs"
-                onClick={() => clearListState()}
+                className="adm-catalog__conflicts"
+                onClick={() => showConflicts()}
               >
-                Clear
+                {conflictCount != null && conflictCount > 0 ? (
+                  <span className="adm-catalog__conflicts-dot" aria-hidden="true" />
+                ) : null}
+                Conflicts
+                {conflictCount != null ? ` ${conflictCount}` : ""}
               </button>
             </div>
-            <BulkTranslateMissingControl entityType="PRODUCT" locales={translationLocales} />
-          </AdminListWorkspace.Filters>
-        </AdminListWorkspace.Header>
-
-        <AdminListWorkspace.Body>
-        <AdminAlert message={rowActionState.error ?? listError ?? undefined} />
-
-        {selectedCollection ? (
-          <div
-            className="mt-4 flex flex-col gap-1 border border-[var(--adm-border)] bg-[var(--adm-bg-soft)] px-4 py-3 text-xs md:flex-row md:items-center md:justify-between"
-            role="status"
-            aria-live="polite"
-          >
-            <span className="font-semibold text-[var(--adm-ink)]">
-              Shopify order · {selectedCollection.name}
-            </span>
-            <span className="text-[var(--adm-muted)]">
-              {!selectedCollection.shopifyCollectionId
-                ? "Sync this collection with Shopify to arrange products."
-                : !priorityMode
-                  ? "Choose Priority under Sort to arrange products."
-                  : hasNarrowingFilters
-                    ? "Clear search, status, and category filters before arranging the full collection."
-                    : isOrderPending
-                      ? "Saving the new position in Shopify…"
-                      : "Drag a handle or use the arrow buttons. Changes save immediately."}
-            </span>
+            <p className="adm-catalog__conflict-status adm-catalog__conflict-status--desktop" role="status">
+              {conflictStatus}
+              {conflictCheckedAt ? ` · ${conflictCheckedAt}` : ""}
+            </p>
           </div>
-        ) : null}
 
-        <AdminEntityList.Root>
-          <AdminEntityList.Header
-            gridClassName={desktopTableGridClass}
-            leading={selectedCollection ? <span className="text-[0.62rem] font-bold uppercase tracking-[0.1em]">Order</span> : null}
-            columns={[
-              { key: "product", label: "Product" },
-              { key: "status", label: "Status" },
-              { key: "price", label: "Price" },
-              { key: "category", label: "Category" },
-              { key: "actions", label: "Actions", align: "end" },
-            ]}
-          />
+          <div className="adm-catalog__filters">
+            <label className="adm-catalog__search">
+              <AdminIcon name="magnifyingGlass" size={18} />
+              <AdminTextControl
+                aria-label="Search"
+                value={query}
+                onChange={(event) => setListFieldDebounced("q", event.target.value)}
+                placeholder="Name, slug, SKU"
+              />
+            </label>
+            <div className="adm-catalog__filters-desktop">
+              {categorySelect}
+              {collectionSelect}
+            </div>
+            <button
+              ref={filtersButtonRef}
+              type="button"
+              className="adm-catalog__filters-toggle"
+              aria-expanded={filtersOpen}
+              onClick={toggleFilters}
+            >
+              <AdminIcon name="faders" size={18} />
+              Filters
+              {activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
+            </button>
+            <AdminSelectControl
+              aria-label="Sort"
+              value={sortBy}
+              onChange={(event) => setListField("sort", event.target.value as AdminProductSortKey)}
+            >
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  Sort: {option.shortLabel}
+                </option>
+              ))}
+            </AdminSelectControl>
+            <button type="button" className="adm-catalog__clear" onClick={() => clearListState()}>
+              Clear
+            </button>
+          </div>
+        </AdminPanel.Header>
 
-          {products.length > 0 ? (
-            products.map((product) => {
-              const status = listItemStatusLabel(product);
-              const conflict = conflictSignals.products[product.id];
-
-              return (
-                <AdminEntityList.Row
-                  key={product.id}
-                  gridClassName={desktopTableGridClass}
-                  className={draggedProductId && draggedProductId !== product.id ? "outline outline-1 outline-transparent hover:outline-[var(--adm-accent)]" : undefined}
-                  onDragOver={(event) => {
-                    if (canReorder) event.preventDefault();
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    const sourceId = event.dataTransfer.getData("text/plain") || draggedProductId;
-                    setDraggedProductId(null);
-                    if (!sourceId || sourceId === product.id) return;
-                    moveProduct(sourceId, products.findIndex((item) => item.id === product.id));
-                  }}
+        {filtersOpen && typeof document !== "undefined"
+          ? createPortal(
+              <>
+                <button
+                  type="button"
+                  className="adm-catalog__filters-backdrop"
+                  aria-label="Close filters"
+                  onClick={() => setFiltersOpen(false)}
+                />
+                <div
+                  className="adm-glass adm-catalog__filters-sheet"
+                  role="dialog"
+                  aria-label="Filters"
+                  style={{ top: filtersSheetTop }}
                 >
-                  {selectedCollection ? (
-                    <div className="flex items-center gap-0.5">
-                      <AdminIconButton
-                        label={`Drag ${product.name} to change its priority`}
-                        tooltip={product.shopifyProductId ? "Drag to change priority" : "Sync product with Shopify first"}
-                        draggable={canReorder && Boolean(product.shopifyProductId)}
-                        disabled={!canReorder || !product.shopifyProductId || isOrderPending}
-                        className="cursor-grab active:cursor-grabbing"
-                        onDragStart={(event) => {
-                          setDraggedProductId(product.id);
-                          event.dataTransfer.effectAllowed = "move";
-                          event.dataTransfer.setData("text/plain", product.id);
-                        }}
-                        onDragEnd={() => setDraggedProductId(null)}
-                      >
-                        <GripVertical className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                      <AdminIconButton
-                        label={`Move ${product.name} up`}
-                        disabled={!canReorder || !product.shopifyProductId || isOrderPending || products[0]?.id === product.id}
-                        onClick={() => moveProduct(product.id, products.findIndex((item) => item.id === product.id) - 1)}
-                      >
-                        <ChevronUp className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                      <AdminIconButton
-                        label={`Move ${product.name} down`}
-                        disabled={!canReorder || !product.shopifyProductId || isOrderPending || products.at(-1)?.id === product.id}
-                        onClick={() => moveProduct(product.id, products.findIndex((item) => item.id === product.id) + 1)}
-                      >
-                        <ChevronDown className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    </div>
-                  ) : null}
+                  {categorySelect}
+                  {collectionSelect}
+                  <button type="button" className="adm-btn-ghost" onClick={() => setFiltersOpen(false)}>
+                    Close
+                  </button>
+                </div>
+              </>,
+              document.body,
+            )
+          : null}
 
-                  <div className="min-w-0">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <p className="truncate text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
-                        {product.name}
-                      </p>
-                      {conflictSignals.recentlyUpdatedProducts[product.id] ? (
+        <AdminPanel.Body className="adm-catalog__body">
+          <div ref={listAnchorRef} className="adm-catalog__list-start" />
+          <BulkTranslateMissingControl entityType="PRODUCT" locales={translationLocales} />
+          <AdminAlert message={rowActionState.error ?? listError ?? undefined} />
+
+          {selectedCollection ? (
+            <div className="adm-catalog__order" role="status" aria-live="polite">
+              <span>Shopify order · {selectedCollection.name}</span>
+              <span>
+                {!selectedCollection.shopifyCollectionId
+                  ? "Sync this collection with Shopify to arrange products."
+                  : !priorityMode
+                    ? "Choose Priority under Sort to arrange products."
+                    : hasNarrowingFilters
+                      ? "Clear search, status, and category filters before arranging the full collection."
+                      : isOrderPending
+                        ? "Saving the new position in Shopify…"
+                        : "Drag a handle or use the arrow buttons. Changes save immediately."}
+              </span>
+            </div>
+          ) : null}
+
+          <div className="adm-catalog__cards">
+            {products.length > 0 ? (
+              products.map((product) => {
+                const status = listItemStatusLabel(product);
+                const conflict = conflictSignals.products[product.id];
+
+                return (
+                  <article
+                    key={product.id}
+                    className={selectedCollection ? "adm-catalog-card adm-catalog-card--order" : "adm-catalog-card"}
+                    tabIndex={0}
+                    onClick={(event) => onCardActivate(event, product.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && event.target === event.currentTarget) {
+                        openProduct(product.id);
+                      }
+                    }}
+                    onDragOver={(event) => {
+                      if (canReorder) event.preventDefault();
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const sourceId = event.dataTransfer.getData("text/plain") || draggedProductId;
+                      setDraggedProductId(null);
+                      if (!sourceId || sourceId === product.id) return;
+                      moveProduct(sourceId, products.findIndex((item) => item.id === product.id));
+                    }}
+                  >
+                    {selectedCollection ? (
+                      <div className="adm-catalog-card__order">
                         <AdminIconButton
-                          label="Updated from Shopify — open editor to review"
-                          tone="warning"
-                          onClick={() => router.push(`/admin/products/${product.id}`)}
+                          label={`Drag ${product.name} to change its priority`}
+                          tooltip={product.shopifyProductId ? "Drag to change priority" : "Sync product with Shopify first"}
+                          draggable={canReorder && Boolean(product.shopifyProductId)}
+                          disabled={!canReorder || !product.shopifyProductId || isOrderPending}
+                          className="cursor-grab active:cursor-grabbing"
+                          onDragStart={(event) => {
+                            setDraggedProductId(product.id);
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData("text/plain", product.id);
+                          }}
+                          onDragEnd={() => setDraggedProductId(null)}
                         >
-                          <Eye className="size-3.5" aria-hidden="true" />
+                          <AdminIcon name="dotsSixVertical" />
                         </AdminIconButton>
-                      ) : null}
+                        <AdminIconButton
+                          label={`Move ${product.name} up`}
+                          disabled={!canReorder || !product.shopifyProductId || isOrderPending || products[0]?.id === product.id}
+                          onClick={() => moveProduct(product.id, products.findIndex((item) => item.id === product.id) - 1)}
+                        >
+                          <AdminIcon name="caretUp" />
+                        </AdminIconButton>
+                        <AdminIconButton
+                          label={`Move ${product.name} down`}
+                          disabled={!canReorder || !product.shopifyProductId || isOrderPending || products.at(-1)?.id === product.id}
+                          onClick={() => moveProduct(product.id, products.findIndex((item) => item.id === product.id) + 1)}
+                        >
+                          <AdminIcon name="caretDown" />
+                        </AdminIconButton>
+                      </div>
+                    ) : null}
+
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        className="adm-catalog-card__photo"
+                        src={catalogPhotoSrc(product.imageUrl)}
+                        alt={product.name}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="adm-catalog-card__photo adm-catalog-card__photo--empty" aria-label="No photo" />
+                    )}
+
+                    <div className="adm-catalog-card__copy">
+                      <div className="adm-catalog-card__title-row">
+                        <Link href={`/admin/products/${product.id}`} className="adm-catalog-card__title">
+                          {product.name}
+                        </Link>
+                        {conflictSignals.recentlyUpdatedProducts[product.id] ? (
+                          <AdminIconButton
+                            label="Updated from Shopify — open editor to review"
+                            tone="warning"
+                            onClick={() => router.push(`/admin/products/${product.id}`)}
+                          >
+                            <AdminIcon name="shoppingBagOpen" />
+                          </AdminIconButton>
+                        ) : null}
+                      </div>
+                      <ProductListMetaLine product={product} />
+                      <ProductListDates product={product} />
                     </div>
-                    <ProductListMetaLine product={product} />
-                    <ProductListSignals
-                      product={product}
-                      conflict={conflict}
-                      onShowConflicts={() => showConflicts(product.id)}
-                    />
-                  </div>
 
-                  <AdminStatusBadge status={status} />
-                  <span className="text-xs font-semibold tabular-nums" style={{ color: "var(--adm-muted)" }}>
-                    {centsToPrice(product.priceCents)} EUR
-                  </span>
-                  <span className="truncate text-xs font-semibold" style={{ color: "var(--adm-muted)" }} title={product.shopifyCategoryName ?? "No category"}>
-                    {product.shopifyCategoryName ?? "No category"}
-                  </span>
+                    <ProductListSignals product={product} />
 
-                  <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
-                    <AdminIconButton
-                      label="Details"
-                      tooltip="Record details and version history"
-                      tone="primary"
-                      onClick={() => setEditingProduct(product)}
-                    >
-                      <Info className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                    {status === "PUBLISHED" ? (
-                      <AdminIconButton
-                        label="Draft"
-                        tooltip="Move to draft — hide from the public storefront"
-                        onClick={() => setRowAction({ product, action: "draft" })}
-                      >
-                        <FilePenLine className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    ) : (
-                      <AdminIconButton
-                        label="Publish"
-                        tooltip="Publish to the public storefront"
-                        onClick={() => setRowAction({ product, action: "publish" })}
-                        disabled={status === "ARCHIVED"}
-                      >
-                        <Upload className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    )}
-                    {status === "ARCHIVED" ? (
-                      <AdminIconButton
-                        label="Restore"
-                        tooltip="Restore from archive to draft"
-                        onClick={() => setRowAction({ product, action: "draft" })}
-                      >
-                        <RotateCcw className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    ) : (
-                      <AdminIconButton
-                        label="Archive"
-                        tooltip="Archive — hide from the site but keep the record"
-                        onClick={() => setRowAction({ product, action: "archive" })}
-                      >
-                        <Archive className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    )}
-                    <AdminIconButton
-                      label="Delete"
-                      tooltip="Permanently delete this product"
-                      tone="danger"
-                      onClick={() => setRowAction({ product, action: "delete" })}
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                  </div>
-                </AdminEntityList.Row>
-              );
-            })
-          ) : (
-            <AdminEntityList.Empty>No products match the current filters.</AdminEntityList.Empty>
-          )}
+                    <div className="adm-catalog-card__footer">
+                      <div className="adm-catalog-card__commerce">
+                        <span className="adm-catalog-card__price">{centsToPrice(product.priceCents)} EUR</span>
+                        <span
+                          className="adm-catalog-card__status"
+                          data-role="workflow-status"
+                          data-status={status}
+                        >
+                          {status.charAt(0) + status.slice(1).toLowerCase()}
+                        </span>
+                        {conflict ? (
+                          <button
+                            type="button"
+                            className="adm-catalog-card__conflicts"
+                            title={productConflictTooltip(conflict)}
+                            onClick={() => showConflicts(product.id)}
+                          >
+                            <AdminIcon name="arrowsLeftRight" size={14} />
+                            {productConflictCount(conflict)} conflict{productConflictCount(conflict) === 1 ? "" : "s"}
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <div className="adm-catalog-card__actions">
+                        <AdminIconButton
+                          label="Details"
+                          tooltip="Record details and version history"
+                          onClick={() => setEditingProduct(product)}
+                        >
+                          <AdminIcon name="info" />
+                        </AdminIconButton>
+                        {status === "PUBLISHED" ? (
+                          <AdminIconButton
+                            label="Draft"
+                            tooltip="Move to draft — hide from the public storefront"
+                            onClick={() => setRowAction({ product, action: "draft" })}
+                          >
+                            <AdminIcon name="eyeSlash" />
+                          </AdminIconButton>
+                        ) : (
+                          <AdminIconButton
+                            label="Publish"
+                            tooltip="Publish to the public storefront"
+                            onClick={() => setRowAction({ product, action: "publish" })}
+                            disabled={status === "ARCHIVED"}
+                          >
+                            <AdminIcon name="eye" />
+                          </AdminIconButton>
+                        )}
+                        {status === "ARCHIVED" ? (
+                          <AdminIconButton
+                            label="Restore"
+                            tooltip="Restore from archive to draft"
+                            onClick={() => setRowAction({ product, action: "draft" })}
+                          >
+                            <AdminIcon name="arrowCounterClockwise" />
+                          </AdminIconButton>
+                        ) : (
+                          <AdminIconButton
+                            label="Archive"
+                            tooltip="Archive — hide from the site but keep the record"
+                            onClick={() => setRowAction({ product, action: "archive" })}
+                          >
+                            <AdminIcon name="archive" />
+                          </AdminIconButton>
+                        )}
+                        <AdminIconButton
+                          label="Delete"
+                          tooltip="Permanently delete this product"
+                          tone="danger"
+                          onClick={() => setRowAction({ product, action: "delete" })}
+                        >
+                          <AdminIcon name="trash" />
+                        </AdminIconButton>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <p className="adm-glass__caption">No products match the current filters.</p>
+            )}
+          </div>
 
           <AdminEntityList.LoadMore
             hasMore={hasNextPage}
@@ -671,9 +808,8 @@ export function ProductsCms({
             onLoadMore={loadMore}
             label={loadingMore ? "Loading more…" : "Scroll for more"}
           />
-        </AdminEntityList.Root>
-        </AdminListWorkspace.Body>
-      </AdminListWorkspace.Root>
+        </AdminPanel.Body>
+      </AdminPanel.Root>
 
       {modalCopy ? (
         <AdminConfirmModal

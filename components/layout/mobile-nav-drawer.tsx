@@ -39,8 +39,8 @@ export function MobileNavDrawer({
 
       <aside
         ref={drawerRef}
-        className={`site-nav-drawer fixed inset-y-0 left-0 z-50 flex w-[min(84vw,22rem)] flex-col border-r border-stroke bg-background px-4 pb-7 pt-20 text-foreground shadow-[0_20px_50px_rgba(0,0,0,0.18)] transition-transform duration-300 min-[1200px]:hidden ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        className={`site-nav-drawer fixed inset-y-0 left-0 z-50 flex w-[min(84vw,22rem)] flex-col border-r border-stroke bg-background px-4 pb-7 pt-20 text-foreground transition-transform duration-300 min-[1200px]:hidden ${
+          isOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(0,0,0,0.18)]" : "-translate-x-full"
         }`}
         aria-hidden={!isOpen}
         inert={!isOpen}

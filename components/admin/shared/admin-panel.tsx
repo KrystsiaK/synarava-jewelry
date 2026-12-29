@@ -64,6 +64,18 @@ function usePanelStickyBands(rootRef: RefObject<HTMLDivElement | null>) {
       if (tabsHeight > 0) {
         node.style.setProperty("--adm-product-section-tabs-sticky-height", `${tabsHeight}px`);
       }
+      const catalogTitle = node.querySelector<HTMLElement>('[data-sticky-band="catalog-title"]');
+      const header = node.querySelector<HTMLElement>('[data-sticky-band="list-workspace"]');
+      if (catalogTitle && header) {
+        const titleHeight = Math.ceil(
+          catalogTitle.getBoundingClientRect().bottom - header.getBoundingClientRect().top,
+        );
+        node.style.setProperty("--adm-catalog-title-height", `${titleHeight}px`);
+        const headerHeight = Math.ceil(header.getBoundingClientRect().height);
+        if (headerHeight > 0) {
+          node.style.setProperty("--adm-catalog-header-height", `${headerHeight}px`);
+        }
+      }
     }
 
     sync();
@@ -74,6 +86,10 @@ function usePanelStickyBands(rootRef: RefObject<HTMLDivElement | null>) {
     if (locale) observer.observe(locale);
     const tabs = root.querySelector(".adm-product-section-tabs");
     if (tabs) observer.observe(tabs);
+    const catalogTitle = root.querySelector('[data-sticky-band="catalog-title"]');
+    if (catalogTitle) observer.observe(catalogTitle);
+    const listHeader = root.querySelector('[data-sticky-band="list-workspace"]');
+    if (listHeader && catalogTitle) observer.observe(listHeader);
     return () => observer.disconnect();
   }, [rootRef]);
 }

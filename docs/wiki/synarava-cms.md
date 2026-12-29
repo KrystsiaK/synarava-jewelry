@@ -37,6 +37,7 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminListWorkspace` | Sticky list chrome (`Root` / `Header` / `Filters` / `Body`) over `AdminPanel` |
 | `AdminButton` | Text button (`primary` / `secondary` / `ghost` / `danger`) — reuses `.adm-btn-*` |
 | `AdminUnsavedBar` | Sticky unsaved bar: label, Discard, Save. Used for one review and for the reviews list |
+| `AdminIcon` | Shared Phosphor name→icon map (`fill` / `bold`) for catalog and glass row actions |
 | `AdminIconButton` | Square icon action + tooltip (`adm-icon-btn`, fixed 2rem, no wrap) |
 | `AdminSignalChip` | Locale / problem / conflict glyph + tooltip (`empty`/`partial`/`progress`/`ok`; `danger` only for real errors) |
 | `AdminSortChips` | Compact sort chip bar |
@@ -501,6 +502,8 @@ import {
   on editor surfaces.
 
 Products list loads via `listAdminProductsPage` + `GET /admin/api/products` (cursor, filters, sort including problems/conflicts). Do not load the full catalog into the client for browsing.
+
+The Catalog list (`ProductsCms`) uses the glass page wrap and `AdminPanel.Header` sticky (`stickyBand="list-workspace"`). Status tabs write the same `status` list param. Conflicts opens the existing conflicts window and does not filter. On desktop the Shopify check status sits on the right of the tabs row; on phone it stays under the counts and scrolls away with the title. Locale chips use `--adm-locale-*` tokens, with the code above the percent and sync icon. Six locales stay on one row; more than six wrap. Desktop cards share one column track so locale chips start at the same x. The photo and the no-photo placeholder are both 88×88, with the same gap to the title. Changing search, status, category, collection, or sort scrolls the list start under the sticky header; the first paint does not. Catalog status is plain colored text under the price (`Published`, `Draft`, `Unlisted`, `Archived`); the shared `AdminStatusBadge` pill stays on other screens. A row conflict count is orange and includes the `ArrowsLeftRight` icon. The Catalog header and list sit on one opaque page color (`#f5f6f8` light, `#090807` dark) with no outer panel. Row actions use `AdminIcon` inside `.adm-catalog`; glass icon-button chrome (36px desktop / 40px phone, 21px glyph, gradient hover, red delete hover, orange focus) is scoped to that list so other admin screens keep the previous `AdminIconButton` look. On phone the same sticky header shifts by a negative `top` equal to the measured distance from the header top to the Catalog title bottom (`--adm-catalog-title-height` from the existing `AdminPanel` ResizeObserver), so the title and New product scroll away. Until that variable is written, the phone offset uses a 91px fallback, the measured title-block height. Pages and Collections keep `AdminListWorkspace` sticky headers.
 
 ### Status badge
 

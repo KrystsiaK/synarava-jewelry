@@ -88,6 +88,7 @@ function listItem(overrides: Partial<AdminProductListItem> = {}): AdminProductLi
     createdAt: "2026-10-13T00:00:00.000Z",
     updatedAt: "2026-10-13T00:00:00.000Z",
     conflictScore: 0,
+    imageUrl: null,
     locales: [],
     collections: [],
     ...overrides,
@@ -165,7 +166,7 @@ describe("ProductsCms pull refresh", () => {
     expect(screen.getByText("Bracelet")).toBeInTheDocument();
     expect(screen.queryByText("Pulled ring")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Show conflicts" }));
+    await user.click(screen.getByRole("button", { name: /Conflicts/ }));
     await user.click(screen.getByRole("button", { name: "Simulate pull applied" }));
 
     await waitFor(() => expect(adminSyncActionMocks.loadCatalogConflictSignalsAction).toHaveBeenCalled());

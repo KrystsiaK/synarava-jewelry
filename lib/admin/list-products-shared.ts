@@ -91,6 +91,7 @@ export type AdminProductListItem = {
   createdAt: string;
   updatedAt: string;
   conflictScore: number;
+  imageUrl: string | null;
   locales: AdminProductLocaleSignal[];
   collections: Array<{
     sortOrder: number;
