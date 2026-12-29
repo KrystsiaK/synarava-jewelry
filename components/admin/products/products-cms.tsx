@@ -68,6 +68,21 @@ import {
   useListState,
 } from "@/components/shared/list-state";
 
+const SHOPIFY_CDN_HOST = "cdn.shopify.com";
+const SHOPIFY_CDN_PHOTO_WIDTH = "264";
+const FILTER_SHEET_GAP_PX = 8;
+
+function catalogPhotoSrc(imageUrl: string): string {
+  try {
+    const url = new URL(imageUrl);
+    if (url.hostname !== SHOPIFY_CDN_HOST) return imageUrl;
+    url.searchParams.set("width", SHOPIFY_CDN_PHOTO_WIDTH);
+    return url.toString();
+  } catch {
+    return imageUrl;
+  }
+}
+
 function patchListItem(item: AdminProductListItem, saved: SavedProductPayload): AdminProductListItem {
   return {
     ...item,
@@ -170,6 +185,9 @@ export function ProductsCms({
   const [focusedConflictProductId, setFocusedConflictProductId] = useState<string | null>(null);
   const [draggedProductId, setDraggedProductId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersSheetTop, setFiltersSheetTop] = useState(0);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const filtersSheetRef = useRef<HTMLDivElement>(null);
   const listAnchorRef = useRef<HTMLDivElement>(null);
   const lastListScrollKeyRef = useRef<string | null>(null);
   const [isRowActionPending, startRowActionTransition] = useTransition();
@@ -352,6 +370,41 @@ export function ProductsCms({
   const conflictCount = conflictSignals.totalCount;
   const conflictStatus = catalogConflictStatusText(conflictSignals);
   const conflictCheckedAt = catalogConflictCheckedAt(conflictSignals);
+  const activeFilterCount = Number(categoryFilter !== "ALL") + Number(collectionFilter !== "ALL");
+
+  function toggleFilters() {
+    if (filtersOpen) {
+      setFiltersOpen(false);
+      return;
+    }
+    const bottom = filtersButtonRef.current?.getBoundingClientRect().bottom ?? 0;
+    setFiltersSheetTop(bottom + FILTER_SHEET_GAP_PX);
+    setFiltersOpen(true);
+  }
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const closeFilters = () => setFiltersOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeFilters();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (filtersButtonRef.current?.contains(target)) return;
+      if (filtersSheetRef.current?.contains(target)) return;
+      closeFilters();
+    };
+    const onScroll = () => closeFilters();
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("scroll", onScroll, true);
+    };
+  }, [filtersOpen]);
 
   function openProduct(productId: string) {
     router.push(`/admin/products/${productId}`);
@@ -477,7 +530,9 @@ export function ProductsCms({
                 className="adm-catalog__conflicts"
                 onClick={() => showConflicts()}
               >
-                <span className="adm-catalog__conflicts-dot" aria-hidden="true" />
+                {conflictCount != null && conflictCount > 0 ? (
+                  <span className="adm-catalog__conflicts-dot" aria-hidden="true" />
+                ) : null}
                 Conflicts
                 {conflictCount != null ? ` ${conflictCount}` : ""}
               </button>
@@ -503,13 +558,15 @@ export function ProductsCms({
               {collectionSelect}
             </div>
             <button
+              ref={filtersButtonRef}
               type="button"
               className="adm-catalog__filters-toggle"
               aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={toggleFilters}
             >
               <AdminIcon name="faders" size={18} />
               Filters
+              {activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
             </button>
             <AdminSelectControl
               aria-label="Sort"
@@ -530,7 +587,13 @@ export function ProductsCms({
 
         {filtersOpen && typeof document !== "undefined"
           ? createPortal(
-              <div className="adm-glass adm-catalog__filters-sheet" role="dialog" aria-label="Filters">
+              <div
+                ref={filtersSheetRef}
+                className="adm-glass adm-catalog__filters-sheet"
+                role="dialog"
+                aria-label="Filters"
+                style={{ top: filtersSheetTop }}
+              >
                 {categorySelect}
                 {collectionSelect}
                 <button type="button" className="adm-btn-ghost" onClick={() => setFiltersOpen(false)}>
@@ -627,7 +690,12 @@ export function ProductsCms({
 
                     {product.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img className="adm-catalog-card__photo" src={product.imageUrl} alt={product.name} />
+                      <img
+                        className="adm-catalog-card__photo"
+                        src={catalogPhotoSrc(product.imageUrl)}
+                        alt={product.name}
+                        loading="lazy"
+                      />
                     ) : (
                       <span className="adm-catalog-card__photo adm-catalog-card__photo--empty" aria-label="No photo" />
                     )}

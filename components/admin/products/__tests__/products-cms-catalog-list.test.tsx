@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,15 +128,22 @@ const initialPage: AdminProductListPage = {
   totalCount: 12,
 };
 
-function renderCatalog(page: AdminProductListPage = initialPage) {
+function renderCatalog(
+  page: AdminProductListPage = initialPage,
+  options: {
+    listState?: ReturnType<typeof parseAdminProductsListState>;
+    signals?: CatalogConflictSignals;
+    collections?: { id: string; slug: string; name: string; isStorefrontDefault: boolean; shopifyCollectionId: string | null; status: "ACTIVE"; visibility: "PUBLIC" }[];
+  } = {},
+) {
   return render(
     <ProductsCms
       initialPage={page}
       categories={[{ slug: "cat-1", name: "Jewelry" }]}
       tags={[{ id: "t1", name: "gold", slug: "gold" } as never]}
-      collections={[]}
-      initialListState={parseAdminProductsListState({})}
-      initialConflictSignals={emptySignals}
+      collections={options.collections ?? []}
+      initialListState={options.listState ?? parseAdminProductsListState({})}
+      initialConflictSignals={options.signals ?? emptySignals}
     />,
   );
 }
@@ -292,10 +299,9 @@ describe("ProductsCms catalog list", () => {
 
   it("renders the product photo and a placeholder when there is no photo", () => {
     const { unmount } = renderCatalog();
-    expect(screen.getByRole("img", { name: "Bracelet" })).toHaveAttribute(
-      "src",
-      "https://example.com/bracelet.jpg",
-    );
+    const photo = screen.getByRole("img", { name: "Bracelet" });
+    expect(photo).toHaveAttribute("src", "https://example.com/bracelet.jpg");
+    expect(photo).toHaveAttribute("loading", "lazy");
     unmount();
 
     renderCatalog({
@@ -304,5 +310,86 @@ describe("ProductsCms catalog list", () => {
     });
     expect(screen.queryByRole("img", { name: "Bracelet" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("No photo")).toBeInTheDocument();
+  });
+
+  it("adds width=264 to Shopify CDN photos and keeps the version param", () => {
+    renderCatalog({
+      ...initialPage,
+      nodes: [listItem({ imageUrl: "https://cdn.shopify.com/s/files/1/bracelet.jpg?v=1710000000" })],
+    });
+
+    const photo = screen.getByRole("img", { name: "Bracelet" });
+    const src = new URL(photo.getAttribute("src") ?? "");
+    expect(src.searchParams.get("width")).toBe("264");
+    expect(src.searchParams.get("v")).toBe("1710000000");
+    expect(photo).toHaveAttribute("loading", "lazy");
+  });
+
+  it("hides the conflicts dot when the conflict count is 0", () => {
+    renderCatalog(initialPage, {
+      signals: { ...emptySignals, totalCount: 0, products: {} },
+    });
+
+    expect(document.querySelector(".adm-catalog__conflicts-dot")).toBeNull();
+  });
+
+  it("shows the conflicts dot when the conflict count is above 0", () => {
+    renderCatalog();
+
+    expect(document.querySelector(".adm-catalog__conflicts-dot")).not.toBeNull();
+  });
+
+  it("shows the active category and collection count on the Filters button", () => {
+    window.history.replaceState(window.history.state, "", "/admin/products?category=cat-1&collection=col-1");
+    renderCatalog(initialPage, {
+      listState: parseAdminProductsListState({ category: "cat-1", collection: "col-1" }),
+      collections: [{
+        id: "col-1",
+        slug: "charms",
+        name: "Charms",
+        isStorefrontDefault: false,
+        shopifyCollectionId: null,
+        status: "ACTIVE",
+        visibility: "PUBLIC",
+      }],
+    });
+
+    expect(screen.getByRole("button", { name: "Filters 2" })).toBeInTheDocument();
+  });
+
+  it("opens the Filters sheet below the button and closes it on Escape, outside click, and scroll", async () => {
+    const user = userEvent.setup();
+    renderCatalog();
+    const button = screen.getByRole("button", { name: "Filters" });
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({
+      bottom: 180,
+      top: 140,
+      left: 16,
+      right: 90,
+      width: 74,
+      height: 40,
+      x: 16,
+      y: 140,
+      toJSON: () => ({}),
+    });
+
+    await user.click(button);
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    expect(sheet).toHaveStyle({ top: "188px" });
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    await user.click(document.body);
+    expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    act(() => {
+      document.dispatchEvent(new Event("scroll"));
+    });
+    expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
   });
 });
