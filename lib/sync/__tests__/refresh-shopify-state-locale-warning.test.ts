@@ -103,11 +103,7 @@ describe("refreshShopifyState catalog locale-missing warning", () => {
     expect(result.warning).toBe(languagesWarning);
   });
 
-  it("continues a catalog run that POST already started (already_running, no local worker)", async () => {
-    mocks.beginCatalogCheckRun.mockResolvedValue({
-      status: "already_running",
-      run: { id: "run-1", status: "RUNNING" },
-    });
+  it("refreshes the run the caller already started instead of starting one", async () => {
     mocks.runTranslationReconciliation.mockResolvedValue({
       run: { id: "run-1", error: null, status: "RUNNING" },
       reused: false,
@@ -117,8 +113,9 @@ describe("refreshShopifyState catalog locale-missing warning", () => {
       translationError: null,
     });
 
-    const result = await refreshShopifyState({ kind: "catalog" }, "admin", { trigger: "MANUAL" });
+    const result = await refreshShopifyState({ kind: "catalog" }, "admin", { trigger: "MANUAL", runId: "run-1" });
 
+    expect(mocks.beginCatalogCheckRun).not.toHaveBeenCalled();
     expect(mocks.runTranslationReconciliation).toHaveBeenCalledWith({
       trigger: "MANUAL",
       requestedBy: "admin",

@@ -18,7 +18,7 @@ const longError =
 function failedRun(): ReconcileRunSummary {
   return {
     id: "run-fail",
-    trigger: "AUTO", // pragma: allowlist secret
+    trigger: "AUTO",
     status: "FAILED",
     checkedCount: 0,
     differenceCount: 0,

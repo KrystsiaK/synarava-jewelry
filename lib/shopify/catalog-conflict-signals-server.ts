@@ -24,7 +24,7 @@ async function signalsFromWaterfall(
   scope: RefreshShopifyStateScope,
   requestedBy: string,
   rootEntityType: "PRODUCT" | "COLLECTION",
-  options?: { skipRefresh?: boolean; trigger?: "AUTO" | "MANUAL" },
+  options?: { skipRefresh?: boolean; trigger?: "AUTO" | "MANUAL"; runId?: string },
 ): Promise<{
   signals: CatalogConflictSignals;
   warning?: string;
@@ -36,6 +36,7 @@ async function signalsFromWaterfall(
     requestedBy,
     skipRefresh: options?.skipRefresh,
     trigger: options?.trigger,
+    runId: options?.runId,
   });
   const signals = catalogConflictSignalsFromSyncResult(
     result,
@@ -97,7 +98,7 @@ export async function runProductConflictCheck({
  */
 export async function runCatalogConflictCheck(
   requestedBy: string,
-  options?: { trigger?: "AUTO" | "MANUAL" },
+  options?: { trigger?: "AUTO" | "MANUAL"; runId?: string },
 ): Promise<{
   signals: CatalogConflictSignals;
   warning?: string;
@@ -112,7 +113,7 @@ export async function runCatalogConflictCheck(
     { kind: "catalog" },
     requestedBy,
     "PRODUCT",
-    { trigger: options?.trigger ?? "MANUAL" },
+    { trigger: options?.trigger ?? "MANUAL", runId: options?.runId },
   );
   // Opportunistic 90-day retention — no app cron in this deployment
   // (same pattern as cleanupExpiredCustomerSessions). Never blocks/fails the check.

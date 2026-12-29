@@ -17,7 +17,7 @@ import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cach
 export const runtime = "nodejs";
 
 const requestSchema = z.object({
-  trigger: z.enum(["AUTO", "MANUAL", "ENTITY", "LOCALE"]), // pragma: allowlist secret
+  trigger: z.enum(["AUTO", "MANUAL", "ENTITY", "LOCALE"]),
   scope: z.object({
     locale: z.string().trim().min(2).max(32).optional(),
     entityType: z.enum(["PRODUCT", "COLLECTION", "PAGE", "STOREFRONT_COPY"]).optional(),
@@ -48,11 +48,11 @@ async function resolveShopifyLocale(registryCode: string): Promise<string | null
 }
 
 function isFullCatalogTrigger(
-  trigger: "AUTO" | "MANUAL" | "ENTITY" | "LOCALE", // pragma: allowlist secret
+  trigger: "AUTO" | "MANUAL" | "ENTITY" | "LOCALE",
   scope: z.infer<typeof requestSchema>["scope"],
-): trigger is "AUTO" | "MANUAL" { // pragma: allowlist secret
-  if (trigger !== "AUTO" && trigger !== "MANUAL") return false; // pragma: allowlist secret
-  // Top-bar sends AUTO/MANUAL with no entity scope — full owner-model waterfall. // pragma: allowlist secret
+): trigger is "AUTO" | "MANUAL" {
+  if (trigger !== "AUTO" && trigger !== "MANUAL") return false;
+  // Top-bar sends AUTO/MANUAL with no entity scope — full owner-model waterfall.
   return !scope?.entityType && !scope?.entityId;
 }
 
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (isFullCatalogTrigger(parsed.data.trigger, scope)) {
-      if (parsed.data.trigger === "AUTO" && await hasSessionReconciled(session.sessionId)) { // pragma: allowlist secret
+      if (parsed.data.trigger === "AUTO" && await hasSessionReconciled(session.sessionId)) {
         return NextResponse.json({ run: await getLatestReconcileRun(), reused: true });
       }
 
@@ -111,18 +111,18 @@ export async function POST(request: NextRequest) {
           warning: "already running",
         });
       }
-      if (began.status === "reused_recent_auto") { // pragma: allowlist secret
+      if (began.status === "reused_recent_auto") {
         return NextResponse.json({ run: began.run, reused: true });
       }
 
-      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId); // pragma: allowlist secret
+      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId);
 
       const trigger = parsed.data.trigger;
       const requestedBy = session.username;
       const runId = began.run.id;
       after(async () => {
         try {
-          await runCatalogConflictCheck(requestedBy, { trigger });
+          await runCatalogConflictCheck(requestedBy, { trigger, runId });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           await finishCatalogCheckRun(runId, {

@@ -56,7 +56,7 @@ const runningRun = {
   updatedAt: "2026-12-29T10:16:00.000Z",
 };
 
-function postRequest(trigger: "AUTO" | "MANUAL" = "MANUAL") { // pragma: allowlist secret
+function postRequest(trigger: "AUTO" | "MANUAL" = "MANUAL") {
   return new NextRequest("http://localhost/admin/api/shopify/reconcile", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -106,7 +106,7 @@ describe("POST /admin/api/shopify/reconcile full catalog check", () => {
     const scheduled = mocks.after.mock.calls[0]?.[0] as () => Promise<void>;
     const background = scheduled();
     await vi.waitFor(() => {
-      expect(mocks.runCatalogConflictCheck).toHaveBeenCalledWith("admin", { trigger: "MANUAL" });
+      expect(mocks.runCatalogConflictCheck).toHaveBeenCalledWith("admin", { trigger: "MANUAL", runId: "run-1" });
     });
     expect(checkFinished).toBe(false);
 

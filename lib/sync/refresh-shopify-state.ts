@@ -62,7 +62,7 @@ export type RefreshShopifyStateResult = {
   runId: string | null;
   /** Another full catalog check is already RUNNING/QUEUED (within lease). */
   alreadyRunning?: boolean;
-  /** Recent AUTO reuse — caller must not stamp a new checkedAt. */ // pragma: allowlist secret
+  /** Recent AUTO reuse — caller must not stamp a new checkedAt. */
   reused?: boolean;
   /** Terminal status of the catalog run this refresh finished (if any). */
   runStatus?: "SUCCEEDED" | "PARTIAL" | "FAILED" | null;
@@ -70,12 +70,11 @@ export type RefreshShopifyStateResult = {
 };
 
 export type RefreshShopifyStateOptions = {
-  /** Full-catalog top-bar AUTO/MANUAL; defaults to MANUAL. */ // pragma: allowlist secret
-  trigger?: "AUTO" | "MANUAL"; // pragma: allowlist secret
+  /** Catalog run already started by the caller; refresh it instead of starting one. */
+  runId?: string;
+  /** Full-catalog top-bar AUTO/MANUAL; defaults to MANUAL. */
+  trigger?: "AUTO" | "MANUAL";
 };
-
-/** Local workers currently refreshing a catalog run started by POST. */
-const catalogRefreshWorkers = new Set<string>();
 
 function catalogWarningsAreLanguagesOnly(warnings: readonly string[], translationStatus: string): boolean {
   return translationStatus === "SUCCEEDED"
@@ -341,35 +340,36 @@ export async function refreshShopifyState(
 
   // catalog — one full check: translations + both presence scans + all commerce windows.
   // Single-flight: ShopifyReconcileRun stays RUNNING until this whole path finishes.
-  const began = await beginCatalogCheckRun({ trigger: catalogTrigger, requestedBy });
-  if (began.status === "reused_recent_auto") { // pragma: allowlist secret
-    return {
-      ok: true,
-      reused: true,
-      runId: began.run.id,
-      runStatus: began.run.status === "SUCCEEDED"
-        || began.run.status === "PARTIAL"
-        || began.run.status === "FAILED"
-        ? began.run.status
-        : null,
-      warning: undefined,
-      timing: baseTiming(catalogTrigger, "reused", elapsed()),
-    };
-  }
-  // POST starts the RUNNING row, then after() re-enters here. Continue that
-  // run unless this process is already refreshing it.
-  if (began.status === "already_running" && catalogRefreshWorkers.has(began.run.id)) {
-    return {
-      ok: true,
-      alreadyRunning: true,
-      warning: "already running",
-      runId: began.run.id,
-      timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
-    };
+  // POST /reconcile starts the run itself and hands its id over; other callers start one here.
+  let runId = options?.runId;
+  if (!runId) {
+    const began = await beginCatalogCheckRun({ trigger: catalogTrigger, requestedBy });
+    if (began.status === "already_running") {
+      return {
+        ok: true,
+        alreadyRunning: true,
+        warning: "already running",
+        runId: began.run.id,
+        timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
+      };
+    }
+    if (began.status === "reused_recent_auto") {
+      return {
+        ok: true,
+        reused: true,
+        runId: began.run.id,
+        runStatus: began.run.status === "SUCCEEDED"
+          || began.run.status === "PARTIAL"
+          || began.run.status === "FAILED"
+          ? began.run.status
+          : null,
+        warning: undefined,
+        timing: baseTiming(catalogTrigger, "reused", elapsed()),
+      };
+    }
+    runId = began.run.id;
   }
 
-  const runId = began.run.id;
-  catalogRefreshWorkers.add(runId);
   let checkedCount = 0;
   let differenceCount = 0;
   const timing = baseTiming(catalogTrigger, "RUNNING", 0);
@@ -508,7 +508,5 @@ export async function refreshShopifyState(
     timing.status = runStatus;
     timing.refreshMs = elapsed();
     return { ok: false, warning: message, runId, runStatus, timing };
-  } finally {
-    catalogRefreshWorkers.delete(runId);
   }
 }

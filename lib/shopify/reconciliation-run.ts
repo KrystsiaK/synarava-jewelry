@@ -152,7 +152,7 @@ async function expireStaleActiveRunIfNeeded(run: ReconcileRunSummary): Promise<R
 }
 
 /**
- * Latest FULL catalog reconcile run (scope null, AUTO/MANUAL). // pragma: allowlist secret
+ * Latest FULL catalog reconcile run (scope null, AUTO/MANUAL).
  * Scoped LOCALE/ENTITY runs must not hide a failed catalog check
  * (audit: global getLatestReconcileRun).
  */
@@ -170,7 +170,7 @@ export async function getLatestReconcileRun(): Promise<ReconcileRunSummary | nul
       "createdAt",
       "updatedAt"
     FROM "ShopifyReconcileRun"
-    WHERE "trigger" IN ('AUTO', 'MANUAL') -- pragma: allowlist secret
+    WHERE "trigger" IN ('AUTO', 'MANUAL')
       AND ("scope" IS NULL OR "scope" = 'null'::jsonb)
     ORDER BY "createdAt" DESC
     LIMIT 1
@@ -258,13 +258,13 @@ export const CATALOG_CHECK_LEASE_MS = 10 * 60 * 1000;
 export type BeginCatalogCheckResult =
   | { status: "started"; run: ReconcileRunSummary }
   | { status: "already_running"; run: ReconcileRunSummary }
-  | { status: "reused_recent_auto"; run: ReconcileRunSummary }; // pragma: allowlist secret
+  | { status: "reused_recent_auto"; run: ReconcileRunSummary };
 
 type CreateOrReuseResult = {
   run: ReconcileRunSummary | null;
   reused: boolean;
   /** Why createOrReuse returned without starting fresh work. */
-  reason?: "already_running" | "reused_recent_auto"; // pragma: allowlist secret
+  reason?: "already_running" | "reused_recent_auto";
 };
 
 /** Lease measured by updatedAt (heartbeat); fall back to startedAt/createdAt. */
@@ -361,12 +361,12 @@ async function createOrReuseRun({
       }
     }
 
-    if (trigger === "AUTO") { // pragma: allowlist secret
+    if (trigger === "AUTO") {
       const recent = await transaction.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         SELECT "id"
         FROM "ShopifyReconcileRun"
         WHERE "completedAt" > CURRENT_TIMESTAMP - INTERVAL '2 minutes'
-          AND "trigger" IN ('AUTO', 'MANUAL') -- pragma: allowlist secret
+          AND "trigger" IN ('AUTO', 'MANUAL')
           AND ("scope" IS NULL OR "scope" = 'null'::jsonb)
           AND "status" = 'SUCCEEDED'
         ORDER BY "createdAt" DESC
@@ -376,7 +376,7 @@ async function createOrReuseRun({
         return {
           run: await runById(transaction, recent[0].id),
           reused: true,
-          reason: "reused_recent_auto" as const, // pragma: allowlist secret
+          reason: "reused_recent_auto" as const,
         };
       }
     }
@@ -410,7 +410,7 @@ export async function beginCatalogCheckRun({
   trigger,
   requestedBy,
 }: {
-  trigger: "AUTO" | "MANUAL"; // pragma: allowlist secret
+  trigger: "AUTO" | "MANUAL";
   requestedBy?: string | null;
 }): Promise<BeginCatalogCheckResult> {
   const created = await createOrReuseRun({ trigger, requestedBy });
@@ -420,8 +420,8 @@ export async function beginCatalogCheckRun({
   if (created.reason === "already_running") {
     return { status: "already_running", run: created.run };
   }
-  if (created.reason === "reused_recent_auto") { // pragma: allowlist secret
-    return { status: "reused_recent_auto", run: created.run }; // pragma: allowlist secret
+  if (created.reason === "reused_recent_auto") {
+    return { status: "reused_recent_auto", run: created.run };
   }
   return { status: "started", run: created.run };
 }
@@ -731,7 +731,7 @@ export async function runTranslationReconciliation({
   } catch (error) {
     // Anything unexpected here (DB hiccup, a bug) must still close out the
     // run — otherwise it's stuck RUNNING forever and every future check
-    // (auto or manual) just reuses that dead run instead of retrying. // pragma: allowlist secret
+    // (auto or manual) just reuses that dead run instead of retrying.
     const message = error instanceof Error ? error.message : String(error);
     if (!closeOwnRun) throw error;
     return {

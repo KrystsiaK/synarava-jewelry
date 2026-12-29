@@ -424,7 +424,7 @@ describe("runTranslationReconciliation", () => {
 
 describe("session reconcile markers", () => {
   // AdminSession.id is UUID in Postgres; these helpers must use the typed
-  // client (not $queryRaw text binds) or AUTO reconcile 500s with uuid=text. // pragma: allowlist secret
+  // client (not $queryRaw text binds) or AUTO reconcile 500s with uuid=text.
   it("reads lastShopifyReconcileAt through adminSession.findUnique", async () => {
     mocks.adminFindUnique.mockResolvedValue({ lastShopifyReconcileAt: new Date() });
     await expect(hasSessionReconciled("11111111-1111-4111-8111-111111111111")).resolves.toBe(true);
