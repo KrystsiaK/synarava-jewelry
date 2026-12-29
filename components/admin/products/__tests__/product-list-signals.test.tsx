@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ProductListSignals } from "@/components/admin/products/product-list-signals";
+import { ProductListDates, ProductListSignals } from "@/components/admin/products/product-list-signals";
 import type { AdminProductListItem } from "@/lib/admin/list-products-shared";
 
 const product: AdminProductListItem = {
@@ -85,11 +85,65 @@ describe("ProductListSignals", () => {
     expect(failed.getAttribute("data-tone")).not.toBe(conflict.getAttribute("data-tone"));
   });
 
+  it("keeps six locales on one row and wraps only when there are more than six", () => {
+    const six = {
+      ...product,
+      locales: ["en", "pt", "ru", "es", "fr", "it"].map((code) => ({
+        code,
+        label: code,
+        percent: 100,
+        complete: true,
+        reviewed: true,
+        syncStatus: code === "en" ? null : "SYNCED",
+        missing: [],
+      })),
+    };
+    const { rerender } = render(<ProductListSignals product={six} />);
+    expect(screen.getByRole("list")).toHaveAttribute("data-wrap", "false");
+
+    rerender(
+      <ProductListSignals
+        product={{
+          ...six,
+          locales: [
+            ...six.locales,
+            {
+              code: "de",
+              label: "German",
+              percent: 40,
+              complete: false,
+              reviewed: false,
+              syncStatus: "PENDING",
+              missing: ["title"],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole("list")).toHaveAttribute("data-wrap", "true");
+  });
+
+  it("shows the locale code above the percent and sync icon", () => {
+    render(<ProductListSignals product={product} />);
+
+    const chip = screen.getByLabelText(/Portuguese translation 100%/i);
+    expect(chip.querySelector(".adm-catalog-locale__code")).toHaveTextContent("PT");
+    expect(chip.querySelector(".adm-catalog-locale__meta")).toHaveTextContent("100%");
+    expect(chip.querySelector(".adm-catalog-locale__code")?.nextElementSibling).toHaveClass(
+      "adm-catalog-locale__meta",
+    );
+  });
+
   it("shows CheckCircle for SYNCED and Clock for PENDING, and no icon for English", () => {
     render(<ProductListSignals product={product} />);
 
     expect(screen.getByLabelText(/Spanish translation 67%/i).querySelector("[data-icon='check']")).not.toBeNull();
     expect(screen.getByLabelText(/French translation 0%/i).querySelector("[data-icon='clock']")).not.toBeNull();
     expect(screen.getByLabelText(/English translation 100%/i).querySelector("[data-icon]")).toBeNull();
+  });
+
+  it("keeps updated and published dates on one line", () => {
+    render(<ProductListDates product={product} />);
+    expect(screen.getByText(/Updated .+ · Not published/)).toHaveClass("adm-catalog-card__dates");
   });
 });

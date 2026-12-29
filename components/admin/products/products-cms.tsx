@@ -27,6 +27,7 @@ import {
   catalogConflictStatusText,
   productConflictCount,
   productConflictTooltip,
+  ProductListDates,
   ProductListMetaLine,
   ProductListSignals,
 } from "@/components/admin/products/product-list-signals";
@@ -435,7 +436,7 @@ export function ProductsCms({
               <p className="adm-glass__caption">
                 {products.length} of {totalCount} products · {categories.length} categories · {tags.length} tags · {collections.length} collections
               </p>
-              <p className="adm-catalog__conflict-status" role="status">
+              <p className="adm-catalog__conflict-status adm-catalog__conflict-status--phone" role="status">
                 {conflictStatus}
                 {conflictCheckedAt ? ` · ${conflictCheckedAt}` : ""}
               </p>
@@ -472,6 +473,10 @@ export function ProductsCms({
                 {conflictCount != null ? ` ${conflictCount}` : ""}
               </button>
             </div>
+            <p className="adm-catalog__conflict-status adm-catalog__conflict-status--desktop" role="status">
+              {conflictStatus}
+              {conflictCheckedAt ? ` · ${conflictCheckedAt}` : ""}
+            </p>
           </div>
 
           <div className="adm-catalog__filters">
@@ -634,76 +639,79 @@ export function ProductsCms({
                         ) : null}
                       </div>
                       <ProductListMetaLine product={product} />
+                      <ProductListDates product={product} />
                     </div>
 
                     <ProductListSignals product={product} />
 
-                    <div className="adm-catalog-card__commerce">
-                      <span className="adm-catalog-card__price">{centsToPrice(product.priceCents)} EUR</span>
-                      <AdminStatusBadge status={status} />
-                      {conflict ? (
-                        <button
-                          type="button"
-                          className="adm-catalog-card__conflicts"
-                          title={productConflictTooltip(conflict)}
-                          onClick={() => showConflicts(product.id)}
-                        >
-                          {productConflictCount(conflict)} conflict{productConflictCount(conflict) === 1 ? "" : "s"}
-                        </button>
-                      ) : null}
-                    </div>
+                    <div className="adm-catalog-card__footer">
+                      <div className="adm-catalog-card__commerce">
+                        <span className="adm-catalog-card__price">{centsToPrice(product.priceCents)} EUR</span>
+                        <AdminStatusBadge status={status} />
+                        {conflict ? (
+                          <button
+                            type="button"
+                            className="adm-catalog-card__conflicts"
+                            title={productConflictTooltip(conflict)}
+                            onClick={() => showConflicts(product.id)}
+                          >
+                            {productConflictCount(conflict)} conflict{productConflictCount(conflict) === 1 ? "" : "s"}
+                          </button>
+                        ) : null}
+                      </div>
 
-                    <div className="adm-catalog-card__actions">
-                      <AdminIconButton
-                        label="Details"
-                        tooltip="Record details and version history"
-                        onClick={() => setEditingProduct(product)}
-                      >
-                        <AdminIcon name="info" />
-                      </AdminIconButton>
-                      {status === "PUBLISHED" ? (
+                      <div className="adm-catalog-card__actions">
                         <AdminIconButton
-                          label="Draft"
-                          tooltip="Move to draft — hide from the public storefront"
-                          onClick={() => setRowAction({ product, action: "draft" })}
+                          label="Details"
+                          tooltip="Record details and version history"
+                          onClick={() => setEditingProduct(product)}
                         >
-                          <AdminIcon name="eyeSlash" />
+                          <AdminIcon name="info" />
                         </AdminIconButton>
-                      ) : (
+                        {status === "PUBLISHED" ? (
+                          <AdminIconButton
+                            label="Draft"
+                            tooltip="Move to draft — hide from the public storefront"
+                            onClick={() => setRowAction({ product, action: "draft" })}
+                          >
+                            <AdminIcon name="eyeSlash" />
+                          </AdminIconButton>
+                        ) : (
+                          <AdminIconButton
+                            label="Publish"
+                            tooltip="Publish to the public storefront"
+                            onClick={() => setRowAction({ product, action: "publish" })}
+                            disabled={status === "ARCHIVED"}
+                          >
+                            <AdminIcon name="eye" />
+                          </AdminIconButton>
+                        )}
+                        {status === "ARCHIVED" ? (
+                          <AdminIconButton
+                            label="Restore"
+                            tooltip="Restore from archive to draft"
+                            onClick={() => setRowAction({ product, action: "draft" })}
+                          >
+                            <AdminIcon name="arrowCounterClockwise" />
+                          </AdminIconButton>
+                        ) : (
+                          <AdminIconButton
+                            label="Archive"
+                            tooltip="Archive — hide from the site but keep the record"
+                            onClick={() => setRowAction({ product, action: "archive" })}
+                          >
+                            <AdminIcon name="archive" />
+                          </AdminIconButton>
+                        )}
                         <AdminIconButton
-                          label="Publish"
-                          tooltip="Publish to the public storefront"
-                          onClick={() => setRowAction({ product, action: "publish" })}
-                          disabled={status === "ARCHIVED"}
+                          label="Delete"
+                          tooltip="Permanently delete this product"
+                          tone="danger"
+                          onClick={() => setRowAction({ product, action: "delete" })}
                         >
-                          <AdminIcon name="eye" />
+                          <AdminIcon name="trash" />
                         </AdminIconButton>
-                      )}
-                      {status === "ARCHIVED" ? (
-                        <AdminIconButton
-                          label="Restore"
-                          tooltip="Restore from archive to draft"
-                          onClick={() => setRowAction({ product, action: "draft" })}
-                        >
-                          <AdminIcon name="arrowCounterClockwise" />
-                        </AdminIconButton>
-                      ) : (
-                        <AdminIconButton
-                          label="Archive"
-                          tooltip="Archive — hide from the site but keep the record"
-                          onClick={() => setRowAction({ product, action: "archive" })}
-                        >
-                          <AdminIcon name="archive" />
-                        </AdminIconButton>
-                      )}
-                      <AdminIconButton
-                        label="Delete"
-                        tooltip="Permanently delete this product"
-                        tone="danger"
-                        onClick={() => setRowAction({ product, action: "delete" })}
-                      >
-                        <AdminIcon name="trash" />
-                      </AdminIconButton>
+                      </div>
                     </div>
                   </article>
                 );

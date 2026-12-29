@@ -108,13 +108,18 @@ export function ProductListSignals({
   product: AdminProductListItem;
 }) {
   return (
-    <div className="adm-catalog-card__locales">
+    <div
+      className="adm-catalog-card__locales"
+      role="list"
+      data-wrap={product.locales.length > 6 ? "true" : "false"}
+    >
       {product.locales.map((locale) => {
         const icon = localeSyncIcon(locale);
         const token = localeToken(locale.code);
         return (
           <span
             key={locale.code}
+            role="listitem"
             className="adm-catalog-locale"
             data-fill={localeFill(locale.percent)}
             data-sync={locale.syncStatus ?? "NONE"}
@@ -156,19 +161,24 @@ export function productConflictTooltip(signal: CatalogConflictProductSignal): st
 }
 
 export function ProductListMetaLine({ product }: { product: AdminProductListItem }) {
-  const updated = formatAdminDate(product.updatedAt);
-  const published = product.publishedAt ? formatAdminDate(product.publishedAt) : null;
-
   return (
     <p className="adm-catalog-card__meta">
       <span>{product.shopifyCategoryName ?? "No category"}</span>
       <Link href={`/admin/products/${product.id}`} className="adm-catalog-card__slug">
         /{product.slug}
       </Link>
-      <span>
-        Updated {updated}
-        {published ? ` · Published ${published}` : " · Not published"}
-      </span>
+    </p>
+  );
+}
+
+export function ProductListDates({ product }: { product: AdminProductListItem }) {
+  const updated = formatAdminDate(product.updatedAt);
+  const published = product.publishedAt ? formatAdminDate(product.publishedAt) : null;
+
+  return (
+    <p className="adm-catalog-card__dates">
+      Updated {updated}
+      {published ? ` · Published ${published}` : " · Not published"}
     </p>
   );
 }

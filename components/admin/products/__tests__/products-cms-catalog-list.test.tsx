@@ -199,6 +199,27 @@ describe("ProductsCms catalog list", () => {
     expect(failed.querySelector("[data-icon='warning']")).not.toBeNull();
   });
 
+  it("places the Shopify check status on the tabs row", () => {
+    renderCatalog();
+
+    const tabsRow = document.querySelector(".adm-catalog__tabs-row");
+    expect(tabsRow).not.toBeNull();
+    expect(tabsRow).toHaveTextContent("2 conflicts");
+    expect(document.querySelector(".adm-catalog__title-row")).toHaveTextContent("2 conflicts");
+  });
+
+  it("keeps price, then status, then the conflict count", () => {
+    renderCatalog();
+
+    const commerce = document.querySelector(".adm-catalog-card__commerce");
+    expect(commerce?.closest(".adm-catalog-card__footer")).not.toBeNull();
+    expect(commerce).not.toBeNull();
+    const labels = [...(commerce?.children ?? [])].map((node) => node.textContent?.trim());
+    expect(labels[0]).toMatch(/EUR$/);
+    expect(labels[1]).toBe("PUBLISHED");
+    expect(labels[2]).toBe("2 conflicts");
+  });
+
   it("renders the product photo and a placeholder when there is no photo", () => {
     const { unmount } = renderCatalog();
     expect(screen.getByRole("img", { name: "Bracelet" })).toHaveAttribute(
