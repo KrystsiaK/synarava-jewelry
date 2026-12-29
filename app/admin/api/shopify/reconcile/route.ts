@@ -1,9 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { getCurrentAdminSession } from "@/lib/auth/admin-session";
 import { runCatalogConflictCheck } from "@/lib/shopify/catalog-conflict-signals-server";
 import {
+  beginCatalogCheckRun,
+  finishCatalogCheckRun,
   getLatestEntityReconcileState,
   getLatestReconcileRun,
   hasSessionReconciled,
@@ -11,7 +13,6 @@ import {
   runTranslationReconciliation,
 } from "@/lib/shopify/reconciliation-run";
 import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
-import { selectAdminNavSyncCounts } from "@/lib/sync";
 
 export const runtime = "nodejs";
 
@@ -96,29 +97,44 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ run: await getLatestReconcileRun(), reused: true });
       }
 
-      // Single entry: full catalog waterfall (same path as the top-bar Shopify button).
-      const checked = await runCatalogConflictCheck(session.username, {
+      // Start the run in-request so POST can return RUNNING immediately.
+      // The full catalog waterfall (Shopify + compare) continues in after().
+      const began = await beginCatalogCheckRun({
         trigger: parsed.data.trigger,
+        requestedBy: session.username,
       });
-      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId);
-
-      const run = await getLatestReconcileRun();
-      if (checked.alreadyRunning) {
+      if (began.status === "already_running") {
         return NextResponse.json({
-          run,
+          run: began.run,
           reused: true,
           alreadyRunning: true,
           warning: "already running",
         });
       }
-      const navCounts = selectAdminNavSyncCounts(checked.result);
-      return NextResponse.json({
-        run,
-        warning: checked.warning,
-        navCounts,
-        productConflictCount: navCounts.products,
-        collectionConflictCount: navCounts.collections,
+      if (began.status === "reused_recent_auto") {
+        return NextResponse.json({ run: began.run, reused: true });
+      }
+
+      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId);
+
+      const trigger = parsed.data.trigger;
+      const requestedBy = session.username;
+      const runId = began.run.id;
+      after(async () => {
+        try {
+          await runCatalogConflictCheck(requestedBy, { trigger, runId });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          await finishCatalogCheckRun(runId, {
+            status: "FAILED",
+            checkedCount: 0,
+            differenceCount: 0,
+            error: message,
+          });
+        }
       });
+
+      return NextResponse.json({ run: began.run });
     }
 
     const result = await runTranslationReconciliation({

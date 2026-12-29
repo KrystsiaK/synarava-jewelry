@@ -34,6 +34,49 @@ export type {
   ReconcileTrigger,
 } from "@/lib/shopify/reconciliation-types";
 
+/** Bounded Shopify translation-check concurrency. Shopify budget is ~2000; 4 stays well under throttle. */
+const TRANSLATION_RECONCILE_CONCURRENCY = 4;
+
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  if (items.length === 0) return;
+  let cursor = 0;
+  const pool = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      const item = items[index];
+      if (item === undefined) return;
+      await worker(item);
+    }
+  });
+  await Promise.all(pool);
+}
+
+function firstThreeReconcileErrors(error: string | null): string[] {
+  if (!error) return [];
+  const matches = [...error.matchAll(/[^\s]+ \([^)]+\): .+?(?=(?: [^\s]+ \([^)]+\): )|$)/g)]
+    .map((match) => match[0].trim())
+    .filter(Boolean);
+  return (matches.length > 0 ? matches : [error]).slice(0, 3);
+}
+
+function logFinishedReconcileRun(run: ReconcileRunSummary): void {
+  if (run.status === "QUEUED" || run.status === "RUNNING") return;
+  const startedMs = Date.parse(run.startedAt ?? run.createdAt);
+  const endedMs = Date.parse(run.completedAt ?? run.updatedAt);
+  console.info(JSON.stringify({
+    event: "shopify.reconcile.finished",
+    status: run.status,
+    totalMs: Number.isFinite(startedMs) && Number.isFinite(endedMs) ? Math.max(0, endedMs - startedMs) : 0,
+    checkedCount: run.checkedCount,
+    errors: firstThreeReconcileErrors(run.error),
+  }));
+}
+
 /** "en" plus every published registry locale's Shopify-side code (e.g. "pt-PT") — the full set of locales a reconcile sweep checks. */
 async function reconcileLocales(): Promise<string[]> {
   const translationLocales = (await getPublishedStorefrontLocales()).filter((locale) => !locale.isDefault);
@@ -489,7 +532,9 @@ async function finishRun(
     WHERE "id" = ${id}
       AND "status" IN ('QUEUED', 'RUNNING')
   `);
-  return runById(db, id);
+  const finished = await runById(db, id);
+  if (finished) logFinishedReconcileRun(finished);
+  return finished;
 }
 
 function scopeMatches(
@@ -625,44 +670,40 @@ export async function runTranslationReconciliation({
     let differenceCount = 0;
     const failures: string[] = [];
 
-    // Intentionally sequential for the first rollout: a background check is
-    // less valuable than predictable Shopify throttling behavior. A bounded
-    // concurrency pool can be added after observing real run timings.
-    for (const binding of bindings) {
-      for (const locale of locales) {
-        try {
-          const subject = await loadReconcileSubject(binding, locale);
-          if (!subject || !scopeMatches(scope, binding.id, subject)) continue;
+    const tasks = bindings.flatMap((binding) => locales.map((locale) => ({ binding, locale })));
+    await runWithConcurrency(tasks, TRANSLATION_RECONCILE_CONCURRENCY, async ({ binding, locale }) => {
+      try {
+        const subject = await loadReconcileSubject(binding, locale);
+        if (!subject || !scopeMatches(scope, binding.id, subject)) return;
 
-          if (locale === "en" && !anyTranslationLocale) {
-            throw new Error("No published translation locale is registered to read Shopify's source content through.");
-          }
-          const state = await fetchResourceTranslationState(binding.shopifyResourceId, locale === "en" ? anyTranslationLocale : locale);
-          if (!state) throw new Error("Shopify no longer exposes this resource as translatable.");
-
-          const translations = locale === "en"
-            ? sourceContentAsRemoteValues(state.translatableContent)
-            : state.translations;
-          const remote = projectRemoteTranslationWithMetadata(subject.registry, translations);
-          // Two-way only: Synarava local ↔ live Shopify (no common-ancestor base).
-          const plan = planReconcile(subject.registry, subject.local, remote.values, remote.metadata);
-          await persistDifferences({
-            runId,
-            bindingId: binding.id,
-            subject,
-            locale,
-            differences: plan.differences,
-          });
-          checkedCount += 1;
-          differenceCount += plan.differences.length;
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          failures.push(`${binding.entityId} (${locale}): ${message}`);
+        if (locale === "en" && !anyTranslationLocale) {
+          throw new Error("No published translation locale is registered to read Shopify's source content through.");
         }
+        const state = await fetchResourceTranslationState(binding.shopifyResourceId, locale === "en" ? anyTranslationLocale : locale);
+        if (!state) throw new Error("Shopify no longer exposes this resource as translatable.");
+
+        const translations = locale === "en"
+          ? sourceContentAsRemoteValues(state.translatableContent)
+          : state.translations;
+        const remote = projectRemoteTranslationWithMetadata(subject.registry, translations);
+        // Two-way only: Synarava local ↔ live Shopify (no common-ancestor base).
+        const plan = planReconcile(subject.registry, subject.local, remote.values, remote.metadata);
+        await persistDifferences({
+          runId,
+          bindingId: binding.id,
+          subject,
+          locale,
+          differences: plan.differences,
+        });
+        checkedCount += 1;
+        differenceCount += plan.differences.length;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${binding.entityId} (${locale}): ${message}`);
       }
-      // Heartbeat per binding so long translation loops keep the lease.
+      // Heartbeat so long translation loops keep the lease.
       await heartbeatCatalogCheckRun(runId);
-    }
+    });
 
     const failureError = failures.length > 0
       ? `${failures.length} check${failures.length === 1 ? "" : "s"} could not be completed. ${failures.slice(0, 3).join(" ")}`
