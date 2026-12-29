@@ -382,7 +382,7 @@ describe("ProductsCms catalog list", () => {
 
     await user.click(button);
     expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
-    await user.click(document.body);
+    await user.click(screen.getByRole("button", { name: "Close filters" }));
     expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
 
     await user.click(button);
@@ -391,5 +391,18 @@ describe("ProductsCms catalog list", () => {
       document.dispatchEvent(new Event("scroll"));
     });
     expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
+  });
+
+  it("closes the Filters sheet on an outside click without opening a product", async () => {
+    const user = userEvent.setup();
+    renderCatalog();
+
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Close filters" }));
+
+    expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

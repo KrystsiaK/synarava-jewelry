@@ -951,6 +951,17 @@ html[data-theme="light"] .adm-catalog__header.adm-panel__header.adm-band--sticky
   color: var(--glass-ink);
 }
 
+.adm-catalog__filters-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
 .adm-catalog__filters-sheet {
   position: fixed;
   z-index: 120;

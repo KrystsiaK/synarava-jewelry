@@ -187,7 +187,6 @@ export function ProductsCms({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filtersSheetTop, setFiltersSheetTop] = useState(0);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
-  const filtersSheetRef = useRef<HTMLDivElement>(null);
   const listAnchorRef = useRef<HTMLDivElement>(null);
   const lastListScrollKeyRef = useRef<string | null>(null);
   const [isRowActionPending, startRowActionTransition] = useTransition();
@@ -388,20 +387,11 @@ export function ProductsCms({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeFilters();
     };
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (filtersButtonRef.current?.contains(target)) return;
-      if (filtersSheetRef.current?.contains(target)) return;
-      closeFilters();
-    };
     const onScroll = () => closeFilters();
     document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("scroll", onScroll, true);
     };
   }, [filtersOpen]);
@@ -587,19 +577,26 @@ export function ProductsCms({
 
         {filtersOpen && typeof document !== "undefined"
           ? createPortal(
-              <div
-                ref={filtersSheetRef}
-                className="adm-glass adm-catalog__filters-sheet"
-                role="dialog"
-                aria-label="Filters"
-                style={{ top: filtersSheetTop }}
-              >
-                {categorySelect}
-                {collectionSelect}
-                <button type="button" className="adm-btn-ghost" onClick={() => setFiltersOpen(false)}>
-                  Close
-                </button>
-              </div>,
+              <>
+                <button
+                  type="button"
+                  className="adm-catalog__filters-backdrop"
+                  aria-label="Close filters"
+                  onClick={() => setFiltersOpen(false)}
+                />
+                <div
+                  className="adm-glass adm-catalog__filters-sheet"
+                  role="dialog"
+                  aria-label="Filters"
+                  style={{ top: filtersSheetTop }}
+                >
+                  {categorySelect}
+                  {collectionSelect}
+                  <button type="button" className="adm-btn-ghost" onClick={() => setFiltersOpen(false)}>
+                    Close
+                  </button>
+                </div>
+              </>,
               document.body,
             )
           : null}
