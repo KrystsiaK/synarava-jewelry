@@ -1008,7 +1008,7 @@ html[data-theme="light"] .adm-catalog__filters-sheet {
   width: auto; /* pragma: allowlist secret */
   height: auto; /* pragma: allowlist secret */
   min-height: 0;
-  padding: 0 16px 0 0;
+  padding: 0 28px 0 0;
   font-weight: 600;
   color: var(--glass-ink);
 }
@@ -1018,6 +1018,7 @@ html[data-theme="light"] .adm-catalog__filters-sheet {
   height: auto; /* pragma: allowlist secret */
   min-height: 0;
   padding: 0;
+  border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -1047,13 +1048,14 @@ html[data-theme="light"] .adm-catalog__filters-sheet {
 
 .adm-catalog__cards {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) max-content max-content max-content;
+  /* Card padding and border sit inside the edge subgrid tracks. */
+  grid-template-columns: calc(88px + 13px) minmax(0, 1fr) max-content max-content max-content;
   column-gap: 12px;
   row-gap: 10px;
 }
 
 .adm-catalog__cards:has(.adm-catalog-card--order) {
-  grid-template-columns: max-content 88px minmax(0, 1fr) max-content max-content max-content;
+  grid-template-columns: max-content calc(88px + 13px) minmax(0, 1fr) max-content max-content max-content;
 }
 
 .adm-catalog-card__footer {
@@ -1096,6 +1098,8 @@ html[data-theme="light"] .adm-catalog__filters-sheet {
 .adm-catalog-card__photo {
   width: 88px;
   height: 88px;
+  min-width: 88px;
+  max-width: none;
   object-fit: cover;
   border-radius: 12px;
   background: var(--glass-note-bg);
@@ -1306,7 +1310,8 @@ html[data-theme="dark"] .adm-catalog-card__conflicts {
 
 @media (max-width: 767px) {
   .adm-catalog__header.adm-panel__header--sticky {
-    top: calc(0px - var(--adm-catalog-title-height, 0px));
+    /* Fallback matches the measured phone title block until the panel observer writes the variable. */
+    top: calc(0px - var(--adm-catalog-title-height, 91px));
   }
 
   .adm-catalog__conflict-status--desktop {

@@ -171,7 +171,7 @@ export function ProductsCms({
   const [draggedProductId, setDraggedProductId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const listAnchorRef = useRef<HTMLDivElement>(null);
-  const skipListScrollRef = useRef(true);
+  const lastListScrollKeyRef = useRef<string | null>(null);
   const [isRowActionPending, startRowActionTransition] = useTransition();
   const [isOrderPending, startOrderTransition] = useTransition();
   const { pushToast } = useAdminToast();
@@ -227,13 +227,23 @@ export function ProductsCms({
     void reloadProductList();
   }, [reloadProductList, listState]);
 
+  const listScrollKey = JSON.stringify([
+    debouncedQuery,
+    statusFilter,
+    categoryFilter,
+    collectionFilter,
+    sortBy,
+  ]);
+
   useEffect(() => {
-    if (skipListScrollRef.current) {
-      skipListScrollRef.current = false;
-      return;
-    }
+    // Strict Mode reconnects effects without resetting refs. Skip while the
+    // filter key is unchanged so the first paint does not yank the list.
+    if (lastListScrollKeyRef.current === listScrollKey) return;
+    const isFirstPass = lastListScrollKeyRef.current === null;
+    lastListScrollKeyRef.current = listScrollKey;
+    if (isFirstPass) return;
     listAnchorRef.current?.scrollIntoView({ block: "start" });
-  }, [debouncedQuery, statusFilter, categoryFilter, collectionFilter, sortBy]);
+  }, [listScrollKey]);
 
   /** Pull/create from Shopify updates the DB, but this list is client state — router.refresh alone leaves stale rows until hard reload. */
   function handleConflictsApplied() {

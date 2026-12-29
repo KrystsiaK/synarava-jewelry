@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,6 +152,39 @@ describe("ProductsCms catalog list", () => {
       json: async () => initialPage,
     });
     vi.stubGlobal("fetch", mocks.fetch);
+  });
+
+  it("does not scroll the list on first paint, including Strict Mode remount", () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+    render(
+      <StrictMode>
+        <ProductsCms
+          initialPage={initialPage}
+          categories={[{ slug: "cat-1", name: "Jewelry" }]}
+          tags={[{ id: "t1", name: "gold", slug: "gold" } as never]}
+          collections={[]}
+          initialListState={parseAdminProductsListState({})}
+          initialConflictSignals={emptySignals}
+        />
+      </StrictMode>,
+    );
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("scrolls the list start into view after a status tab change", async () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const user = userEvent.setup();
+    renderCatalog();
+
+    await user.click(screen.getByRole("tab", { name: "Published" }));
+
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    });
   });
 
   it("changes the status param when a status tab is chosen", async () => {
