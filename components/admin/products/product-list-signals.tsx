@@ -1,16 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, GitCompareArrows, Languages, Clock3 } from "lucide-react";
 
-import { AdminSignalChip, type AdminSignalTone } from "@/components/synarava-cms";
+import { AdminIcon } from "@/components/synarava-cms";
 import type { AdminProductListItem, AdminProductLocaleSignal } from "@/lib/admin/list-products-shared";
-import type { CatalogConflictProductSignal } from "@/lib/shopify/catalog-conflict-signals";
-import { formatAdminDate } from "@/lib/format/admin-date";
+import type { CatalogConflictProductSignal, CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
+import { formatAdminDate, formatAdminDateTime } from "@/lib/format/admin-date";
+
+const LOCALE_CODES = ["en", "pt", "ru", "es", "fr", "it", "de", "pl"] as const;
+
+function localeToken(code: string): string {
+  const value = code.toLowerCase();
+  return (LOCALE_CODES as readonly string[]).includes(value) ? value : "other";
+}
+
+function localeFill(percent: number): "full" | "partial" | "empty" {
+  if (percent >= 100) return "full";
+  if (percent > 0) return "partial";
+  return "empty";
+}
+
+function localeSyncIcon(locale: AdminProductLocaleSignal): "check" | "clock" | "warning" | null {
+  if (locale.code === "en" || locale.syncStatus === "NOT_APPLICABLE" || locale.syncStatus == null) {
+    return null;
+  }
+  if (locale.syncStatus === "FAILED" || locale.syncStatus === "CONFLICT") return "warning";
+  if (locale.syncStatus === "PENDING") return "clock";
+  if (locale.syncStatus === "SYNCED") return "check";
+  return null;
+}
 
 /** Locale readiness is progress — never map incomplete copy to danger red. */
-export function localeTone(locale: AdminProductLocaleSignal): AdminSignalTone {
-  if (locale.syncStatus === "CONFLICT" || locale.syncStatus === "FAILED") return "conflict";
+export function localeTone(locale: AdminProductLocaleSignal): string {
+  if (locale.syncStatus === "FAILED") return "failed";
+  if (locale.syncStatus === "CONFLICT") return "conflict";
   if (locale.syncStatus === "PENDING") return "pending";
   if (locale.complete && locale.reviewed) return "ok";
   if (locale.complete && !locale.reviewed) return "warn";
@@ -19,7 +42,7 @@ export function localeTone(locale: AdminProductLocaleSignal): AdminSignalTone {
   return "empty";
 }
 
-function localeTooltip(locale: AdminProductLocaleSignal): string {
+export function localeTooltip(locale: AdminProductLocaleSignal): string {
   const parts = [
     `${locale.label} (${locale.code.toUpperCase()})`,
     `${locale.percent}% of required fields filled`,
@@ -46,12 +69,6 @@ function localeTooltip(locale: AdminProductLocaleSignal): string {
   return parts.join(" · ");
 }
 
-function localeIcon(locale: AdminProductLocaleSignal) {
-  if (locale.syncStatus === "PENDING") return <Clock3 strokeWidth={2.4} />;
-  if (locale.complete && locale.reviewed) return <CheckCircle2 strokeWidth={2.4} />;
-  return <Languages strokeWidth={2.4} />;
-}
-
 function conflictTooltip(signal: CatalogConflictProductSignal): string {
   const parts = [
     signal.shared ? "Shared commerce conflict" : null,
@@ -62,59 +79,106 @@ function conflictTooltip(signal: CatalogConflictProductSignal): string {
   return parts.length > 0 ? parts.join("; ") : "Shopify conflict detected";
 }
 
+function plural(count: number, singular: string, pluralWord: string) {
+  return `${count} ${count === 1 ? singular : pluralWord}`;
+}
+
+export function catalogConflictStatusText(signals: CatalogConflictSignals): string {
+  if (signals.state === "unknown") return "Conflict status unknown";
+  if (signals.state === "failed") return "Last Shopify check failed or partial";
+  const count = signals.totalCount;
+  if (count === null) return "Conflict status unavailable";
+  const unchecked = signals.uncheckedCount ?? 0;
+  const uncheckedNote = unchecked > 0
+    ? ` · ${plural(unchecked, "row", "rows")} not checked`
+    : "";
+  if (count === 0) {
+    return unchecked > 0 ? `No conflicts${uncheckedNote}` : "No conflicts";
+  }
+  return `${plural(count, "conflict", "conflicts")}${uncheckedNote}`;
+}
+
+export function catalogConflictCheckedAt(signals: CatalogConflictSignals): string | null {
+  return signals.checkedAt ? `Last full check ${formatAdminDateTime(signals.checkedAt)}` : null;
+}
+
 export function ProductListSignals({
   product,
-  conflict,
-  onShowConflicts,
 }: {
   product: AdminProductListItem;
-  conflict?: CatalogConflictProductSignal;
-  onShowConflicts?: () => void;
 }) {
   return (
-    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1">
-      {product.locales.map((locale) => (
-        <AdminSignalChip
-          key={locale.code}
-          label={`${locale.label} translation ${locale.percent}%`}
-          tooltip={localeTooltip(locale)}
-          tone={localeTone(locale)}
-          icon={localeIcon(locale)}
-          value={`${locale.code.toUpperCase()} ${locale.percent}%`}
-        />
-      ))}
-      {conflict ? (
-        <AdminSignalChip
-          label={`Conflicts for ${product.name}`}
-          tooltip={conflictTooltip(conflict)}
-          tone="conflict"
-          icon={<GitCompareArrows strokeWidth={2.4} />}
-          value={conflict.leafCount && conflict.leafCount > 0 ? conflict.leafCount : undefined}
-          onClick={onShowConflicts}
-        />
-      ) : null}
+    <div
+      className="adm-catalog-card__locales"
+      role="list"
+      data-wrap={product.locales.length > 6 ? "true" : "false"}
+    >
+      {product.locales.map((locale) => {
+        const icon = localeSyncIcon(locale);
+        const token = localeToken(locale.code);
+        return (
+          <span
+            key={locale.code}
+            role="listitem"
+            className="adm-catalog-locale"
+            data-fill={localeFill(locale.percent)}
+            data-sync={locale.syncStatus ?? "NONE"}
+            data-tone={localeTone(locale)}
+            title={localeTooltip(locale)}
+            aria-label={`${locale.label} translation ${locale.percent}%`}
+            style={{
+              ["--adm-locale-chip" as string]: `var(--adm-locale-${token})`,
+              ["--adm-locale-chip-gradient" as string]: `var(--adm-locale-${token}-gradient)`,
+            }}
+          >
+            <span className="adm-catalog-locale__code">{locale.code.toUpperCase()}</span>
+            <span className="adm-catalog-locale__meta">
+              {locale.percent}%
+              {icon === "check" ? (
+                <span data-icon="check"><AdminIcon name="checkCircle" size={12} /></span>
+              ) : null}
+              {icon === "clock" ? (
+                <span data-icon="clock"><AdminIcon name="clock" size={12} /></span>
+              ) : null}
+              {icon === "warning" ? (
+                <span data-icon="warning"><AdminIcon name="warning" size={12} /></span>
+              ) : null}
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }
 
-export function ProductListMetaLine({ product }: { product: AdminProductListItem }) {
-  const updated = formatAdminDate(product.updatedAt);
-  const published = product.publishedAt
-    ? formatAdminDate(product.publishedAt)
-    : null;
+export function productConflictCount(signal: CatalogConflictProductSignal): number {
+  if (signal.leafCount && signal.leafCount > 0) return signal.leafCount;
+  return 1;
+}
 
+export function productConflictTooltip(signal: CatalogConflictProductSignal): string {
+  return conflictTooltip(signal);
+}
+
+export function ProductListMetaLine({ product }: { product: AdminProductListItem }) {
   return (
-    <p className="mt-1 truncate text-[0.68rem]" style={{ color: "var(--adm-subtle)" }}>
-      Updated {updated}
-      {published ? ` · Published ${published}` : " · Not published"}
-      {" · "}
-      <Link
-        href={`/admin/products/${product.id}`}
-        className="underline-offset-2 hover:underline"
-        style={{ color: "var(--adm-muted)" }}
-      >
+    <p className="adm-catalog-card__meta">
+      <span>{product.shopifyCategoryName ?? "No category"}</span>
+      <Link href={`/admin/products/${product.id}`} className="adm-catalog-card__slug">
         /{product.slug}
       </Link>
+    </p>
+  );
+}
+
+export function ProductListDates({ product }: { product: AdminProductListItem }) {
+  const updated = formatAdminDate(product.updatedAt);
+  const published = product.publishedAt ? formatAdminDate(product.publishedAt) : null;
+
+  return (
+    <p className="adm-catalog-card__dates">
+      Updated {updated}
+      {published ? ` · Published ${published}` : " · Not published"}
     </p>
   );
 }

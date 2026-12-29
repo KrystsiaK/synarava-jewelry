@@ -33,7 +33,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="adm-glass adm-glass--page">
       <ProductsCms
         initialPage={initialPage}
         categories={meta.categories}

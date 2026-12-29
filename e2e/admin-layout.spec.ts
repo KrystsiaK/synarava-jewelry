@@ -82,7 +82,7 @@ test.describe("Admin console layout", () => {
   test("does not create horizontal overflow on the products list", async ({ page }) => {
     await page.setViewportSize({ width: 778, height: 881 });
     await page.goto("/admin/products");
-    await expect(page.getByRole("heading", { name: "Products list" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Catalog" })).toBeVisible();
 
     const overflow = await page.evaluate(() => ({
       documentClientWidth: document.documentElement.clientWidth,

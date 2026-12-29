@@ -26,7 +26,8 @@ describe("localeTone", () => {
   });
 
   it("reserves conflict amber for sync faults, not incompleteness", () => {
-    expect(localeTone(locale({ syncStatus: "FAILED", percent: 0 }))).toBe("conflict");
+    expect(localeTone(locale({ syncStatus: "FAILED", percent: 0 }))).toBe("failed");
+    expect(localeTone(locale({ syncStatus: "CONFLICT", percent: 100 }))).toBe("conflict");
     expect(localeTone(locale({ syncStatus: "PENDING", percent: 50 }))).toBe("pending");
   });
 });

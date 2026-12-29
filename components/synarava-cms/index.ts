@@ -134,6 +134,11 @@ export {
 } from "@/components/admin/shared/admin-icon-button";
 
 export {
+  AdminIcon,
+  type AdminIconName,
+} from "@/components/admin/shared/admin-icons";
+
+export {
   AdminSortChips,
   type AdminSortChipOption,
   type AdminSortChipsProps,
