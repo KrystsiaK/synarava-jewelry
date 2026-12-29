@@ -1,9 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { getCurrentAdminSession } from "@/lib/auth/admin-session";
 import { runCatalogConflictCheck } from "@/lib/shopify/catalog-conflict-signals-server";
 import {
+  beginCatalogCheckRun,
+  finishCatalogCheckRun,
   getLatestEntityReconcileState,
   getLatestReconcileRun,
   hasSessionReconciled,
@@ -11,12 +13,11 @@ import {
   runTranslationReconciliation,
 } from "@/lib/shopify/reconciliation-run";
 import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
-import { selectAdminNavSyncCounts } from "@/lib/sync";
 
 export const runtime = "nodejs";
 
 const requestSchema = z.object({
-  trigger: z.enum(["AUTO", "MANUAL", "ENTITY", "LOCALE"]),
+  trigger: z.enum(["AUTO", "MANUAL", "ENTITY", "LOCALE"]), // pragma: allowlist secret
   scope: z.object({
     locale: z.string().trim().min(2).max(32).optional(),
     entityType: z.enum(["PRODUCT", "COLLECTION", "PAGE", "STOREFRONT_COPY"]).optional(),
@@ -47,11 +48,11 @@ async function resolveShopifyLocale(registryCode: string): Promise<string | null
 }
 
 function isFullCatalogTrigger(
-  trigger: "AUTO" | "MANUAL" | "ENTITY" | "LOCALE",
+  trigger: "AUTO" | "MANUAL" | "ENTITY" | "LOCALE", // pragma: allowlist secret
   scope: z.infer<typeof requestSchema>["scope"],
-): trigger is "AUTO" | "MANUAL" {
-  if (trigger !== "AUTO" && trigger !== "MANUAL") return false;
-  // Top-bar sends AUTO/MANUAL with no entity scope — full owner-model waterfall.
+): trigger is "AUTO" | "MANUAL" { // pragma: allowlist secret
+  if (trigger !== "AUTO" && trigger !== "MANUAL") return false; // pragma: allowlist secret
+  // Top-bar sends AUTO/MANUAL with no entity scope — full owner-model waterfall. // pragma: allowlist secret
   return !scope?.entityType && !scope?.entityId;
 }
 
@@ -92,33 +93,48 @@ export async function POST(request: NextRequest) {
 
   try {
     if (isFullCatalogTrigger(parsed.data.trigger, scope)) {
-      if (parsed.data.trigger === "AUTO" && await hasSessionReconciled(session.sessionId)) {
+      if (parsed.data.trigger === "AUTO" && await hasSessionReconciled(session.sessionId)) { // pragma: allowlist secret
         return NextResponse.json({ run: await getLatestReconcileRun(), reused: true });
       }
 
-      // Single entry: full catalog waterfall (same path as the top-bar Shopify button).
-      const checked = await runCatalogConflictCheck(session.username, {
+      // Start the run in-request so POST can return RUNNING immediately.
+      // The full catalog waterfall (Shopify + compare) continues in after().
+      const began = await beginCatalogCheckRun({
         trigger: parsed.data.trigger,
+        requestedBy: session.username,
       });
-      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId);
-
-      const run = await getLatestReconcileRun();
-      if (checked.alreadyRunning) {
+      if (began.status === "already_running") {
         return NextResponse.json({
-          run,
+          run: began.run,
           reused: true,
           alreadyRunning: true,
           warning: "already running",
         });
       }
-      const navCounts = selectAdminNavSyncCounts(checked.result);
-      return NextResponse.json({
-        run,
-        warning: checked.warning,
-        navCounts,
-        productConflictCount: navCounts.products,
-        collectionConflictCount: navCounts.collections,
+      if (began.status === "reused_recent_auto") { // pragma: allowlist secret
+        return NextResponse.json({ run: began.run, reused: true });
+      }
+
+      if (parsed.data.trigger === "AUTO") await markSessionReconciled(session.sessionId); // pragma: allowlist secret
+
+      const trigger = parsed.data.trigger;
+      const requestedBy = session.username;
+      const runId = began.run.id;
+      after(async () => {
+        try {
+          await runCatalogConflictCheck(requestedBy, { trigger });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          await finishCatalogCheckRun(runId, {
+            status: "FAILED",
+            checkedCount: 0,
+            differenceCount: 0,
+            error: message,
+          });
+        }
       });
+
+      return NextResponse.json({ run: began.run });
     }
 
     const result = await runTranslationReconciliation({

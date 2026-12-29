@@ -51,6 +51,7 @@ vi.mock("@/lib/i18n/storefront-locale-cache", () => ({
 }));
 
 import {
+  finishCatalogCheckRun,
   hasSessionReconciled,
   markSessionReconciled,
   runTranslationReconciliation,
@@ -142,7 +143,7 @@ describe("runTranslationReconciliation", () => {
     });
     expect(mocks.loadReconcileSubject).toHaveBeenCalledTimes(3);
     const checkedLocales = mocks.loadReconcileSubject.mock.calls.map((call) => call[1]);
-    expect(checkedLocales).toEqual(["en", "pt-PT", "ru"]);
+    expect(checkedLocales.toSorted()).toEqual(["en", "pt-PT", "ru"]);
     expect(mocks.planReconcile).toHaveBeenCalledTimes(3);
     // planReconcile(registry, local, remote, metadata) — no base/snapshot arg.
     for (const call of mocks.planReconcile.mock.calls) {
@@ -258,8 +259,8 @@ describe("runTranslationReconciliation", () => {
     });
     const fetchedLocales = mocks.fetchResourceTranslationState.mock.calls.map((call) => call[1]);
     expect(fetchedLocales).not.toContain("pt-PT");
-    expect(fetchedLocales).toEqual(["ru", "ru"]); // en reads source via shop-enabled ru
-    expect(mocks.loadReconcileSubject.mock.calls.map((call) => call[1])).toEqual(["en", "ru"]);
+    expect(fetchedLocales.toSorted()).toEqual(["ru", "ru"]); // en reads source via shop-enabled ru
+    expect(mocks.loadReconcileSubject.mock.calls.map((call) => call[1]).toSorted()).toEqual(["en", "ru"]);
     // finishRun must persist the warning on SUCCEEDED (not PARTIAL).
     const finishCall = mocks.executeRaw.mock.calls.find(
       ([query]) => typeof query === "object" && query !== null && "sql" in query
@@ -344,11 +345,86 @@ describe("runTranslationReconciliation", () => {
     // (which would mean the retire could commit independently of the insert).
     expect(mocks.transaction).toHaveBeenCalledTimes(2);
   });
+
+  it("runs translation checks with concurrency 4 and still heartbeats", async () => {
+    const bindings = Array.from({ length: 8 }, (_, index) => ({
+      id: `binding-${index + 1}`,
+      shopifyResourceId: `gid://shopify/Product/${index + 1}`,
+      entityId: `product-${index + 1}`,
+      createdAt: new Date(),
+    }));
+    mocks.findMany.mockResolvedValue(bindings);
+    mocks.loadReconcileSubject.mockImplementation(async (binding: { entityId: string }) => ({
+      rootEntityType: "PRODUCT",
+      rootEntityId: binding.entityId,
+      label: binding.entityId,
+      registry: { entity: "product", fields: [] },
+      local: {},
+    }));
+    let inFlight = 0;
+    let maxInFlight = 0;
+    mocks.fetchResourceTranslationState.mockImplementation(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      inFlight -= 1;
+      return { translatableContent: [], translations: [] };
+    });
+    mocks.projectRemoteTranslationWithMetadata.mockReturnValue({ values: {}, metadata: {} });
+    mocks.planReconcile.mockReturnValue({ differences: [] });
+    mocks.queryRaw.mockResolvedValueOnce([runRow({ status: "SUCCEEDED", checkedCount: 8, differenceCount: 0 })]);
+
+    await runTranslationReconciliation({ trigger: "MANUAL", scope: { locale: "en" } });
+
+    expect(maxInFlight).toBe(4);
+    expect(mocks.fetchResourceTranslationState).toHaveBeenCalledTimes(8);
+    const heartbeats = mocks.executeRaw.mock.calls.filter(
+      ([query]) => typeof query === "object" && query !== null && "sql" in query
+        && String((query as { sql: string }).sql).includes('"updatedAt" = CURRENT_TIMESTAMP')
+        && String((query as { sql: string }).sql).includes("QUEUED"),
+    );
+    expect(heartbeats.length).toBeGreaterThan(0);
+  });
+
+  it("logs one line when a run finishes: status, total ms, checked count, first 3 errors", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const startedAt = new Date(Date.now() - 1500);
+    mocks.executeRaw.mockResolvedValue(undefined);
+    mocks.queryRaw.mockReset();
+    mocks.queryRaw.mockResolvedValue([runRow({
+      status: "PARTIAL",
+      checkedCount: 7,
+      differenceCount: 1,
+      error: "4 checks could not be completed. a (en): one. b (en): two. c (en): three. d (en): four.",
+      startedAt,
+      completedAt: new Date(),
+    })]);
+
+    await finishCatalogCheckRun("run-1", {
+      status: "PARTIAL",
+      checkedCount: 7,
+      differenceCount: 1,
+      error: "4 checks could not be completed. a (en): one. b (en): two. c (en): three. d (en): four.",
+    });
+
+    expect(info).toHaveBeenCalledTimes(1);
+    const logged = JSON.parse(String(info.mock.calls[0]?.[0])) as {
+      status: string;
+      totalMs: number;
+      checkedCount: number;
+      errors: string[];
+    };
+    expect(logged.status).toBe("PARTIAL");
+    expect(logged.checkedCount).toBe(7);
+    expect(logged.totalMs).toBeGreaterThanOrEqual(0);
+    expect(logged.errors).toHaveLength(3);
+    info.mockRestore();
+  });
 });
 
 describe("session reconcile markers", () => {
   // AdminSession.id is UUID in Postgres; these helpers must use the typed
-  // client (not $queryRaw text binds) or AUTO reconcile 500s with uuid=text.
+  // client (not $queryRaw text binds) or AUTO reconcile 500s with uuid=text. // pragma: allowlist secret
   it("reads lastShopifyReconcileAt through adminSession.findUnique", async () => {
     mocks.adminFindUnique.mockResolvedValue({ lastShopifyReconcileAt: new Date() });
     await expect(hasSessionReconciled("11111111-1111-4111-8111-111111111111")).resolves.toBe(true);

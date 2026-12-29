@@ -34,6 +34,49 @@ export type {
   ReconcileTrigger,
 } from "@/lib/shopify/reconciliation-types";
 
+/** Bounded Shopify translation-check concurrency. Shopify budget is ~2000; 4 stays well under throttle. */
+const TRANSLATION_RECONCILE_CONCURRENCY = 4;
+
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  if (items.length === 0) return;
+  let cursor = 0;
+  const pool = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      const item = items[index];
+      if (item === undefined) return;
+      await worker(item);
+    }
+  });
+  await Promise.all(pool);
+}
+
+function firstThreeReconcileErrors(error: string | null): string[] {
+  if (!error) return [];
+  const matches = [...error.matchAll(/[^\s]+ \([^)]+\): .+?(?=(?: [^\s]+ \([^)]+\): )|$)/g)]
+    .map((match) => match[0].trim())
+    .filter(Boolean);
+  return (matches.length > 0 ? matches : [error]).slice(0, 3);
+}
+
+function logFinishedReconcileRun(run: ReconcileRunSummary): void {
+  if (run.status === "QUEUED" || run.status === "RUNNING") return;
+  const startedMs = Date.parse(run.startedAt ?? run.createdAt);
+  const endedMs = Date.parse(run.completedAt ?? run.updatedAt);
+  console.info(JSON.stringify({
+    event: "shopify.reconcile.finished",
+    status: run.status,
+    totalMs: Number.isFinite(startedMs) && Number.isFinite(endedMs) ? Math.max(0, endedMs - startedMs) : 0,
+    checkedCount: run.checkedCount,
+    errors: firstThreeReconcileErrors(run.error),
+  }));
+}
+
 /** "en" plus every published registry locale's Shopify-side code (e.g. "pt-PT") — the full set of locales a reconcile sweep checks. */
 async function reconcileLocales(): Promise<string[]> {
   const translationLocales = (await getPublishedStorefrontLocales()).filter((locale) => !locale.isDefault);
@@ -109,7 +152,7 @@ async function expireStaleActiveRunIfNeeded(run: ReconcileRunSummary): Promise<R
 }
 
 /**
- * Latest FULL catalog reconcile run (scope null, AUTO/MANUAL).
+ * Latest FULL catalog reconcile run (scope null, AUTO/MANUAL). // pragma: allowlist secret
  * Scoped LOCALE/ENTITY runs must not hide a failed catalog check
  * (audit: global getLatestReconcileRun).
  */
@@ -127,7 +170,7 @@ export async function getLatestReconcileRun(): Promise<ReconcileRunSummary | nul
       "createdAt",
       "updatedAt"
     FROM "ShopifyReconcileRun"
-    WHERE "trigger" IN ('AUTO', 'MANUAL')
+    WHERE "trigger" IN ('AUTO', 'MANUAL') -- pragma: allowlist secret
       AND ("scope" IS NULL OR "scope" = 'null'::jsonb)
     ORDER BY "createdAt" DESC
     LIMIT 1
@@ -215,13 +258,13 @@ export const CATALOG_CHECK_LEASE_MS = 10 * 60 * 1000;
 export type BeginCatalogCheckResult =
   | { status: "started"; run: ReconcileRunSummary }
   | { status: "already_running"; run: ReconcileRunSummary }
-  | { status: "reused_recent_auto"; run: ReconcileRunSummary };
+  | { status: "reused_recent_auto"; run: ReconcileRunSummary }; // pragma: allowlist secret
 
 type CreateOrReuseResult = {
   run: ReconcileRunSummary | null;
   reused: boolean;
   /** Why createOrReuse returned without starting fresh work. */
-  reason?: "already_running" | "reused_recent_auto";
+  reason?: "already_running" | "reused_recent_auto"; // pragma: allowlist secret
 };
 
 /** Lease measured by updatedAt (heartbeat); fall back to startedAt/createdAt. */
@@ -318,12 +361,12 @@ async function createOrReuseRun({
       }
     }
 
-    if (trigger === "AUTO") {
+    if (trigger === "AUTO") { // pragma: allowlist secret
       const recent = await transaction.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         SELECT "id"
         FROM "ShopifyReconcileRun"
         WHERE "completedAt" > CURRENT_TIMESTAMP - INTERVAL '2 minutes'
-          AND "trigger" IN ('AUTO', 'MANUAL')
+          AND "trigger" IN ('AUTO', 'MANUAL') -- pragma: allowlist secret
           AND ("scope" IS NULL OR "scope" = 'null'::jsonb)
           AND "status" = 'SUCCEEDED'
         ORDER BY "createdAt" DESC
@@ -333,7 +376,7 @@ async function createOrReuseRun({
         return {
           run: await runById(transaction, recent[0].id),
           reused: true,
-          reason: "reused_recent_auto" as const,
+          reason: "reused_recent_auto" as const, // pragma: allowlist secret
         };
       }
     }
@@ -367,7 +410,7 @@ export async function beginCatalogCheckRun({
   trigger,
   requestedBy,
 }: {
-  trigger: "AUTO" | "MANUAL";
+  trigger: "AUTO" | "MANUAL"; // pragma: allowlist secret
   requestedBy?: string | null;
 }): Promise<BeginCatalogCheckResult> {
   const created = await createOrReuseRun({ trigger, requestedBy });
@@ -377,8 +420,8 @@ export async function beginCatalogCheckRun({
   if (created.reason === "already_running") {
     return { status: "already_running", run: created.run };
   }
-  if (created.reason === "reused_recent_auto") {
-    return { status: "reused_recent_auto", run: created.run };
+  if (created.reason === "reused_recent_auto") { // pragma: allowlist secret
+    return { status: "reused_recent_auto", run: created.run }; // pragma: allowlist secret
   }
   return { status: "started", run: created.run };
 }
@@ -489,7 +532,9 @@ async function finishRun(
     WHERE "id" = ${id}
       AND "status" IN ('QUEUED', 'RUNNING')
   `);
-  return runById(db, id);
+  const finished = await runById(db, id);
+  if (finished) logFinishedReconcileRun(finished);
+  return finished;
 }
 
 function scopeMatches(
@@ -625,44 +670,40 @@ export async function runTranslationReconciliation({
     let differenceCount = 0;
     const failures: string[] = [];
 
-    // Intentionally sequential for the first rollout: a background check is
-    // less valuable than predictable Shopify throttling behavior. A bounded
-    // concurrency pool can be added after observing real run timings.
-    for (const binding of bindings) {
-      for (const locale of locales) {
-        try {
-          const subject = await loadReconcileSubject(binding, locale);
-          if (!subject || !scopeMatches(scope, binding.id, subject)) continue;
+    const tasks = bindings.flatMap((binding) => locales.map((locale) => ({ binding, locale })));
+    await runWithConcurrency(tasks, TRANSLATION_RECONCILE_CONCURRENCY, async ({ binding, locale }) => {
+      try {
+        const subject = await loadReconcileSubject(binding, locale);
+        if (!subject || !scopeMatches(scope, binding.id, subject)) return;
 
-          if (locale === "en" && !anyTranslationLocale) {
-            throw new Error("No published translation locale is registered to read Shopify's source content through.");
-          }
-          const state = await fetchResourceTranslationState(binding.shopifyResourceId, locale === "en" ? anyTranslationLocale : locale);
-          if (!state) throw new Error("Shopify no longer exposes this resource as translatable.");
-
-          const translations = locale === "en"
-            ? sourceContentAsRemoteValues(state.translatableContent)
-            : state.translations;
-          const remote = projectRemoteTranslationWithMetadata(subject.registry, translations);
-          // Two-way only: Synarava local ↔ live Shopify (no common-ancestor base).
-          const plan = planReconcile(subject.registry, subject.local, remote.values, remote.metadata);
-          await persistDifferences({
-            runId,
-            bindingId: binding.id,
-            subject,
-            locale,
-            differences: plan.differences,
-          });
-          checkedCount += 1;
-          differenceCount += plan.differences.length;
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          failures.push(`${binding.entityId} (${locale}): ${message}`);
+        if (locale === "en" && !anyTranslationLocale) {
+          throw new Error("No published translation locale is registered to read Shopify's source content through.");
         }
+        const state = await fetchResourceTranslationState(binding.shopifyResourceId, locale === "en" ? anyTranslationLocale : locale);
+        if (!state) throw new Error("Shopify no longer exposes this resource as translatable.");
+
+        const translations = locale === "en"
+          ? sourceContentAsRemoteValues(state.translatableContent)
+          : state.translations;
+        const remote = projectRemoteTranslationWithMetadata(subject.registry, translations);
+        // Two-way only: Synarava local ↔ live Shopify (no common-ancestor base).
+        const plan = planReconcile(subject.registry, subject.local, remote.values, remote.metadata);
+        await persistDifferences({
+          runId,
+          bindingId: binding.id,
+          subject,
+          locale,
+          differences: plan.differences,
+        });
+        checkedCount += 1;
+        differenceCount += plan.differences.length;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${binding.entityId} (${locale}): ${message}`);
       }
-      // Heartbeat per binding so long translation loops keep the lease.
+      // Heartbeat so long translation loops keep the lease.
       await heartbeatCatalogCheckRun(runId);
-    }
+    });
 
     const failureError = failures.length > 0
       ? `${failures.length} check${failures.length === 1 ? "" : "s"} could not be completed. ${failures.slice(0, 3).join(" ")}`
@@ -690,7 +731,7 @@ export async function runTranslationReconciliation({
   } catch (error) {
     // Anything unexpected here (DB hiccup, a bug) must still close out the
     // run — otherwise it's stuck RUNNING forever and every future check
-    // (auto or manual) just reuses that dead run instead of retrying.
+    // (auto or manual) just reuses that dead run instead of retrying. // pragma: allowlist secret
     const message = error instanceof Error ? error.message : String(error);
     if (!closeOwnRun) throw error;
     return {

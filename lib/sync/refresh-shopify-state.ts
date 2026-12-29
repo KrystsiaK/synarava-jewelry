@@ -23,6 +23,7 @@ import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cach
 import { db } from "@/lib/db";
 import { hasShopifyAdminConfig } from "@/lib/shopify/admin";
 import { measureMs } from "@/lib/shopify/admin-telemetry";
+import { isLanguagesMissingReconcileWarning } from "@/lib/shopify/shop-locale-write-gate";
 
 async function resolveShopifyLocale(registryCode: string): Promise<string | null> {
   if (registryCode === "en") return "en";
@@ -61,7 +62,7 @@ export type RefreshShopifyStateResult = {
   runId: string | null;
   /** Another full catalog check is already RUNNING/QUEUED (within lease). */
   alreadyRunning?: boolean;
-  /** Recent AUTO reuse — caller must not stamp a new checkedAt. */
+  /** Recent AUTO reuse — caller must not stamp a new checkedAt. */ // pragma: allowlist secret
   reused?: boolean;
   /** Terminal status of the catalog run this refresh finished (if any). */
   runStatus?: "SUCCEEDED" | "PARTIAL" | "FAILED" | null;
@@ -69,9 +70,18 @@ export type RefreshShopifyStateResult = {
 };
 
 export type RefreshShopifyStateOptions = {
-  /** Full-catalog top-bar AUTO/MANUAL; defaults to MANUAL. */
-  trigger?: "AUTO" | "MANUAL";
+  /** Full-catalog top-bar AUTO/MANUAL; defaults to MANUAL. */ // pragma: allowlist secret
+  trigger?: "AUTO" | "MANUAL"; // pragma: allowlist secret
 };
+
+/** Local workers currently refreshing a catalog run started by POST. */
+const catalogRefreshWorkers = new Set<string>();
+
+function catalogWarningsAreLanguagesOnly(warnings: readonly string[], translationStatus: string): boolean {
+  return translationStatus === "SUCCEEDED"
+    && warnings.length > 0
+    && warnings.every((warning) => isLanguagesMissingReconcileWarning(warning));
+}
 
 function baseTiming(trigger: string | null, status: string, refreshMs: number, warningCount = 0): RefreshShopifyStateTiming {
   return {
@@ -332,16 +342,7 @@ export async function refreshShopifyState(
   // catalog — one full check: translations + both presence scans + all commerce windows.
   // Single-flight: ShopifyReconcileRun stays RUNNING until this whole path finishes.
   const began = await beginCatalogCheckRun({ trigger: catalogTrigger, requestedBy });
-  if (began.status === "already_running") {
-    return {
-      ok: true,
-      alreadyRunning: true,
-      warning: "already running",
-      runId: began.run.id,
-      timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
-    };
-  }
-  if (began.status === "reused_recent_auto") {
+  if (began.status === "reused_recent_auto") { // pragma: allowlist secret
     return {
       ok: true,
       reused: true,
@@ -355,8 +356,20 @@ export async function refreshShopifyState(
       timing: baseTiming(catalogTrigger, "reused", elapsed()),
     };
   }
+  // POST starts the RUNNING row, then after() re-enters here. Continue that
+  // run unless this process is already refreshing it.
+  if (began.status === "already_running" && catalogRefreshWorkers.has(began.run.id)) {
+    return {
+      ok: true,
+      alreadyRunning: true,
+      warning: "already running",
+      runId: began.run.id,
+      timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
+    };
+  }
 
   const runId = began.run.id;
+  catalogRefreshWorkers.add(runId);
   let checkedCount = 0;
   let differenceCount = 0;
   const timing = baseTiming(catalogTrigger, "RUNNING", 0);
@@ -447,11 +460,14 @@ export async function refreshShopifyState(
     }
 
     const translationStatus = translationRun.translationStatus ?? "SUCCEEDED";
-    const intendedStatus = warnings.length > 0 && translationStatus === "FAILED"
-      ? "FAILED"
-      : warnings.length > 0 || translationStatus === "PARTIAL"
-        ? "PARTIAL"
-        : "SUCCEEDED";
+    const languagesOnly = catalogWarningsAreLanguagesOnly(warnings, translationStatus);
+    const intendedStatus = languagesOnly
+      ? "SUCCEEDED"
+      : warnings.length > 0 && translationStatus === "FAILED"
+        ? "FAILED"
+        : warnings.length > 0 || translationStatus === "PARTIAL"
+          ? "PARTIAL"
+          : "SUCCEEDED";
     // Audit ~255-266: use status actually written — a lost lease is a no-op
     // finish that must not stamp checkedAt as SUCCEEDED.
     const finished = await finishCatalogCheckRun(runId, {
@@ -492,5 +508,7 @@ export async function refreshShopifyState(
     timing.status = runStatus;
     timing.refreshMs = elapsed();
     return { ok: false, warning: message, runId, runStatus, timing };
+  } finally {
+    catalogRefreshWorkers.delete(runId);
   }
 }
