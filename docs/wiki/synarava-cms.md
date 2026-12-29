@@ -37,6 +37,7 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminListWorkspace` | Sticky list chrome (`Root` / `Header` / `Filters` / `Body`) over `AdminPanel` |
 | `AdminButton` | Text button (`primary` / `secondary` / `ghost` / `danger`) — reuses `.adm-btn-*` |
 | `AdminUnsavedBar` | Sticky unsaved bar: label, Discard, Save. Used for one review and for the reviews list |
+| `AdminIcon` | Shared Phosphor name→icon map (`fill` / `bold`) for catalog and glass row actions |
 | `AdminIconButton` | Square icon action + tooltip (`adm-icon-btn`, fixed 2rem, no wrap) |
 | `AdminSignalChip` | Locale / problem / conflict glyph + tooltip (`empty`/`partial`/`progress`/`ok`; `danger` only for real errors) |
 | `AdminSortChips` | Compact sort chip bar |
@@ -501,6 +502,8 @@ import {
   on editor surfaces.
 
 Products list loads via `listAdminProductsPage` + `GET /admin/api/products` (cursor, filters, sort including problems/conflicts). Do not load the full catalog into the client for browsing.
+
+The Catalog list (`ProductsCms`) uses the glass page wrap and `AdminPanel.Header` sticky (`stickyBand="list-workspace"`). Status tabs write the same `status` list param. Conflicts opens the existing conflicts window and does not filter. Locale chips use `--adm-locale-*` tokens. Row actions use `AdminIcon` inside `.adm-catalog`; glass icon-button chrome (36px desktop / 40px phone, 21px glyph, gradient hover, red delete hover, orange focus) is scoped to that list so other admin screens keep the previous `AdminIconButton` look. On phone the same sticky header shifts by a negative `top` equal to the measured distance from the header top to the Catalog title bottom (`--adm-catalog-title-height` from the existing `AdminPanel` ResizeObserver), so the title and New product scroll away. Pages and Collections keep `AdminListWorkspace` sticky headers.
 
 ### Status badge
 

@@ -95,11 +95,7 @@ test.describe("Admin products CRUD", () => {
     });
 
     await page.goto("/admin/products");
-    const row = page
-      .locator("div")
-      .filter({ hasText: product.slug })
-      .filter({ has: page.getByRole("button", { name: "Details" }) })
-      .last();
+    const row = page.locator("article.adm-catalog-card").filter({ hasText: product.slug });
 
     // The row also carries EN/PT translation-readiness badges that reuse the
     // same .adm-badge-draft/.adm-badge-published classes — scope to the
