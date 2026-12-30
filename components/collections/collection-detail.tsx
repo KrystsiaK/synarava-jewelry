@@ -80,7 +80,6 @@ function DetailHero({
             src={collection.heroImage}
             fill
             preload
-            quality={90}
             sizes="100vw"
             className="collection-detail-hero-media object-cover"
           />

@@ -77,7 +77,6 @@ function AboutHero({
             fill
             preload
             sizes="100vw"
-            quality={85}
             className="object-cover object-center"
             aria-hidden={alt ? undefined : true}
           />

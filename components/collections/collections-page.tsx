@@ -132,7 +132,6 @@ export function CollectionsHero({
             alt={heroImageAlt?.trim() ?? ""}
             fill
             preload
-            quality={75}
             sizes="(min-width: 768px) 64vw, 96vw"
             className="collections-hero-media object-cover"
           />

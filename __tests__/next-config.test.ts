@@ -1,3 +1,5 @@
+import { findClosestQuality } from "next/dist/shared/lib/find-closest-quality";
+
 describe("Next.js deployment identity", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -33,6 +35,16 @@ describe("Next.js deployment identity", () => {
     const { default: config } = await import("@/next.config");
 
     expect(config.images?.maximumDiskCacheSize).toBe(200_000_000);
+  });
+
+  it("delivers every image at one quality that hides WebP blocks on skin", async () => {
+    const { default: config } = await import("@/next.config");
+
+    expect(config.images?.qualities).toEqual([85]);
+    // What next/image requests when a component passes no quality, or an old one.
+    const images = { qualities: config.images?.qualities } as Parameters<typeof findClosestQuality>[1];
+    expect(findClosestQuality(undefined, images)).toBe(85);
+    expect(findClosestQuality(75, images)).toBe(85);
   });
 
   it("adds an X-Robots-Tag guard to Railway staging", async () => {

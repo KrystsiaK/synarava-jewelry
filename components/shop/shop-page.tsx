@@ -81,7 +81,6 @@ export function ShopHero({
             alt={alt}
             fill
             preload
-            quality={75}
             sizes="100vw"
             className="shop-hero-image object-cover object-[62%_center] md:object-center"
           />
