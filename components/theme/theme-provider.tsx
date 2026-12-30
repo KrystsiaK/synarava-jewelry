@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react";
 
 import {
+  THEME_COLORS,
   THEME_COOKIE_NAME,
   type ThemePreference,
 } from "@/lib/theme/shared";
@@ -49,6 +50,9 @@ export function ThemeProvider({ children, initialPreference }: ThemeProviderProp
       root.dataset.theme = nextResolved;
       root.dataset.themeScope = "preference";
       root.style.colorScheme = nextResolved;
+      for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+        meta.content = THEME_COLORS[nextResolved];
+      }
       setResolvedTheme(nextResolved);
     }
 

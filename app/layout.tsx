@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { getRequestLocale, getServerTranslations } from "@/lib/i18n/server";
 import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
@@ -30,7 +30,7 @@ import { getCommerceCopy } from "@/lib/content/commerce-copy";
 import { mergeLocaleOverrides } from "@/lib/i18n/utils";
 import { getSiteSeo } from "@/lib/content/site-seo";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
-import { isThemePreference } from "@/lib/theme/shared";
+import { getThemeColors, readThemePreference, THEME_COOKIE_NAME } from "@/lib/theme/shared";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { buildOrganizationJsonLd } from "@/lib/seo/organization-json-ld";
@@ -115,13 +115,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0d0d" },
-  ],
-};
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -141,8 +134,7 @@ export default async function RootLayout({
   }));
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
   const pathname = requestHeaders.get(REQUEST_PATHNAME_HEADER);
-  const rawPreference = cookieStore.get("synarava-theme")?.value;
-  const themePreference = isThemePreference(rawPreference) ? rawPreference : "system";
+  const themePreference = readThemePreference(cookieStore.get(THEME_COOKIE_NAME)?.value);
   const shopifyPrivacyConfig = {
     storefrontAccessToken: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN,
     checkoutRootDomain: process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_ROOT_DOMAIN,
@@ -190,6 +182,10 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Not a Next viewport export: a prefetched page would put its own colour back on navigation. */}
+        {getThemeColors(themePreference).map(({ color, media }) => (
+          <meta key={media ?? "all"} name="theme-color" content={color} media={media} />
+        ))}
         <ThemeScript initialPreference={themePreference} nonce={nonce} />
         <JsonLdScript id="organization-json-ld" data={organizationJsonLd} nonce={nonce} />
       </head>
