@@ -185,7 +185,7 @@ describe("EditCollectionForm", () => {
 
     await user.click(screen.getByRole("button", { name: "Save collection" }));
     expect(await screen.findByRole("dialog", { name: /Save Wanderlust/ })).toBeInTheDocument();
-    expect(screen.queryByText("Hero image is required.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Main photo is required.")).not.toBeInTheDocument();
   });
 
   it("accepts a chosen hero file and does not ask to select the current image again", async () => {
@@ -204,7 +204,7 @@ describe("EditCollectionForm", () => {
 
     await user.click(screen.getByRole("button", { name: "Save collection" }));
 
-    expect(screen.queryByText("Hero image is required.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Main photo is required.")).not.toBeInTheDocument();
     expect(await screen.findByRole("dialog", { name: /Save Wanderlust/ })).toBeInTheDocument();
     expect(reportValidity).not.toHaveBeenCalled();
   });
@@ -215,9 +215,9 @@ describe("EditCollectionForm", () => {
 
     await user.click(screen.getByRole("button", { name: "Save collection" }));
 
-    expect(screen.getByText("Hero image is required.")).toBeInTheDocument();
+    expect(screen.getByText("Main photo is required.")).toBeInTheDocument();
     expect(document.querySelector("[data-validation-for='heroImageFile']")).toContainElement(
-      screen.getByText("Hero image is required."),
+      screen.getByText("Main photo is required."),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -268,5 +268,33 @@ describe("EditCollectionForm", () => {
 
     expect(mocks.deleteCollectionAction).toHaveBeenCalledTimes(1);
     expect(onDeleted).toHaveBeenCalledWith("collection-1");
+  });
+
+  it("marks the edited language and follows fresh server values only while nothing is edited", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<EditCollectionForm collection={makeCollection()} />);
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+
+    rerender(<EditCollectionForm collection={makeCollection({ subtitle: "From Shopify" })} />);
+    expect(screen.getByRole("textbox", { name: /^Subtitle/ })).toHaveValue("From Shopify");
+
+    await user.type(screen.getByRole("textbox", { name: /^Subtitle/ }), "!");
+    expect(screen.getByRole("tab", { name: "English, Unsaved changes" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Português" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+
+    rerender(<EditCollectionForm collection={makeCollection({ subtitle: "Newer" })} />);
+    expect(screen.getByRole("textbox", { name: /^Subtitle/ })).toHaveValue("From Shopify!");
+  });
+
+  it("says In sync only after a Shopify check", () => {
+    const signals = { state: "ready" as const, totalCount: 0, checkedAt: null, products: {}, recentlyUpdatedProducts: {} };
+    const linked = makeCollection({ shopifyCollectionId: "gid://shopify/Collection/1" });
+    const { rerender } = render(<EditCollectionForm collection={makeCollection()} />);
+    expect(screen.getByText("Only in Synarava")).toBeInTheDocument();
+    rerender(<EditCollectionForm collection={linked} initialConflictSignals={signals} />);
+    expect(screen.getByText("Not checked with Shopify")).toBeInTheDocument();
+    rerender(<EditCollectionForm collection={linked} initialConflictSignals={signals} shopifyChecked />);
+    expect(screen.getByText("In sync")).toBeInTheDocument();
   });
 });

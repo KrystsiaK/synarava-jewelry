@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
-import { Tooltip } from "@/components/ui/tooltip";
+import { ImageUp } from "lucide-react";
 import { AdminButton } from "@/components/synarava-cms";
 
 type ImageFileFieldProps = {
   name: string;
   accept?: string;
-  className?: string;
   required?: boolean;
   currentImageUrl?: string | null;
   currentImageAlt?: string;
   currentImageLabel?: string;
+  /** Id of the choose button, so an outer label can point at it. */
   fieldId?: string;
-  previewAspect?: "square" | "video";
+  /** `photo` crops to 4:3 the way a card shows it; the others fit the whole image. */
+  previewAspect?: "square" | "video" | "photo";
   removeFieldName?: string;
   removeLabel?: string;
   onFileChange?: (file: File | null) => void;
@@ -32,7 +32,6 @@ function formatFileSize(bytes: number) {
 export function ImageFileField({
   name,
   accept = "image/*",
-  className = "adm-field",
   required = false,
   currentImageUrl,
   currentImageAlt = "Current image",
@@ -40,7 +39,7 @@ export function ImageFileField({
   fieldId,
   previewAspect = "square",
   removeFieldName,
-  removeLabel = "Remove current image",
+  removeLabel = "Remove",
   onFileChange,
   onRemoveChange,
   "aria-invalid": ariaInvalid,
@@ -111,29 +110,28 @@ export function ImageFileField({
   }
 
   function toggleRemoveCurrentImage() {
-    setRemoveCurrentImage((current) => {
-      const next = !current;
-      onRemoveChange?.(next);
-      return next;
-    });
+    const next = !removeCurrentImage;
     clearSelectedFile();
+    setRemoveCurrentImage(next);
+    onRemoveChange?.(next);
   }
 
-  const previewClass =
-    previewAspect === "video"
-      ? "aspect-video w-full object-contain"
-      : "aspect-square w-full object-contain";
   const currentImageBroken = Boolean(currentImageUrl && brokenCurrentImageUrl === currentImageUrl);
 
+  const showCurrent = Boolean(currentImageUrl) && !selectedFile;
+  const hasImage = Boolean(selectedFile) || (showCurrent && !removeCurrentImage);
+
   return (
-    <div data-component="ImageFileField" className="grid gap-3">
+    <div data-component="ImageFileField" className="adm-image-field">
       <input
         ref={inputRef}
         name={name}
         type="file"
         accept={accept}
         required={required}
-        className={className}
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Image file"
         aria-invalid={ariaInvalid}
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
@@ -141,149 +139,71 @@ export function ImageFileField({
           onFileChange?.(file);
         }}
       />
-
-      {selectedFile && previewUrl ? (
-        <div
-          className="grid gap-3 p-3"
-          style={{ border: "1px solid var(--adm-border)", borderRadius: "8px" }}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <p className="adm-label">Selected image</p>
-            <div className="flex items-center gap-2">
-              <p className="text-xs" style={{ color: "var(--adm-muted)" }}>
-                {formatFileSize(selectedFile.size)}
-              </p>
-              <Tooltip content="Clear selected image">
-                <AdminButton variant="ghost" className="adm-icon-btn" aria-label="Clear selected image" onClick={clearSelectedFile}>
-                  <X aria-hidden="true" size={14} strokeWidth={1.8} />
-                </AdminButton>
-              </Tooltip>
-            </div>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={previewUrl}
-            alt={selectedFile.name}
-            className={previewClass}
-            style={{ background: "color-mix(in srgb, var(--adm-ink) 3.5%, transparent)", opacity: 0.92 }}
-          />
-          <p
-            className="break-all text-xs leading-5"
-            style={{ color: "var(--adm-muted)" }}
-          >
-            {selectedFile.name}
-          </p>
-        </div>
-      ) : null}
-
       {removeFieldName ? (
-        <input
-          type="hidden"
-          name={removeFieldName}
-          value={removeCurrentImage ? "1" : "0"}
-        />
+        <input type="hidden" name={removeFieldName} value={removeCurrentImage ? "1" : "0"} />
       ) : null}
 
-      {/* Hide Current while a replacement is selected — after save, Selected clears and Current shows the new URL. */}
-      {currentImageUrl && !selectedFile ? (
-        <div
-          id={fieldId}
-          className="grid gap-3 p-3"
-          style={{
-            border: removeCurrentImage
-              ? "1px solid var(--adm-media-accent-border)"
-              : currentImageBroken
-              ? "1px solid var(--adm-media-danger-border)"
-              : "1px solid var(--adm-border)",
-            borderRadius: "8px",
-            opacity: removeCurrentImage ? 0.72 : 1,
-          }}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <p className="adm-label">{currentImageLabel}</p>
-            <div className="flex items-center gap-2">
-              {currentImageBroken ? (
-                <span
-                  className="text-xs font-medium"
-                  style={{ color: "var(--adm-danger)" }}
-                >
-                  Broken
-                </span>
-              ) : null}
-              {removeFieldName ? (
-                <AdminButton
-                  variant={removeCurrentImage ? "primary" : "ghost"}
-                  className="h-8 min-h-8 px-3"
-                  onClick={toggleRemoveCurrentImage}
-                >
-                  {removeCurrentImage ? "Undo remove" : removeLabel}
-                </AdminButton>
-              ) : null}
-            </div>
-          </div>
-          {removeCurrentImage ? (
-            <div
-              className={[
-                previewClass,
-                "grid place-items-center rounded-[8px] p-4 text-center text-xs font-medium",
-              ].join(" ")}
-              style={{
-                background: "var(--adm-media-accent-wash)",
-                color: "var(--adm-accent)",
-              }}
-            >
-              Current image will be removed after save
-            </div>
-          ) : currentImageBroken ? (
-            <div
-              className={[
-                previewClass,
-                "grid place-items-center rounded-[8px] p-4 text-center text-xs font-medium",
-              ].join(" ")}
-              style={{
-                background: "var(--adm-media-danger-wash)",
-                color: "var(--adm-danger)",
-              }}
-            >
-              Image failed to load
-            </div>
-          ) : (
+      <div
+        className="adm-image-field__frame"
+        data-aspect={previewAspect}
+        data-empty={hasImage ? undefined : "true"}
+        data-invalid={ariaInvalid || (showCurrent && currentImageBroken) ? "true" : undefined}
+      >
+        {selectedFile ? (
+          previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              ref={(node) => {
-                if (
-                  node &&
-                  currentImageUrl &&
-                  node.complete &&
-                  node.naturalWidth === 0 &&
-                  brokenCurrentImageUrl !== currentImageUrl
-                ) {
-                  setBrokenCurrentImageUrl(currentImageUrl);
-                }
-              }}
-              src={currentImageUrl}
-              alt={currentImageAlt}
-              className={previewClass}
-              style={{
-                background: "color-mix(in srgb, var(--adm-ink) 3.5%, transparent)",
-                opacity: 0.7,
-              }}
-              onLoad={(event) => {
-                if (event.currentTarget.naturalWidth === 0) {
-                  setBrokenCurrentImageUrl(currentImageUrl);
-                }
-              }}
-              onError={() => setBrokenCurrentImageUrl(currentImageUrl)}
-            />
-          )}
-          <p
-            className="break-all text-xs leading-5"
-            style={{ color: "var(--adm-muted)" }}
-          >
-            {currentImageUrl}
-          </p>
-        </div>
+            <img src={previewUrl} alt={selectedFile.name} />
+          ) : (
+            <p>No preview for this file</p>
+          )
+        ) : removeCurrentImage ? (
+          <p>The image will be removed after save</p>
+        ) : !currentImageUrl ? (
+          <p>No image yet</p>
+        ) : currentImageBroken ? (
+          <p>Image failed to load</p>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            ref={(node) => {
+              if (node?.complete && node.naturalWidth === 0 && brokenCurrentImageUrl !== currentImageUrl) {
+                setBrokenCurrentImageUrl(currentImageUrl);
+              }
+            }}
+            src={currentImageUrl}
+            alt={currentImageAlt}
+            title={currentImageLabel}
+            onLoad={(event) => {
+              if (event.currentTarget.naturalWidth === 0) setBrokenCurrentImageUrl(currentImageUrl);
+            }}
+            onError={() => setBrokenCurrentImageUrl(currentImageUrl)}
+          />
+        )}
+      </div>
+
+      {selectedFile ? (
+        <p className="adm-image-field__note">
+          <strong>Selected image</strong> · {selectedFile.name} · {formatFileSize(selectedFile.size)}
+        </p>
+      ) : showCurrent && currentImageBroken ? (
+        <p className="adm-image-field__note">{currentImageUrl}</p>
       ) : null}
+
+      <div className="adm-image-field__actions">
+        <AdminButton id={fieldId} variant="secondary" onClick={() => inputRef.current?.click()}>
+          <ImageUp size={15} strokeWidth={2} aria-hidden="true" />
+          {hasImage ? "Replace" : "Choose image"}
+        </AdminButton>
+        {selectedFile ? (
+          <AdminButton variant="ghost" aria-label="Clear selected image" onClick={clearSelectedFile}>
+            Clear
+          </AdminButton>
+        ) : showCurrent && removeFieldName ? (
+          <AdminButton variant="ghost" onClick={toggleRemoveCurrentImage}>
+            {removeCurrentImage ? "Undo remove" : removeLabel}
+          </AdminButton>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -143,7 +143,12 @@ describe("ProductListSignals", () => {
   });
 
   it("keeps updated and published dates on one line", () => {
-    render(<ProductListDates product={product} />);
+    render(<ProductListDates product={product} live={false} />);
     expect(screen.getByText(/Updated .+ · Not published/)).toHaveClass("adm-catalog-card__dates");
+  });
+
+  it("never says Not published about a public record without a publish date", () => {
+    render(<ProductListDates product={product} live />);
+    expect(screen.queryByText(/Not published/)).not.toBeInTheDocument();
   });
 });

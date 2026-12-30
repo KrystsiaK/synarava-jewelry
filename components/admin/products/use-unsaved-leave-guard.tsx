@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 
 /**
- * Blocks leaving the product editor while scoped tabs still have unsaved edits.
+ * Blocks leaving an entity editor (product, collection) while it has unsaved edits.
  * Uses a confirm modal for in-app links and the browser dialog for tab close/refresh.
  */
 export function useUnsavedLeaveGuard(enabled: boolean) {
@@ -66,8 +66,8 @@ export function useUnsavedLeaveGuard(enabled: boolean) {
   const leaveModal = (
     <AdminConfirmModal
       open={leaveOpen}
-      title="Unsaved product changes"
-      description="Some tabs still have edits that were not saved. If you leave now, those unsaved values will be lost."
+      title="Unsaved changes"
+      description="Some edits were not saved. If you leave now, they will be lost."
       confirmLabel="Leave without saving"
       tone="danger"
       onCancel={cancelLeave}

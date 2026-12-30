@@ -102,10 +102,11 @@ export function catalogConflictCheckedAt(signals: CatalogConflictSignals): strin
   return signals.checkedAt ? `Last full check ${formatAdminDateTime(signals.checkedAt)}` : null;
 }
 
+/** Language chips of a catalog card. Products and collections share them. */
 export function ProductListSignals({
   product,
 }: {
-  product: AdminProductListItem;
+  product: Pick<AdminProductListItem, "locales">;
 }) {
   return (
     <div
@@ -171,14 +172,18 @@ export function ProductListMetaLine({ product }: { product: AdminProductListItem
   );
 }
 
-export function ProductListDates({ product }: { product: AdminProductListItem }) {
+export function ProductListDates({ product, live }: {
+  product: { updatedAt: Date | string; publishedAt?: Date | string | null };
+  /** Published now, even when the publish date was never recorded. */
+  live: boolean;
+}) {
   const updated = formatAdminDate(product.updatedAt);
   const published = product.publishedAt ? formatAdminDate(product.publishedAt) : null;
 
   return (
     <p className="adm-catalog-card__dates">
       Updated {updated}
-      {published ? ` · Published ${published}` : " · Not published"}
+      {published ? ` · Published ${published}` : live ? null : " · Not published"}
     </p>
   );
 }

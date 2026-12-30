@@ -11,11 +11,11 @@ import { formatAdminDateTime } from "@/lib/format/admin-date";
 import type { CatalogConflictProductSignal } from "@/lib/shopify/catalog-conflict-signals";
 import { needsSkuAssignment } from "@/lib/sku/pending-sku";
 
-export function ProgressBar({ pending }: { pending: boolean }) {
+export function ProgressBar({ pending, noun = "product" }: { pending: boolean; noun?: string }) {
   if (!pending) return null;
 
   return (
-    <div data-component="ProgressBar" className="adm-progress-bar" role="progressbar" aria-label="Saving product">
+    <div data-component="ProgressBar" className="adm-progress-bar" role="progressbar" aria-label={`Saving ${noun}`}>
       <div
         className={[
           "adm-progress-fill",
@@ -30,24 +30,26 @@ export function SaveButtons({
   onOpenConfirm,
   pending,
   iconOnly = false,
+  noun = "product",
 }: {
   onOpenConfirm: () => void;
   pending: boolean;
   iconOnly?: boolean;
+  noun?: "product" | "collection";
 }) {
   const checkRunning = useAdminShopifyCheckRunning();
   const blocked = pending || checkRunning;
   const label = pending
-    ? "Saving product…"
+    ? `Saving ${noun}…`
     : checkRunning
       ? "Shopify check in progress. Save is paused until it finishes."
-      : "Save product locally. Shopify does not change until you push.";
+      : `Save ${noun} locally. Shopify does not change until you push.`;
 
   if (iconOnly) {
     return (
       <span data-component="SaveButtons">
         <AdminIconButton
-          label={pending ? "Saving product" : checkRunning ? "Save paused" : "Save product"}
+          label={pending ? `Saving ${noun}` : checkRunning ? "Save paused" : `Save ${noun}`}
           tooltip={label}
           disabled={blocked}
           onClick={onOpenConfirm}
@@ -69,7 +71,7 @@ export function SaveButtons({
       busy={pending}
       disabled={blocked}
       onClick={onOpenConfirm}
-      aria-label={pending ? "Saving product" : checkRunning ? "Save paused" : "Save product"}
+      aria-label={pending ? `Saving ${noun}` : checkRunning ? "Save paused" : `Save ${noun}`}
     >
       {pending ? "Saving..." : "Save"}
     </AdminButton>

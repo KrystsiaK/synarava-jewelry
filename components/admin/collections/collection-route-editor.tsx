@@ -27,10 +27,12 @@ export function CollectionEditRoute({
   collection,
   translationLocales,
   initialConflictSignals,
+  shopifyChecked,
 }: {
   collection: SavedCollectionPayload;
   translationLocales: AdminTranslationLocale[];
   initialConflictSignals?: CatalogConflictSignals;
+  shopifyChecked: boolean;
 }) {
   const router = useRouter();
 
@@ -39,6 +41,7 @@ export function CollectionEditRoute({
       collection={collection}
       translationLocales={translationLocales}
       initialConflictSignals={initialConflictSignals}
+      shopifyChecked={shopifyChecked}
       onUpdated={() => refreshPreservingScroll(router)}
       onDeleted={() => {
         router.push("/admin/collections");

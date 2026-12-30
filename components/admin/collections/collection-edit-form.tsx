@@ -2,7 +2,8 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { HardDriveUpload, RefreshCw, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Trash2 } from "lucide-react";
 
 import {
   deleteCollectionAction,
@@ -13,8 +14,8 @@ import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal
 import { scrollAdminFieldIntoView } from "@/components/admin/shared/scroll-admin-field";
 import { submitFormAfterConfirmClose } from "@/components/admin/shared/submit-after-confirm";
 import { useCollectionFormValidation } from "@/components/admin/collections/use-collection-form-validation";
-import { useAdminShopifyCheckRunning } from "@/components/admin/translations/admin-shopify-check-context";
-import { AdminAlert, AdminIconButton, AdminListWorkspace, SyncConflictIndicator } from "@/components/synarava-cms";
+import { useUnsavedLeaveGuard } from "@/components/admin/products/use-unsaved-leave-guard";
+import { AdminButton, AdminIconButton, AdminStatusBadge, SyncConflictIndicator } from "@/components/synarava-cms";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
 import {
@@ -25,11 +26,13 @@ import { CollectionConflictWorkspace } from "@/components/admin/collections/coll
 import {
   CollectionFields,
   CollectionLocaleProvider,
-  CollectionLocaleTabs,
   useCollectionLocaleConflictChrome,
 } from "@/components/admin/collections/collection-fields";
+import { CollectionEditorShell } from "@/components/admin/collections/collection-editor-shell";
 import {
+  collectionLocaleSignals,
   collectionToDraft,
+  dirtyCollectionLocales,
   generateCollectionCode,
 } from "@/components/admin/collections/collection-helpers";
 import type { AdminCollection, CollectionDraft, CollectionLocaleDraft } from "@/components/admin/collections/collection-types";
@@ -77,6 +80,13 @@ function CollectionLocaleConflictTrailing({
       onOpen={() => onOpen(locale)}
     />
   );
+}
+
+/** Says "In sync" only when a Shopify check really backs it. */
+function CollectionShopifyBadge({ linked, checked }: { linked: boolean; checked: boolean }) {
+  if (!linked) return <AdminStatusBadge tone="pending">Only in Synarava</AdminStatusBadge>;
+  if (!checked) return <AdminStatusBadge tone="pending">Not checked with Shopify</AdminStatusBadge>;
+  return <AdminStatusBadge tone="published">In sync</AdminStatusBadge>;
 }
 
 function DeleteCollectionForm({
@@ -140,12 +150,15 @@ export function EditCollectionForm({
   collection,
   translationLocales = [{ code: "pt", label: "Português" }],
   initialConflictSignals = EMPTY_SIGNALS,
+  shopifyChecked = false,
   onUpdated,
   onDeleted,
 }: {
   collection: AdminCollection;
   translationLocales?: AdminTranslationLocale[];
   initialConflictSignals?: CatalogConflictSignals;
+  /** Shopify values for this collection were loaded at least once. */
+  shopifyChecked?: boolean;
   onUpdated?: (collection: AdminCollection) => void;
   onDeleted?: (collectionId: string) => void;
 }) {
@@ -157,13 +170,25 @@ export function EditCollectionForm({
     kind: "collection",
     collectionId: collection.id,
   });
-  const [draft, setDraft] = useState<CollectionDraft>(() => collectionToDraft(collection, translationLocales.map((l) => l.code)));
+  const localeCodes = translationLocales.map((locale) => locale.code);
+  const [seenCollection, setSeenCollection] = useState(collection);
+  const [baseline, setBaseline] = useState<CollectionDraft>(() => collectionToDraft(collection, localeCodes));
+  const [draft, setDraft] = useState<CollectionDraft>(baseline);
+  const [imageChanged, setImageChanged] = useState(false);
+  const dirtyLocales = dirtyCollectionLocales(draft, baseline);
+  const isDirty = imageChanged || dirtyLocales.size > 0;
+  // Fresh server values (Resolve, Shopify check) replace the form only while nothing is being edited.
+  if (seenCollection !== collection) {
+    const serverDraft = collectionToDraft(collection, localeCodes);
+    setSeenCollection(collection);
+    setBaseline(serverDraft);
+    if (dirtyLocales.size === 0) setDraft(serverDraft);
+  }
   const formRef = useRef<HTMLFormElement>(null);
   const validation = useCollectionFormValidation(formRef);
   const fileInputKey = collection.heroImageUrl ?? collection.id;
   const { pushToast } = useAdminToast();
-  const checkRunning = useAdminShopifyCheckRunning();
-  const saveBlocked = isPending || checkRunning;
+  const { leaveModal } = useUnsavedLeaveGuard(isDirty);
   const [codeLocked, setCodeLocked] = useState(Boolean(collection.code?.trim()));
   const [conflictSignals, setConflictSignals] = useSyncedState(initialConflictSignals);
   const collectionConflict = conflictSignals.products[collection.id];
@@ -204,10 +229,16 @@ export function EditCollectionForm({
       const nextState = await saveCollectionAction(initialState, formData);
       setState(nextState);
       setConfirmOpen(false);
+      // The browser clears the file input after a form action, saved or not.
+      setImageChanged(false);
       validation.showFieldErrors(nextState.fieldErrors ?? {});
       if (nextState.error) pushToast({ message: nextState.error, tone: "error" });
       if (nextState.success) pushToast({ message: nextState.success, tone: "success" });
       if (nextState.collection) {
+        const saved = collectionToDraft(nextState.collection, localeCodes);
+        setBaseline(saved);
+        // Keep anything typed while the save was running.
+        setDraft((current) => (current === draft ? saved : current));
         onUpdated?.(nextState.collection);
       }
     });
@@ -236,105 +267,102 @@ export function EditCollectionForm({
     }));
   }
 
+  function openConflicts(scope: CollectionConflictViewScope) {
+    if (isDirty || isPending) {
+      pushToast({ message: "Save your changes before resolving conflicts.", tone: "info" });
+      return;
+    }
+    setConflictViewScope(scope);
+    setConflictListOpen(true);
+  }
+
+  const productCount = collection._count?.products ?? 0;
+
   return (
     <>
       <CollectionLocaleProvider
+        recordId={collection.id}
         draft={draft}
         translationLocales={translationLocales}
         fieldErrors={validation.fieldErrors}
-        conflictLocales={conflictLocales}
-        conflictHint={conflictHint}
       >
-        <form ref={formRef} action={formAction} noValidate>
-          <AdminListWorkspace.Root>
-            <AdminListWorkspace.Header
-              tag="[ EDIT COLLECTION ]"
-              title={collection.name}
-              meta={`/${collection.slug}`}
-              actions={
-                <div className="flex items-center gap-1.5">
-                  <SyncConflictIndicator
-                    checkIconOnly
-                    label="this collection"
-                    count={entityConflictCount}
-                    onOpen={() => {
-                      setConflictViewScope({ kind: "collection", collectionId: collection.id });
-                      setConflictListOpen(true);
-                    }}
-                  />
-                  <DeleteCollectionForm
-                    collectionId={collection.id}
-                    collectionSlug={collection.slug}
-                    onDeleted={onDeleted}
-                  />
-                  <AdminIconButton
-                    label={isPending ? "Saving collection" : checkRunning ? "Save paused" : "Save collection"}
-                    tooltip={
-                      isPending
-                        ? "Saving collection…"
-                        : checkRunning
-                          ? "Shopify check in progress. Save is paused until it finishes."
-                          : "Save collection locally. Shopify does not change until you push."
-                    }
-                    disabled={saveBlocked}
-                    onClick={() => validation.requestConfirm(() => setConfirmOpen(true))}
-                  >
-                    {isPending ? (
-                      <RefreshCw className="size-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-                    ) : (
-                      <HardDriveUpload className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                    )}
-                  </AdminIconButton>
-                </div>
-              }
-            >
-              <CollectionLocaleTabs
-                embedded
-                trailing={
-                  <CollectionLocaleConflictTrailing
-                    collectionId={collection.id}
-                    signals={conflictSignals}
-                    onOpen={(locale) => {
-                      setConflictViewScope({
-                        kind: "collectionLocale",
-                        collectionId: collection.id,
-                        locale,
-                      });
-                      setConflictListOpen(true);
-                    }}
-                  />
-                }
+        <form ref={formRef} action={formAction} noValidate className="grid gap-4 adm-glass adm-pe">
+          <input type="hidden" name="collectionId" value={collection.id} />
+          <input type="hidden" name="existingHeroImageUrl" value={collection.heroImageUrl ?? ""} />
+          <CollectionEditorShell
+            name={collection.name}
+            slug={collection.slug}
+            photoUrl={collection.heroImageUrl}
+            workflowState={baseline.workflowState}
+            pending={isPending}
+            dirty={isDirty}
+            onSave={() => validation.requestConfirm(() => setConfirmOpen(true))}
+            error={state.fieldErrors ? undefined : state.error}
+            status={entityConflictCount > 0 ? (
+              <AdminButton
+                variant="secondary"
+                data-attention="true"
+                disabled={isPending}
+                onClick={() => openConflicts({ kind: "collection", collectionId: collection.id })}
+              >
+                Resolve {entityConflictCount} conflict{entityConflictCount === 1 ? "" : "s"}
+              </AdminButton>
+            ) : (
+              <CollectionShopifyBadge
+                linked={Boolean(collection.shopifyCollectionId)}
+                checked={shopifyChecked && conflictSignals.state !== "failed" && conflictSignals.state !== "unknown"}
               />
-            </AdminListWorkspace.Header>
-
-            <AdminListWorkspace.Body className="grid gap-4">
-              <AdminAlert message={state.error} />
-              <input type="hidden" name="collectionId" value={collection.id} />
-              <input
-                type="hidden"
-                name="existingHeroImageUrl"
-                value={collection.heroImageUrl ?? ""}
+            )}
+            actions={(
+              <DeleteCollectionForm
+                collectionId={collection.id}
+                collectionSlug={collection.slug}
+                onDeleted={onDeleted}
               />
-
-              <CollectionFields
-                draft={draft}
-                onChange={(key, value) => {
-                  if (key === "code") setCodeLocked(Boolean(String(value).trim()));
-                  updateDraft(key, value);
-                }}
-                onChangeTranslation={updateDraftTranslation}
-                fieldErrors={validation.fieldErrors}
-                onFieldEdit={validation.clearFieldError}
-                currentHeroImageUrl={collection.heroImageUrl}
-                currentHeroImageLabel={collection.name}
-                fileInputKey={fileInputKey}
-                entityId={collection.id}
-                translationLocales={translationLocales}
-              />
-            </AdminListWorkspace.Body>
-          </AdminListWorkspace.Root>
+            )}
+            locales={{
+              progress: Object.fromEntries(
+                collectionLocaleSignals(collection, translationLocales).map(({ code, percent }) => [code, percent]),
+              ),
+              dirtyLocales,
+              conflictLocales,
+              conflictHint,
+              trailing: entityConflictCount > 0 ? (
+                <CollectionLocaleConflictTrailing
+                  collectionId={collection.id}
+                  signals={conflictSignals}
+                  onOpen={(locale) => openConflicts({ kind: "collectionLocale", collectionId: collection.id, locale })}
+                />
+              ) : null,
+            }}
+            aside={(
+              <>
+                {productCount} product{productCount === 1 ? "" : "s"} ·{" "}
+                <Link href={`/admin/products?collection=${collection.id}&sort=collection-priority`}>
+                  Open in Catalog
+                </Link>
+              </>
+            )}
+          >
+            <CollectionFields
+              draft={draft}
+              onChange={(key, value) => {
+                if (key === "code") setCodeLocked(Boolean(String(value).trim()));
+                updateDraft(key, value);
+              }}
+              onChangeTranslation={updateDraftTranslation}
+              fieldErrors={validation.fieldErrors}
+              onFieldEdit={validation.clearFieldError}
+              onImageEdit={setImageChanged}
+              currentHeroImageUrl={collection.heroImageUrl}
+              currentHeroImageLabel={collection.name}
+              fileInputKey={fileInputKey}
+              translationLocales={translationLocales}
+            />
+          </CollectionEditorShell>
         </form>
       </CollectionLocaleProvider>
+      {leaveModal}
       <AdminConfirmModal
         open={confirmOpen}
         title={`Save ${collection.name}`}
@@ -356,6 +384,7 @@ export function EditCollectionForm({
         items={[{ id: collection.id, name: collection.name, slug: collection.slug }]}
         focusedId={collection.id}
         viewScope={conflictViewScope}
+        formBlocked={isDirty || isPending}
         onToast={(message, tone) => pushToast({ message, tone })}
       />
     </>

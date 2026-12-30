@@ -27,7 +27,7 @@ URL writes are adapter-owned (never both):
 | List | Has filters? | Status | Why |
 |---|---|---|---|
 | Products (`ProductsCms`) | Yes — q, status, category, collection, sort | **Migrated** | Was five `useState`s lost on navigation; now shared schema + admin adapter |
-| Collections (`CollectionsCms`) | No | Skipped | Full in-memory list + row actions / reorder only |
+| Collections (`CollectionsCms`) | Status tabs only | Skipped | Full in-memory list; the status tab is a short-lived view, not worth a URL |
 | Pages (`PagesCms`) | No | Skipped | Full in-memory list + row actions only |
 | Site videos (`SiteVideosCms`) | No | Skipped | Form editor, not a filterable list |
 | Translations / languages | No list filters | Skipped | Panel/config UI, not a catalog-style list |

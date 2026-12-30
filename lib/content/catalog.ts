@@ -1026,6 +1026,17 @@ export async function getPageBySlug(slug: string, requestedLocale?: Locale) {
   };
 }
 
+/** Full collection rows for the admin list and editor, with the product count both show. */
+export function getAdminCollections() {
+  return db.collection.findMany({
+    include: {
+      translations: { orderBy: { locale: "asc" } },
+      _count: { select: { products: true } },
+    },
+    orderBy: { name: "asc" },
+  });
+}
+
 export async function getAdminCatalogData() {
   const [rawPages, rawProducts, categoryRows, tags, collections] = await Promise.all([
     db.page.findMany({
@@ -1064,10 +1075,7 @@ export async function getAdminCatalogData() {
     db.tag.findMany({
       orderBy: { name: "asc" },
     }),
-    db.collection.findMany({
-      include: { translations: { orderBy: { locale: "asc" } } },
-      orderBy: { name: "asc" },
-    }),
+    getAdminCollections(),
   ]);
 
   const pages = rawPages.map((page) => ({
