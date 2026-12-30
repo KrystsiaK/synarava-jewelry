@@ -25,6 +25,8 @@ overrides:
   fast-uri: 3.1.7
   nanoid: 3.3.18
   postcss: 8.5.18
+  # Unused optional peer (nothing minifies HTML in prod); 6.x/7.x/8.x all have a high advisory with no fix.
+  "terser-webpack-plugin>html-minifier-terser": "-"
   # @synarava/shell-kit peers framer-motion. Do not add a second direct package:
   # motion@12 already depends on framer-motion@12 and re-exports it from
   # motion/react. Pin the peer to that line (package-name alias to `motion`
