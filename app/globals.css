@@ -8173,7 +8173,7 @@ html[data-theme="dark"] {
 }
 
 /* ── Product editor ─────────────────────────────────────────────── */
-/* The page wears the warm wash; bars and cards sit on it. Tokens are set once here, so all nine tabs follow. */
+/* English is a flat page with icons in its tab colour. Tokens are set once here, so all nine tabs follow. */
 html .admin-terminal:has(.adm-pe) {
   --pe-page: #f5f6f8;
   --pe-card: rgba(255, 255, 255, 0.8);
@@ -8198,11 +8198,10 @@ html .admin-terminal:has(.adm-pe) {
   --adm-border-strong: rgba(60, 60, 67, 0.28);
   --adm-accent: #cf430c;
   --adm-accent-soft: rgba(226, 85, 12, 0.1);
-  background:
-    radial-gradient(900px 520px at 22% -6%, rgba(255, 154, 61, 0.3), transparent 62%),
-    radial-gradient(800px 500px at 92% 0%, rgba(216, 31, 79, 0.2), transparent 62%),
-    radial-gradient(900px 700px at 70% 75%, rgba(255, 122, 89, 0.12), transparent 65%),
-    var(--pe-page);
+  --pe-icon: var(--adm-locale-en-gradient);
+  --pe-icon-ink: #1d1d1f;
+  --pe-icon-shadow: var(--adm-locale-en);
+  background: var(--pe-page);
 }
 html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
   --pe-page: #0b0a0a;
@@ -8226,14 +8225,9 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
   --adm-border-strong: rgba(235, 235, 245, 0.28);
   --adm-accent: #ff8a4c;
   --adm-accent-soft: rgba(255, 138, 76, 0.16);
-  background:
-    radial-gradient(900px 520px at 22% -6%, rgba(255, 122, 47, 0.24), transparent 62%),
-    radial-gradient(800px 500px at 92% 0%, rgba(216, 31, 79, 0.24), transparent 62%),
-    radial-gradient(900px 700px at 70% 75%, rgba(166, 25, 46, 0.14), transparent 65%),
-    var(--pe-page);
 }
 /* Editing a translation: the page, bar, cards, icons and note take that language's colour. Fields stay neutral.
-   English keeps the warm look: its yellow turns beige on white. Tones differ from the tab colours where those go brown in dark. */
+   English gets no tint: its yellow turns beige on white and gold on black. Tones differ from the tab colours where those go brown in dark. */
 .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="pt"]) { --pe-tone: #4ccb7f; --pe-icon: var(--adm-locale-pt-gradient); }
 .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="ru"]) { --pe-tone: #5cb0ff; --pe-icon: var(--adm-locale-ru-gradient); }
 .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="es"]) { --pe-tone: #ff4d4d; --pe-icon: var(--adm-locale-es-gradient); }
@@ -8248,7 +8242,6 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
   --pe-note: linear-gradient(100deg, color-mix(in srgb, var(--pe-tone) 34%, transparent), color-mix(in srgb, var(--pe-tone) 12%, transparent));
   --pe-note-edge: color-mix(in srgb, var(--pe-tone) 55%, transparent);
   --pe-note-ink: var(--adm-ink);
-  --pe-icon-ink: #1d1d1f;
   --adm-muted: color-mix(in srgb, var(--adm-ink) 80%, var(--pe-page));
   --pe-icon-shadow: var(--pe-tone);
   background:
