@@ -16,6 +16,7 @@ export const PRODUCT_CHARACTERISTICS = [
   { key: "fit_notes", label: "Fit notes", group: "Dimensions & fit", type: "TEXT", multiline: true, filterable: false },
   { key: "chain_length", label: "Chain length", group: "Dimensions & fit", type: "NUMBER", unit: "cm" },
   { key: "adjustable_length", label: "Adjustable length", group: "Dimensions & fit", type: "NUMBER", unit: "cm" },
+  { key: "piece_weight", label: "Weight per piece", group: "Dimensions & fit", type: "NUMBER", unit: "g" },
   { key: "material", label: "Primary material", group: "Materials & construction", type: "TEXT", filterable: true },
   { key: "metal", label: "Metal", group: "Materials & construction", type: "TEXT", filterable: true },
   { key: "stone_type", label: "Stone / gem", group: "Materials & construction", type: "TEXT", filterable: true },
@@ -48,6 +49,16 @@ const SHOPIFY_OWNED_KEY_SET = new Set<string>(SHOPIFY_OWNED_CHARACTERISTIC_KEYS)
 
 export function isShopifyOwnedCharacteristicKey(key: string): boolean {
   return SHOPIFY_OWNED_KEY_SET.has(key);
+}
+
+/**
+ * Passport keys Shopify has no field for: never pushed, pulled, or counted as
+ * a change waiting for Push. Shopify's own weight is the whole product.
+ */
+const SYNARAVA_LOCAL_KEY_SET = new Set<string>(["piece_weight"]);
+
+export function isSynaravaLocalCharacteristicKey(key: string): boolean {
+  return SYNARAVA_LOCAL_KEY_SET.has(key);
 }
 
 /** Synarava-only passport fields — editable under Synarava → Passport. */
@@ -112,6 +123,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     fit_notes: "Notas de ajuste",
     chain_length: "Comprimento da corrente",
     adjustable_length: "Comprimento ajustável",
+    piece_weight: "Peso por peça",
     material: "Material principal",
     metal: "Metal",
     stone_type: "Pedra / gema",
@@ -130,6 +142,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     fit_notes: "Заметки по посадке",
     chain_length: "Длина цепочки",
     adjustable_length: "Регулируемая длина",
+    piece_weight: "Вес одной штуки",
     material: "Основной материал",
     metal: "Металл",
     stone_type: "Камень / самоцвет",
@@ -148,6 +161,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     fit_notes: "Notas de ajuste",
     chain_length: "Longitud de la cadena",
     adjustable_length: "Longitud ajustable",
+    piece_weight: "Peso por pieza",
     material: "Material principal",
     metal: "Metal",
     stone_type: "Piedra / gema",
@@ -166,6 +180,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     fit_notes: "Notes d’ajustement",
     chain_length: "Longueur de chaîne",
     adjustable_length: "Longueur réglable",
+    piece_weight: "Poids par pièce",
     material: "Matière principale",
     metal: "Métal",
     stone_type: "Pierre / gemme",
@@ -184,6 +199,7 @@ const CHARACTERISTIC_LABEL_TRANSLATIONS: Partial<Record<Locale, Record<string, s
     fit_notes: "Note di vestibilità",
     chain_length: "Lunghezza della catena",
     adjustable_length: "Lunghezza regolabile",
+    piece_weight: "Peso per pezzo",
     material: "Materiale principale",
     metal: "Metallo",
     stone_type: "Pietra / gemma",

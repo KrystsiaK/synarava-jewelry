@@ -233,7 +233,7 @@ export function extractShopifyProductFacts(input: {
     const unitRaw = typeof weight.unit === "string" ? weight.unit.toLowerCase().replace(/s$/, "") : "g";
     const unitCode = unitRaw === "gram" ? "g" : unitRaw;
     const unit = characteristicUnit(unitCode, locale) || unitCode;
-    pushRaw("weight", "Unit weight", `${weight.value} ${unit}`);
+    pushRaw("weight", "Product weight", `${weight.value} ${unit}`);
   }
   if (typeof inventoryItem.countryCodeOfOrigin === "string" && inventoryItem.countryCodeOfOrigin.trim()) {
     push("origin", "Country of origin", inventoryItem.countryCodeOfOrigin.trim(), "origin");

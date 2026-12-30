@@ -334,10 +334,13 @@ export function ProductSpecifications({
     groups.set(group, [...(groups.get(group) ?? []), row]);
   };
 
-  product.characteristics.forEach((characteristic, index) => {
+  const addCharacteristic = (characteristic: ProductSummary["characteristics"][number], index: number) => {
     const attribute = product.attributes[index];
     if (!attribute?.value) return;
     add(characteristicGroupLabel(characteristic.group, locale), { ...attribute, key: characteristic.key, characteristic });
+  };
+  product.characteristics.forEach((characteristic, index) => {
+    if (characteristic.key !== "piece_weight") addCharacteristic(characteristic, index);
   });
   if (product.characteristics.length === 0) {
     for (const attribute of product.attributes) add(t("product.specifications.productDetails"), attribute);
@@ -367,6 +370,10 @@ export function ProductSpecifications({
       },
     );
   }
+  // Directly under the whole-product weight, so the two read as a pair.
+  product.characteristics.forEach((characteristic, index) => {
+    if (characteristic.key === "piece_weight") addCharacteristic(characteristic, index);
+  });
   for (const field of product.publicMetafields ?? []) {
     add(t("product.specifications.additionalDetails"), field);
   }

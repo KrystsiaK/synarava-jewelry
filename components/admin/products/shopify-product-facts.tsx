@@ -2,6 +2,7 @@ import { ArrowDownToLine } from "lucide-react";
 
 import { AdminSectionCard } from "@/components/synarava-cms";
 import type { ShopifyProductFact } from "@/lib/shopify/product-facts";
+import { isSynaravaLocalCharacteristicKey } from "@/lib/products/characteristics";
 import {
   isShopifyOwnedCharacteristicKey,
   isShopifyProductSpecCustomKey,
@@ -14,7 +15,8 @@ function isVerificationFact(fact: ShopifyProductFact): boolean {
     return false;
   }
   if (fact.key.startsWith("characteristic:")) {
-    return !isShopifyOwnedCharacteristicKey(fact.key.slice("characteristic:".length));
+    const key = fact.key.slice("characteristic:".length);
+    return !isShopifyOwnedCharacteristicKey(key) && !isSynaravaLocalCharacteristicKey(key);
   }
   return true;
 }
@@ -34,7 +36,7 @@ export function ShopifyProductFactsPanel({
       data-component="ShopifyProductFactsPanel"
       icon={ArrowDownToLine}
       title="Last pull from Shopify"
-      help="Facts read from Shopify that are not edited here: category attributes, unit weight, country of origin. Material, care, finish and fit are edited in Product specs. Refresh with Pull."
+      help="Facts read from Shopify that are not edited here: category attributes, product weight, country of origin. Material, care, finish and fit are edited in Product specs. Refresh with Pull."
     >
       {!linked ? (
         <p className="text-sm text-[var(--adm-muted)]">

@@ -43,7 +43,7 @@ describe("extractShopifyProductFacts", () => {
       characteristics: [
         {
           key: "unit_weight",
-          label: "Unit weight",
+          label: "Product weight",
           group: "Dimensions & fit",
           valueType: "NUMBER",
           textValue: null,
@@ -60,7 +60,7 @@ describe("extractShopifyProductFacts", () => {
       { key: "productType", label: "Product type", value: "Creative Thread Set" },
       { key: "category:color-pattern", label: "Color", value: "Blue, Red, White" },
       { key: "custom.material", label: "Material", value: "100% cotton" },
-      { key: "weight", label: "Unit weight", value: "37.9 g" },
+      { key: "weight", label: "Product weight", value: "37.9 g" },
       { key: "origin", label: "Country of origin", value: "CN" },
     ]);
   });

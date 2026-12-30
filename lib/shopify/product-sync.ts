@@ -11,6 +11,7 @@ import { normalizeRichTextForEditor, sanitizeRichTextHtml } from "@/lib/content/
 import {
   characteristicDisplayValue,
   isShopifyOwnedCharacteristicKey,
+  isSynaravaLocalCharacteristicKey,
   PASSPORT_CHARACTERISTICS,
   PRODUCT_CHARACTERISTICS,
 } from "@/lib/products/characteristics";
@@ -83,7 +84,6 @@ import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cach
 import {
   mirrorInventoryItem,
   mirrorProductCollections,
-  weightInGrams,
 } from "@/lib/shopify/commerce-mirror-shape";
 import {
   canonicalizeShopifyProjection,
@@ -1104,24 +1104,6 @@ async function finishPulledProduct(
   // Structured characteristics belong to the Synarava CMS layer. Shopify
   // metafields can seed or update them, but an absent metafield must never
   // erase a locally curated value during a commerce pull.
-  const primaryWeight = weightInGrams(remote.variants.nodes[0]?.inventoryItem?.measurement?.weight);
-  const weightDefinition = definitions.get("unit_weight");
-  if (primaryWeight != null && weightDefinition) {
-    await db.productCharacteristic.upsert({
-      where: { productId_key: { productId: product.id, key: weightDefinition.key } },
-      update: { numberValue: primaryWeight, unit: "g" },
-      create: {
-        productId: product.id,
-        key: weightDefinition.key,
-        label: weightDefinition.label,
-        group: weightDefinition.group,
-        valueType: "NUMBER",
-        numberValue: primaryWeight,
-        unit: "g",
-        sortOrder: weightDefinition.sortOrder,
-      },
-    });
-  }
   // Seed empty Synarava passport fields from Shopify category attribute
   // selections (shopify.* taxonomy / metaobject refs) and plain merchant
   // text metafields (e.g. custom.material). synarava.* metafields below still
@@ -1195,7 +1177,7 @@ async function finishPulledProduct(
   }
 
   for (const metafield of remote.metafields.nodes) {
-    if (metafield.namespace !== "synarava") continue;
+    if (metafield.namespace !== "synarava" || isSynaravaLocalCharacteristicKey(metafield.key)) continue;
     const definition = definitions.get(metafield.key);
     if (!definition) continue;
     const valueType = definition.type;
@@ -1788,7 +1770,7 @@ export async function pushProductToShopify(
     const commerceCostCents = localVariant?.costCents ?? null;
     // synarava.* Push = Synarava Passport only. Shopify-owned specs push as custom.*.
     const metafields = product.characteristics.flatMap((item) => {
-      if (isShopifyOwnedCharacteristicKey(item.key)) return [];
+      if (isShopifyOwnedCharacteristicKey(item.key) || isSynaravaLocalCharacteristicKey(item.key)) return [];
       const value = metafieldValue(item);
       if (!value) return [];
       return [
@@ -1807,7 +1789,6 @@ export async function pushProductToShopify(
         value: item.value,
       });
     }
-    const unitWeight = product.characteristics.find((item) => item.key === "unit_weight")?.numberValue;
     // Cost is Shopify-owned. Seed only when CREATING a product that has a local
     // value — pushing cost on linked Keep ours / Push overwrote Shopify with
     // stale Synarava costCents (prod).
@@ -1815,9 +1796,6 @@ export async function pushProductToShopify(
       sku: commerceSku,
       ...(!product.shopifyProductId && commerceCostCents != null
         ? { cost: (commerceCostCents / 100).toFixed(2) }
-        : {}),
-      ...(unitWeight && unitWeight.greaterThan(0)
-        ? { measurement: { weight: { value: unitWeight.toNumber(), unit: "GRAMS" as const } } }
         : {}),
     };
     const shopifyImageUrl = (source: string | null) => {
