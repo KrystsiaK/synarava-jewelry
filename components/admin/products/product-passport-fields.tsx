@@ -4,7 +4,6 @@
 import {
   AdminCheckboxField,
   AdminCollapsiblePanel,
-  AdminHelp,
   AdminRichTextField,
   AdminReadonlyField,
   AdminTextField,
@@ -72,23 +71,14 @@ export function ProductPassportFields({
   return (
     <section
       data-component="ProductPassportFields"
-      className="grid gap-4 border border-[var(--adm-border)] p-4"
+      aria-label="Product parameters"
+      className="grid gap-4"
     >
-      <div>
-        <p className="adm-label-row">
-          <span className="adm-label">Product parameters</span>
-          <AdminHelp>
-            Synarava-only jewelry parameters (chain lengths, compliance). English Save + Push
-            mirrors synarava metafields. Material, care, finish, color, and other Shopify-owned
-            specs are edited under Product → Shopify product specs.
-          </AdminHelp>
+      {showOverlay ? (
+        <p className="adm-pe-note">
+          Translate text fields for this language. Numbers and compliance flags are edited in English.
         </p>
-        <p className="mt-2 text-xs leading-5 text-[var(--adm-muted)]">
-          {showOverlay
-            ? "Translate text fields for this language. Numbers and compliance flags are edited in English."
-            : "Open a group to edit. Groups that already have values open automatically."}
-        </p>
-      </div>
+      ) : null}
 
       {PASSPORT_CHARACTERISTIC_GROUPS.map((group) => {
         const openByDefault = groupHasValue(group, characteristics, textOverlay, showOverlay);

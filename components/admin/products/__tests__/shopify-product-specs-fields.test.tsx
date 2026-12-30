@@ -30,7 +30,7 @@ describe("Shopify product specs ownership UI", () => {
       />,
     );
 
-    expect(screen.getByText("Shopify product specs")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Product specs" })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Freshwater pearl")).toBeInTheDocument();
     expect(screen.getByDisplayValue("18K Gold PVD")).toBeInTheDocument();
     expect(document.querySelector('input[name="customMetafieldValue:custom:material"]')).toBeTruthy();

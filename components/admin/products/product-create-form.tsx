@@ -15,6 +15,7 @@ import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleTab } from "@/co
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { buildDraftFormData, useDraftAutosave } from "@/components/admin/shared/use-draft-autosave";
 import { ProductDetailFields, ProductFormFields } from "@/components/admin/products/product-form-fields";
+import { ShopifyProductSpecsFields } from "@/components/admin/products/shopify-product-specs-fields";
 import { ProductMediaManager } from "@/components/admin/products/product-media-manager";
 import { ProductEditorTabs, type ProductEditorSection } from "@/components/admin/products/product-editor-tabs";
 import {
@@ -145,16 +146,16 @@ export function CreateProductForm({
       {/* One bordered shell only (locale AdminPanel). An outer `.adm-panel` around
           this nested a second bottom border+radius — staging still showed the double
           gold corner after the earlier tabpanel-only fix. */}
-      <form ref={formRef} action={formAction} noValidate className="grid gap-4">
+      <form ref={formRef} action={formAction} noValidate className="grid gap-4 adm-glass adm-pe">
         <input type="hidden" name="productId" value={draftId} />
-        <div className="adm-product-workspace-header adm-band adm-band--lg justify-between gap-4">
+        <div className="adm-pe-header">
           <div>
             <p className="adm-section-tag">Product workspace</p>
             <h2 className="adm-title-sm mt-2">
               Build the product one area at a time
             </h2>
           </div>
-          <SaveButtons iconOnly onOpenConfirm={requestSave} pending={isPending} />
+          <SaveButtons onOpenConfirm={requestSave} pending={isPending} />
         </div>
 
         <ProgressBar pending={isPending} />
@@ -167,37 +168,31 @@ export function CreateProductForm({
 
         <AdminPanel.Root
           data-component="ProductLocaleWorkspace"
-          stickyAbove="var(--adm-product-workspace-sticky-height, 5.5rem)"
         >
-          <AdminPanel.Header
-            sticky
-            stickyBand="locale"
-            className="adm-panel__header--ruled"
-          >
+            <ProductEditorTabs
+              embedded
+              leading={(
             <AdminLocaleTabs
               embedded
               active={activeLocale}
               onSelect={selectLocale}
               locales={localeTabs}
             />
-          </AdminPanel.Header>
-
-          <AdminPanel.Body>
-            <ProductEditorTabs
-              embedded
+              )}
               active={activeSection}
               onChange={setActiveSection}
               includeShopify={false}
             >
-              <div className="adm-inset-x grid gap-4 py-4">
+              <div>
                 <div
                   id={`product-editor-panel-${activeSection}`}
                   role="tabpanel"
                   aria-labelledby={`product-editor-tab-${activeSection}`}
-                  className="grid gap-4"
+                  className={activeSection === "essentials" ? "adm-pe-grid" : "grid gap-4"}
                 >
-                  <div hidden={activeSection === "passport" || activeSection === "media"}>
+                  <div className={activeSection === "essentials" ? "adm-pe-contents" : undefined} hidden={activeSection === "passport" || activeSection === "media"}>
                     <ProductFormFields
+                      specs={<ShopifyProductSpecsFields activeLocale={activeLocale} translationLocales={translationLocales} />}
                       draft={{ ...draft, imageUrl: draftProduct?.imageUrl ?? "" }}
                       collections={collections}
                       validation={validation}
@@ -229,7 +224,6 @@ export function CreateProductForm({
                 </div>
               </div>
             </ProductEditorTabs>
-          </AdminPanel.Body>
         </AdminPanel.Root>
       </form>
 

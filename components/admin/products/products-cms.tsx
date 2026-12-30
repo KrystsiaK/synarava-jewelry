@@ -41,7 +41,7 @@ import {
   AdminSelectControl,
   AdminTextControl,
 } from "@/components/synarava-cms";
-import {
+import { sizedImage,
   centsToPrice,
   productActionCopy,
 } from "@/components/admin/products/product-helpers";
@@ -68,20 +68,7 @@ import {
   useListState,
 } from "@/components/shared/list-state";
 
-const SHOPIFY_CDN_HOST = "cdn.shopify.com";
-const SHOPIFY_CDN_PHOTO_WIDTH = "264";
 const FILTER_SHEET_GAP_PX = 8;
-
-function catalogPhotoSrc(imageUrl: string): string {
-  try {
-    const url = new URL(imageUrl);
-    if (url.hostname !== SHOPIFY_CDN_HOST) return imageUrl;
-    url.searchParams.set("width", SHOPIFY_CDN_PHOTO_WIDTH);
-    return url.toString();
-  } catch {
-    return imageUrl;
-  }
-}
 
 function patchListItem(item: AdminProductListItem, saved: SavedProductPayload): AdminProductListItem {
   return {
@@ -689,7 +676,7 @@ export function ProductsCms({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         className="adm-catalog-card__photo"
-                        src={catalogPhotoSrc(product.imageUrl)}
+                        src={sizedImage(product.imageUrl, 264)}
                         alt={product.name}
                         loading="lazy"
                       />

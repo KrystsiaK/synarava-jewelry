@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
+import { Gem, Globe2, Hammer, Images, Layers, Search, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -13,6 +14,7 @@ import {
   AdminFieldShell,
   AdminHelp,
   AdminRichTextField,
+  AdminSectionCard,
   AdminSelectField,
   AdminSerpPreview,
   AdminTextField,
@@ -21,9 +23,13 @@ import { localePath } from "@/lib/i18n/routing";
 import {
   resolveSerpDescription,
   resolveSerpTitle,
+  SEO_DESCRIPTION_SOFT_MAX,
+  SEO_TITLE_SOFT_MAX,
   seoDescriptionWarning,
   seoTitleWarning,
 } from "@/lib/seo/serp-preview";
+import { SITE_SEO_DEFAULTS } from "@/lib/content/site-seo-fields";
+import { composeDocumentTitle } from "@/lib/seo/document-title";
 import { slugify } from "@/lib/text/slug";
 import { adminLocaleFieldName } from "@/lib/i18n/admin-locale-fields";
 import type { AdminTranslationLocale } from "@/lib/i18n/admin-translation-locales";
@@ -34,7 +40,6 @@ import {
 } from "@/components/admin/products/shopify-category-field";
 import { ShopifyOrganizationSuggestField } from "@/components/admin/products/shopify-organization-suggest-field";
 import { ShopifyProductFactsPanel } from "@/components/admin/products/shopify-product-facts";
-import { ShopifyProductSpecsFields } from "@/components/admin/products/shopify-product-specs-fields";
 import {
   HiddenPassportTextOverlayFields,
   ProductPassportFields,
@@ -177,13 +182,10 @@ export function ProductDetailFields({
   activeLocale,
   shopifyLinked = false,
   shopifySnapshot = null,
-  workingSnapshot = null,
   shopifyCategoryName = "",
   vendor = "",
   productType = "",
   characteristicValues = [],
-  enSpecOverrides,
-  specOverlayOverrides,
 }: {
   details: ReturnType<typeof getProductEditorDetails>;
   /** Every translation locale's details, keyed by locale code. */
@@ -197,15 +199,10 @@ export function ProductDetailFields({
   activeLocale: string;
   shopifyLinked?: boolean;
   shopifySnapshot?: unknown;
-  workingSnapshot?: unknown;
   shopifyCategoryName?: string;
   vendor?: string;
   productType?: string;
   characteristicValues?: ProductCharacteristicValue[];
-  /** EN Shopify spec values after AI Apply (merged over snapshot). */
-  enSpecOverrides?: Record<string, string>;
-  /** PT/RU Shopify spec overlays after AI Apply. */
-  specOverlayOverrides?: Record<string, Record<string, string>>;
 }) {
   const [draftByLocale, setDraftByLocale] = useState<Record<string, ProductDetailsLocaleDraft>>(() => ({
     [SOURCE_LOCALE]: detailsDraftFrom(details),
@@ -271,22 +268,9 @@ export function ProductDetailFields({
   return (
     <div
       data-component="ProductDetailFields"
-      className="grid gap-6"
+      className={activeSection === "essentials" ? "adm-pe-contents" : "grid gap-[18px]"}
       hidden={activeSection !== "essentials" && activeSection !== "details" && activeSection !== "passport"}
     >
-      <div hidden={activeSection !== "details"}>
-        <p className="adm-label-row">
-          <span className="adm-section-tag">[ SYNARAVA CMS LAYER ]</span>
-          <AdminHelp>
-            Editorial product-page sections enrich the site. Shopify category and publish stay under Product; jewelry specs under Passport.
-          </AdminHelp>
-        </p>
-        <p className="mt-2 text-xs text-[var(--adm-muted)]">
-          Short description, materials, process, and lookbook are Synarava-only.
-          Shopify description and SEO live under Product.
-        </p>
-      </div>
-
       <HiddenDetailsLocaleFields draftByLocale={draftByLocale} />
       <HiddenPassportTextOverlayFields overlaysByLocale={characteristicTextByLocale} />
 
@@ -297,26 +281,11 @@ export function ProductDetailFields({
         </p>
       ) : null}
 
-      <div hidden={activeSection !== "essentials"} className="grid gap-4">
-        <ShopifyProductSpecsFields
-          workingSnapshot={workingSnapshot}
-          shopifySnapshot={shopifySnapshot}
-          activeLocale={activeLocale}
-          translationLocales={translationLocales}
-          enValueOverrides={enSpecOverrides}
-          overlayOverrides={specOverlayOverrides}
-        />
+      <div hidden={activeSection !== "essentials"} className="adm-pe-facts">
         <ShopifyProductFactsPanel facts={shopifyFacts} linked={shopifyLinked} />
       </div>
 
       <div hidden={activeSection !== "passport"} className="grid gap-4">
-        <p className="adm-label-row">
-          <span className="adm-section-tag">[ SYNARAVA PASSPORT ]</span>
-          <AdminHelp>
-            Synarava-only parameters (chain lengths, compliance). Shopify-owned material, care,
-            finish, color, and related specs are edited under Product → Shopify product specs.
-          </AdminHelp>
-        </p>
         <ProductPassportFields
           characteristics={details.characteristics}
           activeLocale={activeLocale}
@@ -326,38 +295,30 @@ export function ProductDetailFields({
       </div>
 
       {/* Materials */}
-      <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
-        hidden={activeSection !== "details"}
-      >
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-label">Materials</span>
-            <AdminHelp>Three material cards shown on the site’s product detail page.</AdminHelp>
-          </p>
-        </div>
+      <div hidden={activeSection !== "details"}>
+      <AdminSectionCard icon={Layers} title="Materials" help="Three material cards shown on the site’s product detail page.">
         <div className="grid gap-4 md:grid-cols-2">
           <AdminTextField
             value={draft.materialsEyebrow}
             onChange={(event) => updateField("materialsEyebrow", event.target.value)}
+            label="Section eyebrow"
             placeholder="Section eyebrow"
           />
           <AdminTextField
             value={draft.materialsTitle}
             onChange={(event) => updateField("materialsTitle", event.target.value)}
+            label="Section title"
             placeholder="Section title"
           />
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {details.materials.map((material, index) => (
             <div
               key={`material-${index}`}
               id={`field-details-materials-${index}-image`}
-              className="adm-field-unit grid gap-3 p-4"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box adm-field-unit grid gap-3 p-4"
             >
-              <p className="adm-section-tag">MATERIAL {index + 1}</p>
+              <p className="adm-section-tag">Material {index + 1}</p>
               <AdminTextField
                 label="Title"
                 value={draft.materials[index].title}
@@ -387,29 +348,23 @@ export function ProductDetailFields({
             </div>
           ))}
         </div>
-      </section>
+      </AdminSectionCard>
+      </div>
 
       {/* Process */}
-      <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
-        hidden={activeSection !== "details"}
-      >
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-label">Process</span>
-            <AdminHelp>Craftsmanship section with media and stats.</AdminHelp>
-          </p>
-        </div>
+      <div hidden={activeSection !== "details"}>
+      <AdminSectionCard icon={Hammer} title="Process" help="Craftsmanship section with media and stats.">
         <div className="grid gap-4 md:grid-cols-2">
           <AdminTextField
             value={draft.processEyebrow}
             onChange={(event) => updateField("processEyebrow", event.target.value)}
+            label="Section eyebrow"
             placeholder="Process"
           />
           <AdminTextField
             value={draft.processTitle}
             onChange={(event) => updateField("processTitle", event.target.value)}
+            label="Section title"
             placeholder="Human Precision"
           />
         </div>
@@ -435,10 +390,9 @@ export function ProductDetailFields({
           {draft.processStats.map((stat, index) => (
             <div
               key={`process-stat-${index}`}
-              className="grid gap-3 p-3"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box grid gap-3 p-3"
             >
-              <p className="adm-section-tag">STAT {index + 1}</p>
+              <p className="adm-section-tag">Number {index + 1}</p>
               <AdminTextField
                 value={stat.value}
                 onChange={(event) => updateProcessStat(index, "value", event.target.value)}
@@ -452,29 +406,23 @@ export function ProductDetailFields({
             </div>
           ))}
         </div>
-      </section>
+      </AdminSectionCard>
+      </div>
 
       {/* Lookbook */}
-      <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
-        hidden={activeSection !== "details"}
-      >
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-label">Lookbook</span>
-            <AdminHelp>Gallery blocks used in the pairing guide and lookbook section.</AdminHelp>
-          </p>
-        </div>
+      <div hidden={activeSection !== "details"}>
+      <AdminSectionCard icon={Images} title="Lookbook" help="Gallery blocks used in the pairing guide and lookbook section.">
         <div className="grid gap-4 md:grid-cols-2">
           <AdminTextField
             value={draft.lookbookEyebrow}
             onChange={(event) => updateField("lookbookEyebrow", event.target.value)}
+            label="Section eyebrow"
             placeholder="Section eyebrow"
           />
           <AdminTextField
             value={draft.lookbookTitle}
             onChange={(event) => updateField("lookbookTitle", event.target.value)}
+            label="Section title"
             placeholder="Section title"
           />
         </div>
@@ -483,17 +431,16 @@ export function ProductDetailFields({
             <div
               key={`lookbook-${index}`}
               id={`field-details-lookbook-${index}-src`}
-              className="adm-field-unit grid gap-3 p-4"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box adm-field-unit grid gap-3 p-4"
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="adm-section-tag">LOOKBOOK {index + 1}</p>
+                <p className="adm-section-tag">Photo {index + 1}</p>
                 {/* Featured is shared across locales and always visible. */}
                 <AdminCheckboxControl
                   name={`lookbookFeatured${index + 1}`}
                   defaultChecked={item.featured}
                   label="Featured"
-                  labelClassName="text-[0.68rem] font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]"
+                  labelClassName="text-xs"
                 />
               </div>
               <AdminTextField
@@ -517,7 +464,8 @@ export function ProductDetailFields({
             </div>
           ))}
         </div>
-      </section>
+      </AdminSectionCard>
+      </div>
     </div>
   );
 }
@@ -573,6 +521,9 @@ export function ProductFormFields({
   validation,
   translationLocales = DEFAULT_TRANSLATION_LOCALES,
   activeSection = "essentials",
+  sideTop = null,
+  specs = null,
+  identityActions = null,
   activeLocale,
   onLocaleChange,
   selectedShopifyCategoryAttributes = [],
@@ -590,6 +541,12 @@ export function ProductFormFields({
   translationLocales?: AdminTranslationLocale[];
   /** Top-level product workspace section. All inputs remain mounted so switching tabs never drops unsaved values. */
   activeSection?: ProductEditorSection;
+  /** First block of the Product tab right column. */
+  sideTop?: React.ReactNode;
+  /** Product specs card, between identity and search engine. */
+  specs?: React.ReactNode;
+  /** Buttons in the Product identity header. */
+  identityActions?: React.ReactNode;
   /** Shared workspace locale from the product form shell. */
   activeLocale: string;
   /** Lets validation force the source locale open when a required English field fails. */
@@ -655,25 +612,44 @@ export function ProductFormFields({
     setDraftByLocale((prev) => ({ ...prev, [activeLocale]: { ...prev[activeLocale], [key]: value } }));
   }
 
+  const serpTitle = resolveSerpTitle(
+    coreDraft.seoTitle,
+    isEn ? nameValue : titleByLocale[activeLocale],
+    nameValue,
+  );
+  const serpDescription = resolveSerpDescription(
+    coreDraft.seoDescription,
+    coreDraft.shortDescription,
+    coreDraft.description,
+  );
+  const documentTitle = composeDocumentTitle(serpTitle.trim() || "Untitled", SITE_SEO_DEFAULTS.titleTemplate);
+
   return (
     <>
       <HiddenCoreLocaleFields draftByLocale={draftByLocale} />
 
       {activeTranslation ? (
-        <div className="border border-[var(--adm-border)] bg-[var(--adm-bg-soft)] p-4" hidden={activeSection !== "essentials" && activeSection !== "details"}>
-          <p className="adm-section-tag">[ {activeLabel.toUpperCase()} ]</p>
-          <p className="mt-2 text-xs text-[var(--adm-muted)]">
-            Optional — publishing never blocks on this. Whatever is left blank here shows the English text
-            to {activeLabel} visitors instead, until it&apos;s filled in.
+        <div className={activeSection === "details" ? "adm-pe-note mb-[18px]" : "adm-pe-note"} hidden={activeSection !== "essentials" && activeSection !== "details"}>
+          <p>
+            <strong>{activeLabel}.</strong> Blank fields show the English text to visitors. Publishing never
+            waits for a translation.
           </p>
+          <p>Shopify: {activeTranslation.syncStatus === "NOT_APPLICABLE" ? "local only" : activeTranslation.syncStatus.toLowerCase()}</p>
           {activeTranslation.syncError ? (
             <p className="mt-2 text-xs text-[var(--adm-danger)]">{activeTranslation.syncError}</p>
           ) : null}
         </div>
       ) : null}
 
-      <div className="grid gap-5" hidden={activeSection !== "essentials"}>
-        <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
+      <div className="adm-pe-main" hidden={activeSection !== "essentials"}>
+        <AdminSectionCard
+          icon={Gem}
+          title="Product identity"
+          owner="Shopify"
+          help="Name, address, vendor, type, tags and description, as Shopify stores them. Save keeps changes here; Push sends them to Shopify."
+          actions={identityActions}
+        >
+        <div className="adm-pe-fields">
           {/*
             The Name field is the one exception to "single field per concept"
             in this form: it stays a dedicated EN input (plus a dedicated
@@ -738,9 +714,6 @@ export function ProductFormFields({
             errorId={validation.fieldErrorId("slug")}
             {...validation.fieldProps("slug")}
           />
-        </div>
-
-        <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
           <ShopifyOrganizationSuggestField
             kind="vendors"
             label="Vendor"
@@ -757,7 +730,7 @@ export function ProductFormFields({
             defaultValue={draft.productType}
             clearable
           />
-        </div>
+          <div className="adm-pe-wide">
         <ShopifyOrganizationSuggestField
           kind="tags"
           unitId="field-taxonomy-tags"
@@ -769,14 +742,27 @@ export function ProductFormFields({
           placeholder="bracelet, heritage, symbolic"
           clearable
         />
+          </div>
 
         <AdminRichTextField
+          className="adm-pe-wide"
           label="Description"
           owner="Shopify"
           dialogLabel="Description"
           value={coreDraft.description}
           onChange={(value) => updateCore("description", value)}
         />
+        </div>
+        </AdminSectionCard>
+
+        {specs}
+
+        <AdminSectionCard
+          icon={Search}
+          title="Search engine"
+          owner={`Shopify · Title ${documentTitle.length}/${SEO_TITLE_SOFT_MAX} · Description ${serpDescription.trim().length}/${SEO_DESCRIPTION_SOFT_MAX}`}
+          help="How the product looks in Google. Longer text may be cut. Blank fields use the title and description; the brand is added once."
+        >
         <AdminTextField
           label="SEO title"
           owner="Shopify"
@@ -793,25 +779,103 @@ export function ProductFormFields({
           onChange={(value) => updateCore("seoDescription", value)}
         />
         <AdminSerpPreview
-          title={resolveSerpTitle(
-            coreDraft.seoTitle,
-            isEn ? nameValue : titleByLocale[activeLocale],
-            nameValue,
-          )}
-          description={resolveSerpDescription(
-            coreDraft.seoDescription,
-            coreDraft.shortDescription,
-            coreDraft.description,
-          )}
+          headerless
+          title={serpTitle}
+          description={serpDescription}
           path={localePath(
             activeLocale,
             `/products/${slugValue.trim() || "slug"}`,
           )}
         />
+        </AdminSectionCard>
+
+        {activeTranslation ? (
+          // No `name` here — hidden mirrors below carry every locale's real "on"/"" value.
+          <AdminCheckboxControl
+            checked={reviewedByLocale[activeLocale] ?? false}
+            onChange={(event) => setReviewedByLocale((prev) => ({ ...prev, [activeLocale]: event.target.checked }))}
+            label={`${activeLabel} translation reviewed`}
+          />
+        ) : null}
+      </div>
+
+      {/* Right column: media, publishing and taxonomy. */}
+      <div className="adm-pe-side" hidden={activeSection !== "essentials"}>
+        {sideTop}
+        <AdminSectionCard icon={Globe2} title="Publishing">
+        <AdminSelectField
+          label="Site state"
+          owner="Shopify"
+          name="workflowState"
+          defaultValue={draft.workflowState}
+        >
+          <option value="DRAFT">Draft — hidden</option>
+          <option value="PUBLISHED">Published — visible</option>
+          <option value="UNLISTED">Unlisted — direct link only</option>
+        </AdminSelectField>
+          <AdminSelectField
+            unitId="field-taxonomy-collection"
+            id="field-taxonomy-collection-select"
+            label="Collection"
+            owner="Synarava"
+            name="collectionSlug"
+            defaultValue={draft.collectionSlug}
+            invalid={Boolean(fieldErrors.collectionSlug)}
+            error={fieldErrors.collectionSlug}
+            help={(
+              <AdminHelp label="Collection guidance">
+                Draft collections stay in this list (marked Draft) so you can prep membership
+                before the collection goes live. A product cannot be Published or Unlisted while
+                its marketing collection is still Draft — publish the collection first. Shopify
+                pull never fails on a draft collection; Problems flags a live product stuck on an
+                unpublished collection.
+              </AdminHelp>
+            )}
+          >
+            <option value="">No collection</option>
+            {filterCollectionsForProductSelect(collections, draft.collectionSlug).map((collection) => (
+              <option key={collection.id} value={collection.slug}>
+                {collectionSelectOptionLabel(collection)}
+              </option>
+            ))}
+          </AdminSelectField>
+        </AdminSectionCard>
+        <AdminSectionCard
+          icon={Tags}
+          title="Category"
+          owner="Shopify"
+          help="Shopify's own product taxonomy. It powers site filters. Collections are a separate grouping, set in Publishing."
+        >
+          <ShopifyCategoryField
+            controlId="field-taxonomy-category-input"
+            initialId={draft.shopifyCategoryId}
+            initialName={draft.shopifyCategoryName}
+            selectedAttributeValues={selectedShopifyCategoryAttributes}
+          >
+            <AdminFieldShell
+              id="field-taxonomy-category"
+              component="ShopifyCategoryFieldShell"
+              controlId="field-taxonomy-category-input"
+              label="Product category"
+              owner="Shopify"
+              help={(
+                <AdminHelp label="Product category guidance">
+                  Search Shopify&rsquo;s Standard Product Taxonomy (for example &ldquo;hair&rdquo; or
+                  &ldquo;rings&rdquo;) and click a result. Free text like &ldquo;Uncategorized&rdquo; is not a
+                  category — the Shopify ID is what powers site filters. Collections are a separate
+                  merchandising group below.
+                </AdminHelp>
+              )}
+            >
+              <ShopifyCategoryControl />
+            </AdminFieldShell>
+            <ShopifyCategoryAttributes />
+          </ShopifyCategoryField>
+        </AdminSectionCard>
       </div>
 
       {/* Synarava Product page — editorial copy (not Shopify description). */}
-      <div className="grid gap-y-6" hidden={activeSection !== "details"}>
+      <div className="adm-section-card mb-[18px]" hidden={activeSection !== "details"}>
         <AdminRichTextField
           label="Short description"
           owner="Synarava"
@@ -825,38 +889,6 @@ export function ProductFormFields({
           value={coreDraft.materialLine}
           onChange={(event) => updateCore("materialLine", event.target.value)}
         />
-      </div>
-
-      {/* Cover is managed in Product gallery (Media). Keep form mirrors for save. */}
-      <div hidden>
-        <input type="hidden" name="existingImageUrl" value={draft.imageUrl} />
-        <input type="hidden" name="removeImage" value="0" />
-      </div>
-
-      {activeTranslation ? (
-        <div className="border-t border-[var(--adm-border)] pt-4" hidden={activeSection !== "essentials"}>
-          {/* No `name` here — hidden mirrors below carry every locale's real "on"/"" value. */}
-          <AdminCheckboxControl
-            checked={reviewedByLocale[activeLocale] ?? false}
-            onChange={(event) => setReviewedByLocale((prev) => ({ ...prev, [activeLocale]: event.target.checked }))}
-            label={`${activeLabel} translation reviewed`}
-          />
-        </div>
-      ) : null}
-      <div hidden>
-        {translationLocales.map(({ code }) => (
-          <input
-            key={code}
-            type="hidden"
-            readOnly
-            name={adminLocaleFieldName(code, "reviewed", SOURCE_LOCALE)}
-            value={reviewedByLocale[code] ? "on" : ""}
-          />
-        ))}
-      </div>
-
-      {/* Synarava-only — Product page. */}
-      <div className="max-w-md" hidden={activeSection !== "details"}>
         <AdminTextField
           label="Series label"
           owner="Synarava"
@@ -868,6 +900,23 @@ export function ProductFormFields({
             </AdminHelp>
           )}
         />
+      </div>
+
+      {/* Cover is managed in Product gallery (Media). Keep form mirrors for save. */}
+      <div hidden>
+        <input type="hidden" name="existingImageUrl" value={draft.imageUrl} />
+        <input type="hidden" name="removeImage" value="0" />
+      </div>
+      <div hidden>
+        {translationLocales.map(({ code }) => (
+          <input
+            key={code}
+            type="hidden"
+            readOnly
+            name={adminLocaleFieldName(code, "reviewed", SOURCE_LOCALE)}
+            value={reviewedByLocale[code] ? "on" : ""}
+          />
+        ))}
       </div>
 
       {/* Inventory + shipping — Shopify Inventory / Shipping cards (primary variant). */}
@@ -908,74 +957,6 @@ export function ProductFormFields({
         />
       </div>
 
-      {/* Taxonomy + publish — Shopify Product organization */}
-      <div className="grid gap-5" hidden={activeSection !== "essentials"}>
-        <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
-          <ShopifyCategoryField
-            controlId="field-taxonomy-category-input"
-            initialId={draft.shopifyCategoryId}
-            initialName={draft.shopifyCategoryName}
-            selectedAttributeValues={selectedShopifyCategoryAttributes}
-          >
-            <AdminFieldShell
-              id="field-taxonomy-category"
-              component="ShopifyCategoryFieldShell"
-              controlId="field-taxonomy-category-input"
-              label="Product category"
-              owner="Shopify"
-              help={(
-                <AdminHelp label="Product category guidance">
-                  Search Shopify&rsquo;s Standard Product Taxonomy (for example &ldquo;hair&rdquo; or
-                  &ldquo;rings&rdquo;) and click a result. Free text like &ldquo;Uncategorized&rdquo; is not a
-                  category — the Shopify ID is what powers site filters. Collections are a separate
-                  merchandising group below.
-                </AdminHelp>
-              )}
-            >
-              <ShopifyCategoryControl />
-            </AdminFieldShell>
-            <ShopifyCategoryAttributes />
-          </ShopifyCategoryField>
-          <AdminSelectField
-            unitId="field-taxonomy-collection"
-            id="field-taxonomy-collection-select"
-            label="Collection"
-            owner="Synarava"
-            name="collectionSlug"
-            defaultValue={draft.collectionSlug}
-            invalid={Boolean(fieldErrors.collectionSlug)}
-            error={fieldErrors.collectionSlug}
-            help={(
-              <AdminHelp label="Collection guidance">
-                Draft collections stay in this list (marked Draft) so you can prep membership
-                before the collection goes live. A product cannot be Published or Unlisted while
-                its marketing collection is still Draft — publish the collection first. Shopify
-                pull never fails on a draft collection; Problems flags a live product stuck on an
-                unpublished collection.
-              </AdminHelp>
-            )}
-          >
-            <option value="">No collection</option>
-            {filterCollectionsForProductSelect(collections, draft.collectionSlug).map((collection) => (
-              <option key={collection.id} value={collection.slug}>
-                {collectionSelectOptionLabel(collection)}
-              </option>
-            ))}
-          </AdminSelectField>
-        </div>
-
-        <AdminSelectField
-          label="Site state"
-          owner="Shopify"
-          name="workflowState"
-          defaultValue={draft.workflowState}
-          className="md:max-w-xs"
-        >
-          <option value="DRAFT">Draft — hidden</option>
-          <option value="PUBLISHED">Published — visible</option>
-          <option value="UNLISTED">Unlisted — direct link only</option>
-        </AdminSelectField>
-      </div>
     </>
   );
 }

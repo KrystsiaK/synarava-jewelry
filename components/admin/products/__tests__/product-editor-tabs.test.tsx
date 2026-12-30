@@ -35,7 +35,8 @@ describe("ProductEditorTabs", () => {
     expect(screen.getByRole("tab", { name: /Sync/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Passport/i })).toHaveTextContent("Pass");
     expect(screen.getByRole("tab", { name: /Product page/i })).toHaveTextContent("Page");
-    expect(screen.getByRole("heading", { name: "Product identity" })).toBeInTheDocument();
+    // The Product tab is titled by its own cards, not by a band above them.
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
 
     const shopifyGroup = screen.getByRole("group", { name: "Shopify" });
     expect(shopifyGroup).toContainElement(screen.getByRole("tab", { name: /Title & organization/i }));

@@ -44,6 +44,9 @@ export type AdminSectionTabItem = {
 };
 
 export type AdminSectionTabsProps = {
+  /** Shares one bar with the strip, before it (e.g. language tabs) and after it. */
+  leading?: ReactNode;
+  trailing?: ReactNode;
   items: AdminSectionTabItem[];
   active: string;
   onChange: (id: string) => void;
@@ -332,6 +335,8 @@ export function AdminSectionTabs({
   embedded = false,
   idPrefix = "adm-section-tab",
   className,
+  leading,
+  trailing,
   children,
 }: AdminSectionTabsProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -398,15 +403,8 @@ export function AdminSectionTabs({
     onChange(id);
   }
 
-  return (
+  const strip = (
     <div
-      data-component="AdminSectionTabs"
-      data-embedded={embedded ? "true" : undefined}
-      data-grouped={grouped ? "true" : undefined}
-      data-active-group={activeItem?.group}
-      className={cn("adm-section-tabs", className)}
-    >
-      <div
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"
@@ -516,6 +514,23 @@ export function AdminSectionTabs({
           </div>
         </div>
       </div>
+  );
+
+  return (
+    <div
+      data-component="AdminSectionTabs"
+      data-embedded={embedded ? "true" : undefined}
+      data-grouped={grouped ? "true" : undefined}
+      data-active-group={activeItem?.group}
+      className={cn("adm-section-tabs", className)}
+    >
+      {leading || trailing ? (
+        <div className="adm-section-tabs__bar">
+          {leading}
+          {strip}
+          {trailing}
+        </div>
+      ) : strip}
 
       {children != null ? (
         <div className="adm-section-tabs__well">{children}</div>

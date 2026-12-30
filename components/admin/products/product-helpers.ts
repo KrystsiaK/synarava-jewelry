@@ -360,3 +360,15 @@ export function productActionCopy(target: ProductRowAction) {
     tone: "danger" as const,
   };
 }
+
+/** Shopify CDN resizes on request; other hosts are returned unchanged. */
+export function sizedImage(imageUrl: string, width: number): string {
+  try {
+    const url = new URL(imageUrl);
+    if (url.hostname !== "cdn.shopify.com") return imageUrl;
+    url.searchParams.set("width", String(width));
+    return url.toString();
+  } catch {
+    return imageUrl;
+  }
+}

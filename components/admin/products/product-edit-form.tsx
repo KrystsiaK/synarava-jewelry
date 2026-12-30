@@ -1,9 +1,10 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { ChevronLeft, Trash2 } from "lucide-react";
 
 import { refreshPreservingScroll } from "@/lib/admin/preserve-scroll";
 
@@ -19,11 +20,11 @@ import {
 } from "@/app/admin/actions/sync";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import { useAdminFormValidation } from "@/components/admin/shared/admin-form-validation";
-import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleStatus, type AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
+import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import { scrollAdminFieldIntoView } from "@/components/admin/shared/scroll-admin-field";
 import { submitFormAfterConfirmClose } from "@/components/admin/shared/submit-after-confirm";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
-import { AdminAlert, AdminIconButton, AdminPanel, SyncConflictIndicator } from "@/components/synarava-cms";
+import { AdminAlert, AdminButton, AdminIconButton, AdminPanel, SyncConflictIndicator } from "@/components/synarava-cms";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
 import { ProductDetailFields, ProductFormFields } from "@/components/admin/products/product-form-fields";
 import { ProductMetafieldsPanel } from "@/components/admin/products/product-metafields-panel";
@@ -39,7 +40,6 @@ import {
   contentLocalesFromTranslationMap,
   PRESENCE_LOCALE_CONFLICT_HINT,
 } from "@/components/admin/products/commerce-conflict-section";
-import { ProductConflictCompareBanner } from "@/components/admin/products/product-conflict-compare-banner";
 import { ProductMediaManager } from "@/components/admin/products/product-media-manager";
 import { ProductPairingsManager } from "@/components/admin/products/product-pairings-manager";
 import { productConflictBadgeCount } from "@/lib/sync/badge-count";
@@ -56,7 +56,11 @@ import {
   SOURCE_LOCALE,
   syncBaselineNamedFields,
 } from "@/components/admin/products/product-editor-scope";
+import { ShopifyProductSpecsFields } from "@/components/admin/products/shopify-product-specs-fields";
 import { ShopifyProductMirror } from "@/components/admin/products/shopify-product-mirror";
+import { ProductCoverCard } from "@/components/admin/products/product-cover-card";
+import { sizedImage } from "@/components/admin/products/product-helpers";
+import { productLocaleReadiness } from "@/lib/products/localization";
 import { ProductShopifyHeader, ProgressBar, ProductSyncStrip, SaveButtons } from "@/components/admin/products/product-sync-strip";
 import { useUnsavedLeaveGuard } from "@/components/admin/products/use-unsaved-leave-guard";
 import {
@@ -80,6 +84,12 @@ import type { ProductSyncInspection } from "@/lib/shopify/product-sync";
 import type { AdminTranslationLocale } from "@/lib/i18n/admin-translation-locales";
 import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
 import type { AiLocale, ProductContentDraft } from "@/lib/ai/product-content/contract";
+
+const WORKFLOW_LABEL: Record<ProductDraft["workflowState"], string> = {
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  UNLISTED: "Unlisted",
+};
 
 const EMPTY_SIGNALS: CatalogConflictSignals = {
   state: "ready",
@@ -154,10 +164,18 @@ export function EditProductForm({
   const [activeLocale, selectLocale] = useAdminActiveLocale(`product:${product.id}`, localeTabs);
   const rowRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const workspaceHeaderRef = useRef<HTMLDivElement>(null);
   const baselineRef = useRef<FormData | null>(null);
   const validation = useAdminFormValidation<ProductFieldName>({ formRef });
   const currentProduct = state.product ?? product;
+  const coverUrl = currentProduct.media?.find((item) => item.url === currentProduct.imageUrl)?.url
+    ?? currentProduct.imageUrl
+    ?? "";
+  const localeProgress = Object.fromEntries(
+    ["en", ...translationLocales.map(({ code }) => code)].map((code) => [
+      code,
+      productLocaleReadiness(currentProduct, code as Parameters<typeof productLocaleReadiness>[1]).percent,
+    ]),
+  );
   const productUpdatedAt = productUpdatedAtIso(currentProduct);
   const productEpoch = `${currentProduct.id}:${productUpdatedAt}`;
   // Drop AI overlay when the saved product identity/timestamp changes (render-time adjust).
@@ -172,7 +190,6 @@ export function EditProductForm({
     ? mergeEditorDetailsText(baseDetails, draft.details)
     : baseDetails;
   const activeLocaleLabel = localeTabs.find((tab) => tab.code === activeLocale)?.label ?? activeLocale;
-  const activeTranslation = activeLocale === SOURCE_LOCALE ? null : draft.translations[activeLocale];
   const { pushToast } = useAdminToast();
   const router = useRouter();
   const { leaveModal } = useUnsavedLeaveGuard(isDirty);
@@ -264,49 +281,6 @@ export function EditProductForm({
     }, 0);
     return { applied: result.applied, failed: result.failed };
   }
-
-  useEffect(() => {
-    const header = workspaceHeaderRef.current;
-    const form = formRef.current;
-    if (!header || !form || typeof ResizeObserver === "undefined") return;
-
-    function syncStickyOffset() {
-      const node = workspaceHeaderRef.current;
-      const root = formRef.current;
-      if (!node || !root) return;
-      root.style.setProperty(
-        "--adm-product-workspace-sticky-height",
-        `${Math.ceil(node.getBoundingClientRect().height)}px`,
-      );
-      const localeHeader =
-        root.querySelector<HTMLElement>('[data-sticky-band="locale"]')
-        ?? root.querySelector<HTMLElement>(".adm-locale-workspace-header--stacked");
-      if (localeHeader) {
-        root.style.setProperty(
-          "--adm-locale-workspace-sticky-height",
-          `${Math.ceil(localeHeader.getBoundingClientRect().height)}px`,
-        );
-      }
-      const sectionTabs = root.querySelector<HTMLElement>(".adm-product-section-tabs");
-      if (sectionTabs) {
-        root.style.setProperty(
-          "--adm-product-section-tabs-sticky-height",
-          `${Math.ceil(sectionTabs.getBoundingClientRect().height)}px`,
-        );
-      }
-    }
-
-    syncStickyOffset();
-    const observer = new ResizeObserver(syncStickyOffset);
-    observer.observe(header);
-    const localeHeader =
-      form.querySelector('[data-sticky-band="locale"]')
-      ?? form.querySelector(".adm-locale-workspace-header--stacked");
-    if (localeHeader) observer.observe(localeHeader);
-    const sectionTabs = form.querySelector(".adm-product-section-tabs");
-    if (sectionTabs) observer.observe(sectionTabs);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const form = formRef.current;
@@ -512,134 +486,7 @@ export function EditProductForm({
     });
   }
 
-  return (
-    <>
-      <div
-        ref={rowRef}
-        className="grid gap-4 transition-colors"
-        style={{
-          ...(highlighted
-            ? { background: "var(--adm-accent-soft)", outline: "1px solid var(--adm-border-strong)" }
-            : {}),
-        }}
-      >
-        <form
-          ref={formRef}
-          action={formAction}
-          noValidate
-          className="grid gap-4"
-          onChange={onFormDirtyEvent}
-          onInput={onFormDirtyEvent}
-        >
-          <input type="hidden" name="productId" value={currentProduct.id} />
-
-          <div
-            ref={workspaceHeaderRef}
-            className="adm-product-workspace-header adm-band adm-band--lg justify-between gap-4"
-          >
-            <div>
-              <p className="adm-section-tag">Product workspace</p>
-              <h2 className="adm-title-sm mt-2">Choose an area to edit</h2>
-              <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>
-                /{currentProduct.slug}
-              </p>
-              {highlighted ? (
-                <p
-                  className="mt-1 text-xs font-bold uppercase tracking-[0.08em]"
-                  style={{ color: "var(--adm-accent)" }}
-                >
-                  Just created
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <ProductShopifyHeader
-                product={currentProduct}
-                signal={productConflict}
-                conflictCount={entityConflictCount}
-                dirty={isDirty}
-                pending={isPending}
-                onPush={handlePushToShopify}
-                onResolve={() => openConflicts({ kind: "product", productId: currentProduct.id })}
-              />
-              <AdminIconButton
-                label="Delete product"
-                tooltip="Delete this product permanently. Storefront pages for it will stop working."
-                tone="danger"
-                disabled={isPending}
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
-              </AdminIconButton>
-              <SaveButtons iconOnly onOpenConfirm={requestSave} pending={isPending} />
-            </div>
-          </div>
-
-          <ProgressBar pending={isPending} />
-          <AdminAlert message={state.fieldErrors ? undefined : state.error} />
-
-          {currentProduct.shopifyProductId ? (
-            <ProductConflictCompareBanner
-              signal={productConflict}
-              onOpen={() => openConflicts({ kind: "product", productId: currentProduct.id })}
-            />
-          ) : null}
-
-          <AdminPanel.Root
-            data-component="ProductLocaleWorkspace"
-            stickyAbove="var(--adm-product-workspace-sticky-height, 5.5rem)"
-          >
-            <AdminPanel.Header
-              sticky
-              stickyBand="locale"
-              className="adm-panel__header--ruled"
-            >
-              <AdminLocaleTabs
-                embedded
-                active={activeLocale}
-                onSelect={selectLocale}
-                locales={localeTabs}
-                dirtyLocales={dirtyLocales}
-                conflictLocales={conflictLocales}
-                conflictHint={presenceSignal ? PRESENCE_LOCALE_CONFLICT_HINT : undefined}
-                ptStatus={activeTranslation?.syncStatus as AdminLocaleStatus | undefined}
-                trailing={
-                  entityConflictCount > 0 ? (
-                    <SyncConflictIndicator
-                      checkIconOnly
-                      label={`${activeLocaleLabel} (all sections)`}
-                      count={localeConflictCount}
-                      onOpen={() => openConflicts({
-                        kind: "productLocale",
-                        productId: currentProduct.id,
-                        locale: activeLocale,
-                      })}
-                    />
-                  ) : null
-                }
-              />
-            </AdminPanel.Header>
-
-            <AdminPanel.Body>
-              <ProductEditorTabs
-                embedded
-                active={activeSection}
-                onChange={setActiveSection}
-                dirtySections={dirtySections}
-                conflictSections={conflictSections}
-                aside={
-                  <>
-                    {aiContentEnabled && activeSection === "essentials" ? (
-                      <AiContentGenerateControl
-                        productId={currentProduct.id}
-                        productUpdatedAt={productUpdatedAt}
-                        availableLocales={aiLocales}
-                        formRef={formRef}
-                        getCurrent={(locale, field) => readCurrentAiField(formRef.current, locale, field)}
-                        onApplySelections={handleAiApplySelections}
-                      />
-                    ) : null}
-                    {currentProduct.shopifyProductId && activeSection !== "shopify" ? (
+  const sectionConflicts = currentProduct.shopifyProductId && activeSection !== "shopify" ? (
                       <SyncConflictIndicator
                         checkIconOnly
                         label={
@@ -655,16 +502,54 @@ export function EditProductForm({
                           section: activeSection,
                         })}
                       />
-                    ) : null}
-                  </>
+                    ) : null;
+
+  const renderWorkspace = (aiTrigger: ReactNode) => (
+              <ProductEditorTabs
+                embedded
+                leading={(
+              <AdminLocaleTabs
+                embedded
+                progress={localeProgress}
+                active={activeLocale}
+                onSelect={selectLocale}
+                locales={localeTabs}
+                dirtyLocales={dirtyLocales}
+                conflictLocales={conflictLocales}
+                conflictHint={presenceSignal ? PRESENCE_LOCALE_CONFLICT_HINT : undefined}
+                trailing={
+                  entityConflictCount > 0 ? (
+                    <SyncConflictIndicator
+                      checkIconOnly
+                      label={`${activeLocaleLabel} (all sections)`}
+                      count={localeConflictCount}
+                      onOpen={() => openConflicts({
+                        kind: "productLocale",
+                        productId: currentProduct.id,
+                        locale: activeLocale,
+                      })}
+                    />
+                  ) : null
                 }
+              />
+                )}
+                trailing={isDirty ? (
+                  <AdminButton className="adm-pe-quick-save" variant="primary" busy={isPending} onClick={requestSave} aria-label="Save product">
+                    Save
+                  </AdminButton>
+                ) : null}
+                active={activeSection}
+                onChange={setActiveSection}
+                dirtySections={dirtySections}
+                conflictSections={conflictSections}
+                aside={sectionConflicts}
               >
-                <div className="adm-inset-x grid gap-4 py-4">
+                <div>
                   <div
                     id={`product-editor-panel-${activeSection}`}
                     role="tabpanel"
                     aria-labelledby={`product-editor-tab-${activeSection}`}
-                    className="grid gap-4"
+                    className={activeSection === "essentials" ? "adm-pe-grid" : "grid gap-4"}
                   >
                     <div hidden={activeSection !== "shopify"}>
                       <ProductSyncStrip
@@ -673,9 +558,27 @@ export function EditProductForm({
                       />
                     </div>
 
-                    <div hidden={activeSection === "media" || activeSection === "metafields" || activeSection === "pairs"}>
-                      <div hidden={activeSection === "passport"}>
+                    <div className={activeSection === "essentials" ? "adm-pe-contents" : undefined} hidden={activeSection === "media" || activeSection === "metafields" || activeSection === "pairs"}>
+                      <div className={activeSection === "essentials" ? "adm-pe-contents" : undefined} hidden={activeSection === "passport"}>
                         <ProductFormFields
+                          identityActions={<>{aiTrigger}{sectionConflicts}</>}
+                          specs={(
+                            <ShopifyProductSpecsFields
+                              workingSnapshot={currentProduct.extras}
+                              shopifySnapshot={currentProduct.shopifySnapshot}
+                              activeLocale={activeLocale}
+                              translationLocales={translationLocales}
+                              enValueOverrides={draft.enSpecs}
+                              overlayOverrides={draft.specOverlays}
+                            />
+                          )}
+                          sideTop={(
+                            <ProductCoverCard
+                              media={currentProduct.media ?? []}
+                              coverUrl={coverUrl}
+                              onManage={() => setActiveSection("media")}
+                            />
+                          )}
                           key={`${currentProduct.id}-${fieldsRevision}`}
                           draft={draft}
                           collections={collections}
@@ -728,13 +631,10 @@ export function EditProductForm({
                         activeLocale={activeLocale}
                         shopifyLinked={Boolean(currentProduct.shopifyProductId)}
                         shopifySnapshot={currentProduct.shopifySnapshot}
-                        workingSnapshot={currentProduct.extras}
                         shopifyCategoryName={currentProduct.shopifyCategoryName ?? draft.shopifyCategoryName}
                         vendor={currentProduct.vendor ?? draft.vendor}
                         productType={currentProduct.productType ?? draft.productType}
                         characteristicValues={currentProduct.characteristics}
-                        enSpecOverrides={draft.enSpecs}
-                        specOverlayOverrides={draft.specOverlays}
                       />
                     </div>
 
@@ -779,7 +679,86 @@ export function EditProductForm({
                   </div>
                 </div>
               </ProductEditorTabs>
-            </AdminPanel.Body>
+  );
+
+  return (
+    <>
+      <div
+        ref={rowRef}
+        className="grid gap-4 transition-colors"
+        style={{
+          ...(highlighted
+            ? { background: "var(--adm-accent-soft)", outline: "1px solid var(--adm-border-strong)" }
+            : {}),
+        }}
+      >
+        <form
+          ref={formRef}
+          action={formAction}
+          noValidate
+          className="grid gap-4 adm-glass adm-pe"
+          onChange={onFormDirtyEvent}
+          onInput={onFormDirtyEvent}
+        >
+          <input type="hidden" name="productId" value={currentProduct.id} />
+
+          <div className="adm-pe-header">
+            <div className="adm-pe-identity">
+              <Link href="/admin/products" className="adm-pe-back" aria-label="Back to table" title="Back to table">
+                <ChevronLeft aria-hidden="true" />
+              </Link>
+              {coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="adm-pe-thumb" src={sizedImage(coverUrl, 200)} alt="" width={60} height={60} />
+              ) : null}
+              <div className="min-w-0">
+                <h1 className="adm-pe-name">{currentProduct.name}</h1>
+                <p className="adm-pe-slug">
+                  /{currentProduct.slug}
+                  <span data-state={draft.workflowState}>{WORKFLOW_LABEL[draft.workflowState]}</span>
+                  {highlighted ? <strong> · Just created</strong> : null}
+                </p>
+              </div>
+            </div>
+            <div className="adm-pe-actions">
+              <ProductShopifyHeader
+                product={currentProduct}
+                signal={productConflict}
+                conflictCount={entityConflictCount}
+                dirty={isDirty}
+                pending={isPending}
+                onPush={handlePushToShopify}
+                onResolve={() => openConflicts({ kind: "product", productId: currentProduct.id })}
+              />
+              <SaveButtons onOpenConfirm={requestSave} pending={isPending} />
+              <AdminIconButton
+                label="Delete product"
+                tooltip="Delete this product permanently. Storefront pages for it will stop working."
+                tone="danger"
+                disabled={isPending}
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              </AdminIconButton>
+            </div>
+          </div>
+
+          <ProgressBar pending={isPending} />
+          <AdminAlert message={state.fieldErrors ? undefined : state.error} />
+
+          <AdminPanel.Root data-component="ProductLocaleWorkspace">
+            {aiContentEnabled ? (
+              <AiContentGenerateControl
+                        productId={currentProduct.id}
+                        productUpdatedAt={productUpdatedAt}
+                        availableLocales={aiLocales}
+                        formRef={formRef}
+                        getCurrent={(locale, field) => readCurrentAiField(formRef.current, locale, field)}
+                        onApplySelections={handleAiApplySelections}
+              >
+                {renderWorkspace}
+              </AiContentGenerateControl>
+            ) : renderWorkspace(null)}
           </AdminPanel.Root>
         </form>
       </div>
