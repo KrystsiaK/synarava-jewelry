@@ -198,7 +198,6 @@ function ProductMediaGalleryInner({
                   alt={active.alt || product.title}
                   fill
                   preload={activeIndex === 0}
-                  quality={75}
                   sizes="(max-width: 767px) 50vw, 29vw"
                   className="object-cover"
                   onError={() => markFailed(active.src)}
@@ -210,7 +209,6 @@ function ProductMediaGalleryInner({
                   src={activeCompanion}
                   alt={activeCompanionAlt || product.title}
                   fill
-                  quality={75}
                   sizes="(max-width: 767px) 50vw, 29vw"
                   className="object-cover"
                   onError={() => markFailed(activeCompanion)}
@@ -226,7 +224,6 @@ function ProductMediaGalleryInner({
               alt={active.alt || product.title}
               fill
               preload={activeIndex === 0}
-              quality={75}
               sizes="(max-width: 767px) 100vw, 58vw"
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.012] motion-reduce:transition-none"
               onError={() => markFailed(active.src)}
@@ -276,7 +273,6 @@ function ProductMediaGalleryInner({
                         alt={active.alt || product.title}
                         fill
                         sizes="85vw"
-                        quality={75}
                         className="object-contain"
                       />
                     </span>
@@ -287,7 +283,6 @@ function ProductMediaGalleryInner({
                         alt={activeCompanionAlt || product.title}
                         fill
                         sizes="85vw"
-                        quality={75}
                         className="object-contain"
                       />
                     </span>
@@ -299,7 +294,6 @@ function ProductMediaGalleryInner({
                     alt={active.alt || product.title}
                     fill
                     sizes="170vw"
-                    quality={75}
                     className="object-contain"
                   />
                 )}
@@ -321,7 +315,6 @@ function ProductMediaGalleryInner({
                       alt={active.alt || product.title}
                       fill
                       sizes="50vw"
-                      quality={75}
                       className="object-contain"
                     />
                   </span>
@@ -332,7 +325,6 @@ function ProductMediaGalleryInner({
                       alt={activeCompanionAlt || product.title}
                       fill
                       sizes="50vw"
-                      quality={75}
                       className="object-contain"
                     />
                   </span>
@@ -344,7 +336,6 @@ function ProductMediaGalleryInner({
                   alt={active.alt || product.title}
                   fill
                   sizes="100vw"
-                  quality={75}
                   className="object-contain"
                 />
               )}

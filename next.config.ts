@@ -76,7 +76,9 @@ const nextConfig: NextConfig = {
     deviceSizes: [360, 430, 640, 750, 828, 1080, 1440, 1920],
     imageSizes: [32, 48, 64, 96, 128, 256],
     formats: ["image/webp"],
-    qualities: [75, 85, 90],
+    // One value on purpose: next/image snaps every image to it, so no component
+    // sets its own quality. 75 shows WebP blocks on soft dark skin gradients.
+    qualities: [85],
     minimumCacheTTL: 31_536_000,
     // Railway bills the page cache of these files as memory; the default cap is
     // half of the free disk. Least recently used variants are evicted.

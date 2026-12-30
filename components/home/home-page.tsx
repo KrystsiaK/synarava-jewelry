@@ -438,7 +438,6 @@ function HeroSection({
               alt={heroImageAlt?.trim() ?? ""}
               fill
               preload
-              quality={85}
               sizes="100vw"
               className="home-hero-media h-full w-full object-cover"
               aria-hidden={heroImageAlt?.trim() ? undefined : true}

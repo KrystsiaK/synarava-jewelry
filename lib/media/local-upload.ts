@@ -5,7 +5,8 @@ import sharp from "sharp";
 import { getS3, getS3Bucket, getS3PublicUrl } from "@/lib/s3";
 
 const MAX_IMAGE_DIMENSION = 2560;
-const WEBP_QUALITY = 85;
+// Near-lossless master: next/image compresses again on delivery.
+const WEBP_QUALITY = 95;
 const MAX_INPUT_PIXELS = 50_000_000;
 const ALLOWED_INPUT_FORMATS = new Set(["jpeg", "png", "webp", "avif"]);
 
