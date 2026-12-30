@@ -8175,6 +8175,7 @@ html[data-theme="dark"] {
 /* ── Product editor ─────────────────────────────────────────────── */
 /* The page wears the warm wash; bars and cards sit on it. Tokens are set once here, so all nine tabs follow. */
 html .admin-terminal:has(.adm-pe) {
+  --pe-page: #f5f6f8;
   --pe-card: rgba(255, 255, 255, 0.8);
   --pe-card-edge: rgba(255, 255, 255, 0.75);
   --pe-shadow: 0 12px 32px -18px rgba(60, 40, 30, 0.22);
@@ -8201,9 +8202,10 @@ html .admin-terminal:has(.adm-pe) {
     radial-gradient(900px 520px at 22% -6%, rgba(255, 154, 61, 0.3), transparent 62%),
     radial-gradient(800px 500px at 92% 0%, rgba(216, 31, 79, 0.2), transparent 62%),
     radial-gradient(900px 700px at 70% 75%, rgba(255, 122, 89, 0.12), transparent 65%),
-    #f5f6f8;
+    var(--pe-page);
 }
 html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
+  --pe-page: #0b0a0a;
   --pe-card: rgba(32, 30, 32, 0.74);
   --pe-card-edge: rgba(255, 255, 255, 0.09);
   --pe-shadow: none;
@@ -8228,7 +8230,31 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
     radial-gradient(900px 520px at 22% -6%, rgba(255, 122, 47, 0.24), transparent 62%),
     radial-gradient(800px 500px at 92% 0%, rgba(216, 31, 79, 0.24), transparent 62%),
     radial-gradient(900px 700px at 70% 75%, rgba(166, 25, 46, 0.14), transparent 65%),
-    #0b0a0a;
+    var(--pe-page);
+}
+/* Editing a translation: the page, bar, cards, icons and note take that language's colour. Fields stay neutral.
+   English keeps the warm look: its yellow turns beige on white. Tones differ from the tab colours where those go brown in dark. */
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="pt"]) { --pe-tone: #4ccb7f; --pe-icon: var(--adm-locale-pt-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="ru"]) { --pe-tone: #5cb0ff; --pe-icon: var(--adm-locale-ru-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="es"]) { --pe-tone: #ff4d4d; --pe-icon: var(--adm-locale-es-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="fr"]) { --pe-tone: #ff6f9c; --pe-icon: var(--adm-locale-fr-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="it"]) { --pe-tone: #3fcbc0; --pe-icon: var(--adm-locale-it-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="de"]) { --pe-tone: #a5d62e; --pe-icon: var(--adm-locale-de-gradient); }
+.admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"][data-locale="pl"]) { --pe-tone: #ff4d6a; --pe-icon: var(--adm-locale-pl-gradient); }
+html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-locale="pt"], [data-locale="ru"], [data-locale="es"], [data-locale="fr"], [data-locale="it"], [data-locale="de"], [data-locale="pl"])) {
+  --pe-card-edge: color-mix(in srgb, var(--pe-tone) 42%, transparent);
+  --pe-wash: linear-gradient(180deg, color-mix(in srgb, var(--pe-tone) 17%, transparent), transparent 150px);
+  --pe-bar-wash: linear-gradient(90deg, color-mix(in srgb, var(--pe-tone) 22%, transparent), transparent 60%);
+  --pe-note: linear-gradient(100deg, color-mix(in srgb, var(--pe-tone) 34%, transparent), color-mix(in srgb, var(--pe-tone) 12%, transparent));
+  --pe-note-edge: color-mix(in srgb, var(--pe-tone) 55%, transparent);
+  --pe-note-ink: var(--adm-ink);
+  --pe-icon-ink: #1d1d1f;
+  --adm-muted: color-mix(in srgb, var(--adm-ink) 80%, var(--pe-page));
+  --pe-icon-shadow: var(--pe-tone);
+  background:
+    radial-gradient(900px 520px at 22% -6%, color-mix(in srgb, var(--pe-tone) 38%, transparent), transparent 62%),
+    radial-gradient(900px 700px at 70% 75%, color-mix(in srgb, var(--pe-tone) 14%, transparent), transparent 65%),
+    var(--pe-page);
 }
 .admin-terminal:has(.adm-pe) :is(.adm-topbar, .adm-sidebar) { background: transparent; }
 .admin-terminal:has(.adm-pe) .adm-nav-item:is([data-active="true"], :hover) { background: var(--pe-card); }
@@ -8256,7 +8282,7 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
 /* One bar: languages, then sections. */
 .adm-glass.adm-pe .adm-panel { border: 0; background: none; box-shadow: none; }
 .adm-glass.adm-pe .adm-section-tabs { grid-template-columns: minmax(0, 1fr); }
-.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-card); box-shadow: var(--pe-shadow); backdrop-filter: blur(30px) saturate(180%); }
+.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-bar-wash, none), var(--pe-card); box-shadow: var(--pe-shadow); backdrop-filter: blur(30px) saturate(180%); }
 .adm-glass.adm-pe .adm-locale-workspace-header { width: auto; flex: none; padding-right: 12px; border-right: 1px solid var(--adm-border); }
 .adm-glass.adm-pe .adm-locale-workspace-header .adm-section-tag { display: none; }
 .adm-glass.adm-pe [role="tablist"][aria-label="Content language"] { flex-wrap: nowrap; }
@@ -8295,9 +8321,9 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
 .adm-glass.adm-pe .adm-pe-quick-save { flex: none; }
 
 /* Titled card. */
-.adm-section-card { display: grid; min-width: 0; align-content: start; gap: 16px; padding: 20px; border: 1px solid var(--pe-card-edge, var(--adm-border)); border-radius: 20px; background: var(--pe-card, var(--adm-panel)); box-shadow: var(--pe-shadow, none); }
+.adm-section-card { display: grid; min-width: 0; align-content: start; gap: 16px; padding: 20px; border: 1px solid var(--pe-card-edge, var(--adm-border)); border-radius: 20px; background: var(--pe-wash, none), var(--pe-card, var(--adm-panel)); box-shadow: var(--pe-shadow, none); }
 .adm-section-card__header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.adm-section-card__icon { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 10px; background: linear-gradient(135deg, #ff9a3d, #ff5a5f 55%, #d81f4f); box-shadow: 0 8px 16px -8px rgba(216, 31, 79, 0.7); color: #fff; }
+.adm-section-card__icon { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 10px; background: var(--pe-icon, linear-gradient(135deg, #ff9a3d, #ff5a5f 55%, #d81f4f)); box-shadow: 0 8px 16px -8px var(--pe-icon-shadow, rgba(216, 31, 79, 0.7)); color: var(--pe-icon-ink, #fff); }
 .adm-section-card__title { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
 .adm-section-card__owner { color: var(--adm-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .adm-section-card__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -8338,13 +8364,13 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
 .adm-glass.adm-pe .adm-serp { padding: 12px; border: 1px solid var(--adm-border); border-radius: 12px; background: none; }
 
 /* Remaining blocks inside tabs share the card surface. */
-.adm-glass.adm-pe .adm-collapse { border-color: var(--pe-card-edge); border-radius: 20px; background: var(--pe-card); box-shadow: var(--pe-shadow); }
+.adm-glass.adm-pe .adm-collapse { border-color: var(--pe-card-edge); border-radius: 20px; background: var(--pe-wash, none), var(--pe-card); box-shadow: var(--pe-shadow); }
 .adm-glass.adm-pe .adm-collapse[data-open="true"] > .adm-collapse__header { background: none; }
 .adm-glass.adm-pe .adm-collapse__title { font-size: 15px; }
 .adm-glass.adm-pe .adm-collapse .adm-collapse { border-color: var(--adm-border); border-radius: 14px; background: none; box-shadow: none; }
 .adm-box { border: 1px solid var(--adm-border); border-radius: 14px; }
-.adm-glass.adm-pe .adm-section-card .adm-collapse { border-color: var(--adm-border); border-radius: 14px; box-shadow: none; }
-.adm-pe-note { padding: 12px 16px; border-radius: 14px; background: var(--adm-field); color: var(--adm-muted); font-size: 13px; }
+.adm-glass.adm-pe .adm-section-card .adm-collapse { --pe-wash: none; border-color: var(--adm-border); border-radius: 14px; box-shadow: none; }
+.adm-pe-note { padding: 12px 16px; border: 1px solid var(--pe-note-edge, transparent); border-radius: 14px; background: var(--pe-note, var(--adm-field)); color: var(--pe-note-ink, var(--adm-muted)); font-size: 13px; }
 
 /* Product tab: identity, specs, search | photo, publishing, category, last pull. */
 .adm-pe-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
