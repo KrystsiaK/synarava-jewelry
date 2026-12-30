@@ -31,7 +31,6 @@ export function PageHeroImage({
         alt={resolvedAlt}
         fill
         preload
-        quality={75}
         sizes="100vw"
         className={cn("object-cover", imageClassName)}
       />
