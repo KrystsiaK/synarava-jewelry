@@ -152,6 +152,8 @@ export function useAdminActiveLocale(
 }
 
 export type AdminLocaleTabsProps = {
+  /** Translation readiness per locale code (0-100): number and a bar in the locale color. */
+  progress?: Readonly<Record<string, number>>;
   active: AdminLocale;
   onSelect: (locale: AdminLocale) => void;
   /** Which locales to render as tabs. Defaults to the EN/PT pair every editor has fields for today. */
@@ -214,6 +216,7 @@ export function AdminLocaleTabs({
   conflictHint,
   embedded = false,
   stacked = false,
+  progress,
 }: AdminLocaleTabsProps) {
   const tabRefs = useRef<Record<AdminLocale, HTMLButtonElement | null>>({});
   const rootRef = useRef<HTMLDivElement>(null);
@@ -301,6 +304,16 @@ export function AdminLocaleTabs({
             className="adm-locale-tab"
           >
             {tabLabel(locale)}
+            {progress?.[locale.code] != null ? (
+              <span
+                className="adm-locale-tab__progress"
+                aria-hidden="true"
+                title={`${progress[locale.code]}% of required fields filled`}
+                style={{ ["--adm-locale-progress" as string]: `${progress[locale.code]}%` }}
+              >
+                {progress[locale.code]}%
+              </span>
+            ) : null}
             {dirtySet.has(locale.code) ? (
               <Pencil
                 className="adm-locale-tab__pencil"

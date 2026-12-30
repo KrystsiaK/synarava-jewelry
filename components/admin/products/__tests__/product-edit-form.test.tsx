@@ -190,7 +190,7 @@ describe("EditProductForm", () => {
     render(<EditProductForm product={product} collections={[]} />);
     await act(async () => {});
 
-    expect(screen.getByRole("heading", { name: "Choose an area to edit" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: product.name })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /Title \* Shopify/ })).toHaveValue("Lava Ring");
     expect(screen.getByLabelText(/SKU/)).not.toBeVisible();
     expect(adminSyncActionMocks.inspectProductSyncAction).not.toHaveBeenCalled();
@@ -704,7 +704,7 @@ describe("EditProductForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Product could not be saved. Reload this page before trying again.",
     );
-    expect(screen.getByRole("heading", { name: "Choose an area to edit" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: makeProduct().name })).toBeInTheDocument();
   });
 
   it("persists gallery alt on product Save and does not leave-prompt after blur-save", async () => {
