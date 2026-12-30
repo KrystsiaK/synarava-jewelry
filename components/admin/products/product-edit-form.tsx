@@ -2,8 +2,9 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 
 import { refreshPreservingScroll } from "@/lib/admin/preserve-scroll";
 
@@ -39,7 +40,6 @@ import {
   contentLocalesFromTranslationMap,
   PRESENCE_LOCALE_CONFLICT_HINT,
 } from "@/components/admin/products/commerce-conflict-section";
-import { ProductConflictCompareBanner } from "@/components/admin/products/product-conflict-compare-banner";
 import { ProductMediaManager } from "@/components/admin/products/product-media-manager";
 import { ProductPairingsManager } from "@/components/admin/products/product-pairings-manager";
 import { productConflictBadgeCount } from "@/lib/sync/badge-count";
@@ -57,6 +57,9 @@ import {
   syncBaselineNamedFields,
 } from "@/components/admin/products/product-editor-scope";
 import { ShopifyProductMirror } from "@/components/admin/products/shopify-product-mirror";
+import { ProductCoverCard } from "@/components/admin/products/product-cover-card";
+import { sizedImage } from "@/components/admin/products/product-helpers";
+import { productLocaleReadiness } from "@/lib/products/localization";
 import { ProductShopifyHeader, ProgressBar, ProductSyncStrip, SaveButtons } from "@/components/admin/products/product-sync-strip";
 import { useUnsavedLeaveGuard } from "@/components/admin/products/use-unsaved-leave-guard";
 import {
@@ -158,6 +161,15 @@ export function EditProductForm({
   const baselineRef = useRef<FormData | null>(null);
   const validation = useAdminFormValidation<ProductFieldName>({ formRef });
   const currentProduct = state.product ?? product;
+  const coverUrl = currentProduct.media?.find((item) => item.url === currentProduct.imageUrl)?.url
+    ?? currentProduct.imageUrl
+    ?? "";
+  const localeProgress = Object.fromEntries(
+    ["en", ...translationLocales.map(({ code }) => code)].map((code) => [
+      code,
+      productLocaleReadiness(currentProduct, code as Parameters<typeof productLocaleReadiness>[1]).percent,
+    ]),
+  );
   const productUpdatedAt = productUpdatedAtIso(currentProduct);
   const productEpoch = `${currentProduct.id}:${productUpdatedAt}`;
   // Drop AI overlay when the saved product identity/timestamp changes (render-time adjust).
@@ -527,7 +539,7 @@ export function EditProductForm({
           ref={formRef}
           action={formAction}
           noValidate
-          className="grid gap-4"
+          className="grid gap-4 adm-glass adm-pe"
           onChange={onFormDirtyEvent}
           onInput={onFormDirtyEvent}
         >
@@ -535,22 +547,23 @@ export function EditProductForm({
 
           <div
             ref={workspaceHeaderRef}
-            className="adm-product-workspace-header adm-band adm-band--lg justify-between gap-4"
+            className="adm-product-workspace-header adm-band justify-between gap-4"
           >
-            <div>
-              <p className="adm-section-tag">Product workspace</p>
-              <h2 className="adm-title-sm mt-2">Choose an area to edit</h2>
-              <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>
-                /{currentProduct.slug}
-              </p>
-              {highlighted ? (
-                <p
-                  className="mt-1 text-xs font-bold uppercase tracking-[0.08em]"
-                  style={{ color: "var(--adm-accent)" }}
-                >
-                  Just created
-                </p>
+            <div className="adm-pe-identity">
+              <Link href="/admin/products" className="adm-pe-back" aria-label="Back to table" title="Back to table">
+                <ArrowLeft aria-hidden="true" />
+              </Link>
+              {coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="adm-pe-thumb" src={sizedImage(coverUrl, 200)} alt="" width={44} height={44} />
               ) : null}
+              <div className="min-w-0">
+                <h1 className="adm-pe-name">{currentProduct.name}</h1>
+                <p className="adm-pe-slug">
+                  /{currentProduct.slug}
+                  {highlighted ? <strong> · Just created</strong> : null}
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               <ProductShopifyHeader
@@ -562,6 +575,7 @@ export function EditProductForm({
                 onPush={handlePushToShopify}
                 onResolve={() => openConflicts({ kind: "product", productId: currentProduct.id })}
               />
+              <SaveButtons onOpenConfirm={requestSave} pending={isPending} />
               <AdminIconButton
                 label="Delete product"
                 tooltip="Delete this product permanently. Storefront pages for it will stop working."
@@ -571,19 +585,11 @@ export function EditProductForm({
               >
                 <Trash2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
               </AdminIconButton>
-              <SaveButtons iconOnly onOpenConfirm={requestSave} pending={isPending} />
             </div>
           </div>
 
           <ProgressBar pending={isPending} />
           <AdminAlert message={state.fieldErrors ? undefined : state.error} />
-
-          {currentProduct.shopifyProductId ? (
-            <ProductConflictCompareBanner
-              signal={productConflict}
-              onOpen={() => openConflicts({ kind: "product", productId: currentProduct.id })}
-            />
-          ) : null}
 
           <AdminPanel.Root
             data-component="ProductLocaleWorkspace"
@@ -596,6 +602,7 @@ export function EditProductForm({
             >
               <AdminLocaleTabs
                 embedded
+                progress={localeProgress}
                 active={activeLocale}
                 onSelect={selectLocale}
                 locales={localeTabs}
@@ -659,12 +666,12 @@ export function EditProductForm({
                   </>
                 }
               >
-                <div className="adm-inset-x grid gap-4 py-4">
+                <div className="adm-inset-x py-4">
                   <div
                     id={`product-editor-panel-${activeSection}`}
                     role="tabpanel"
                     aria-labelledby={`product-editor-tab-${activeSection}`}
-                    className="grid gap-4"
+                    className={activeSection === "essentials" ? "adm-pe-grid" : "grid gap-4"}
                   >
                     <div hidden={activeSection !== "shopify"}>
                       <ProductSyncStrip
@@ -673,9 +680,16 @@ export function EditProductForm({
                       />
                     </div>
 
-                    <div hidden={activeSection === "media" || activeSection === "metafields" || activeSection === "pairs"}>
-                      <div hidden={activeSection === "passport"}>
+                    <div className={activeSection === "essentials" ? "adm-pe-contents" : undefined} hidden={activeSection === "media" || activeSection === "metafields" || activeSection === "pairs"}>
+                      <div className={activeSection === "essentials" ? "adm-pe-contents" : undefined} hidden={activeSection === "passport"}>
                         <ProductFormFields
+                          sideTop={(
+                            <ProductCoverCard
+                              media={currentProduct.media ?? []}
+                              coverUrl={coverUrl}
+                              onManage={() => setActiveSection("media")}
+                            />
+                          )}
                           key={`${currentProduct.id}-${fieldsRevision}`}
                           draft={draft}
                           collections={collections}

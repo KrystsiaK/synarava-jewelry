@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
+import { Globe2, Search, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -271,7 +272,7 @@ export function ProductDetailFields({
   return (
     <div
       data-component="ProductDetailFields"
-      className="grid gap-6"
+      className={activeSection === "essentials" ? "adm-pe-contents" : "grid gap-6"}
       hidden={activeSection !== "essentials" && activeSection !== "details" && activeSection !== "passport"}
     >
       <div hidden={activeSection !== "details"}>
@@ -297,7 +298,7 @@ export function ProductDetailFields({
         </p>
       ) : null}
 
-      <div hidden={activeSection !== "essentials"} className="grid gap-4">
+      <div hidden={activeSection !== "essentials"} className="adm-pe-main">
         <ShopifyProductSpecsFields
           workingSnapshot={workingSnapshot}
           shopifySnapshot={shopifySnapshot}
@@ -573,6 +574,7 @@ export function ProductFormFields({
   validation,
   translationLocales = DEFAULT_TRANSLATION_LOCALES,
   activeSection = "essentials",
+  sideTop = null,
   activeLocale,
   onLocaleChange,
   selectedShopifyCategoryAttributes = [],
@@ -590,6 +592,8 @@ export function ProductFormFields({
   translationLocales?: AdminTranslationLocale[];
   /** Top-level product workspace section. All inputs remain mounted so switching tabs never drops unsaved values. */
   activeSection?: ProductEditorSection;
+  /** First block of the Product tab right column. */
+  sideTop?: React.ReactNode;
   /** Shared workspace locale from the product form shell. */
   activeLocale: string;
   /** Lets validation force the source locale open when a required English field fails. */
@@ -672,7 +676,8 @@ export function ProductFormFields({
         </div>
       ) : null}
 
-      <div className="grid gap-5" hidden={activeSection !== "essentials"}>
+      <div className="adm-pe-main" hidden={activeSection !== "essentials"}>
+        <div className="adm-pe-card">
         <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
           {/*
             The Name field is the one exception to "single field per concept"
@@ -777,6 +782,9 @@ export function ProductFormFields({
           value={coreDraft.description}
           onChange={(value) => updateCore("description", value)}
         />
+        </div>
+        <div className="adm-pe-card">
+        <h3 className="adm-pe-card__title"><Search aria-hidden="true" />Search engine</h3>
         <AdminTextField
           label="SEO title"
           owner="Shopify"
@@ -808,6 +816,79 @@ export function ProductFormFields({
             `/products/${slugValue.trim() || "slug"}`,
           )}
         />
+        </div>
+      </div>
+
+      {/* Right column: media, publishing and taxonomy. */}
+      <div className="adm-pe-side" hidden={activeSection !== "essentials"}>
+        {sideTop}
+        <div className="adm-pe-card">
+          <h3 className="adm-pe-card__title"><Globe2 aria-hidden="true" />Publishing</h3>
+        <AdminSelectField
+          label="Site state"
+          owner="Shopify"
+          name="workflowState"
+          defaultValue={draft.workflowState}
+        >
+          <option value="DRAFT">Draft — hidden</option>
+          <option value="PUBLISHED">Published — visible</option>
+          <option value="UNLISTED">Unlisted — direct link only</option>
+        </AdminSelectField>
+          <AdminSelectField
+            unitId="field-taxonomy-collection"
+            id="field-taxonomy-collection-select"
+            label="Collection"
+            owner="Synarava"
+            name="collectionSlug"
+            defaultValue={draft.collectionSlug}
+            invalid={Boolean(fieldErrors.collectionSlug)}
+            error={fieldErrors.collectionSlug}
+            help={(
+              <AdminHelp label="Collection guidance">
+                Draft collections stay in this list (marked Draft) so you can prep membership
+                before the collection goes live. A product cannot be Published or Unlisted while
+                its marketing collection is still Draft — publish the collection first. Shopify
+                pull never fails on a draft collection; Problems flags a live product stuck on an
+                unpublished collection.
+              </AdminHelp>
+            )}
+          >
+            <option value="">No collection</option>
+            {filterCollectionsForProductSelect(collections, draft.collectionSlug).map((collection) => (
+              <option key={collection.id} value={collection.slug}>
+                {collectionSelectOptionLabel(collection)}
+              </option>
+            ))}
+          </AdminSelectField>
+        </div>
+        <div className="adm-pe-card">
+          <h3 className="adm-pe-card__title"><Tags aria-hidden="true" />Category</h3>
+          <ShopifyCategoryField
+            controlId="field-taxonomy-category-input"
+            initialId={draft.shopifyCategoryId}
+            initialName={draft.shopifyCategoryName}
+            selectedAttributeValues={selectedShopifyCategoryAttributes}
+          >
+            <AdminFieldShell
+              id="field-taxonomy-category"
+              component="ShopifyCategoryFieldShell"
+              controlId="field-taxonomy-category-input"
+              label="Product category"
+              owner="Shopify"
+              help={(
+                <AdminHelp label="Product category guidance">
+                  Search Shopify&rsquo;s Standard Product Taxonomy (for example &ldquo;hair&rdquo; or
+                  &ldquo;rings&rdquo;) and click a result. Free text like &ldquo;Uncategorized&rdquo; is not a
+                  category — the Shopify ID is what powers site filters. Collections are a separate
+                  merchandising group below.
+                </AdminHelp>
+              )}
+            >
+              <ShopifyCategoryControl />
+            </AdminFieldShell>
+            <ShopifyCategoryAttributes />
+          </ShopifyCategoryField>
+        </div>
       </div>
 
       {/* Synarava Product page — editorial copy (not Shopify description). */}
@@ -908,74 +989,6 @@ export function ProductFormFields({
         />
       </div>
 
-      {/* Taxonomy + publish — Shopify Product organization */}
-      <div className="grid gap-5" hidden={activeSection !== "essentials"}>
-        <div className="grid items-start gap-x-4 gap-y-6 md:grid-cols-2">
-          <ShopifyCategoryField
-            controlId="field-taxonomy-category-input"
-            initialId={draft.shopifyCategoryId}
-            initialName={draft.shopifyCategoryName}
-            selectedAttributeValues={selectedShopifyCategoryAttributes}
-          >
-            <AdminFieldShell
-              id="field-taxonomy-category"
-              component="ShopifyCategoryFieldShell"
-              controlId="field-taxonomy-category-input"
-              label="Product category"
-              owner="Shopify"
-              help={(
-                <AdminHelp label="Product category guidance">
-                  Search Shopify&rsquo;s Standard Product Taxonomy (for example &ldquo;hair&rdquo; or
-                  &ldquo;rings&rdquo;) and click a result. Free text like &ldquo;Uncategorized&rdquo; is not a
-                  category — the Shopify ID is what powers site filters. Collections are a separate
-                  merchandising group below.
-                </AdminHelp>
-              )}
-            >
-              <ShopifyCategoryControl />
-            </AdminFieldShell>
-            <ShopifyCategoryAttributes />
-          </ShopifyCategoryField>
-          <AdminSelectField
-            unitId="field-taxonomy-collection"
-            id="field-taxonomy-collection-select"
-            label="Collection"
-            owner="Synarava"
-            name="collectionSlug"
-            defaultValue={draft.collectionSlug}
-            invalid={Boolean(fieldErrors.collectionSlug)}
-            error={fieldErrors.collectionSlug}
-            help={(
-              <AdminHelp label="Collection guidance">
-                Draft collections stay in this list (marked Draft) so you can prep membership
-                before the collection goes live. A product cannot be Published or Unlisted while
-                its marketing collection is still Draft — publish the collection first. Shopify
-                pull never fails on a draft collection; Problems flags a live product stuck on an
-                unpublished collection.
-              </AdminHelp>
-            )}
-          >
-            <option value="">No collection</option>
-            {filterCollectionsForProductSelect(collections, draft.collectionSlug).map((collection) => (
-              <option key={collection.id} value={collection.slug}>
-                {collectionSelectOptionLabel(collection)}
-              </option>
-            ))}
-          </AdminSelectField>
-        </div>
-
-        <AdminSelectField
-          label="Site state"
-          owner="Shopify"
-          name="workflowState"
-          defaultValue={draft.workflowState}
-          className="md:max-w-xs"
-        >
-          <option value="DRAFT">Draft — hidden</option>
-          <option value="PUBLISHED">Published — visible</option>
-          <option value="UNLISTED">Unlisted — direct link only</option>
-        </AdminSelectField>
-      </div>
     </>
   );
 }

@@ -726,3 +726,10 @@ shows default, disabled, and busy/error where the control supports them.
 
 After changing synarava-cms modules, run `graphify update .`.
 Query: `graphify query "synarava-cms AdminTextField AdminSelectField AdminHrefField AdminCheckboxField AdminCollapsiblePanel"`.
+
+## Product editor layout
+
+- `AdminLocaleTabs` takes an optional `progress` map (locale code to percent): number plus a bar in the tab color.
+- The product editor header is the only place for Resolve / Push / Save / Delete; there is no separate conflict banner.
+- Section descriptions live behind the "i" help next to the section title.
+- The Product tab is two columns from 1200px: fields on the left; photos, publishing and category on the right. Photos are hidden on phones.

@@ -109,7 +109,7 @@ export function ShopifyProductSpecsFields({
   return (
     <section
       data-component="ShopifyProductSpecsFields"
-      className="grid gap-4 border border-[var(--adm-border)] p-4"
+      className="adm-pe-card"
     >
       <div>
         <p className="adm-label-row">

@@ -50,21 +50,6 @@ export default async function EditProductPage({
   return (
     <div className="space-y-8">
       <ProductIncomingUpdateMarker productId={productId} />
-      <div>
-        <p className="adm-section-tag mb-3">[ SYN-ADM // CAT // EDIT ]</p>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="adm-page-title">{product.name}</h1>
-            <p className="adm-page-subtitle">
-              Move between focused editing areas without losing unsaved changes. Save once when the record is ready.
-            </p>
-          </div>
-          <Link href="/admin/products" className="adm-btn-ghost">
-            Back to table
-          </Link>
-        </div>
-      </div>
-
       <ProductEditRoute
         product={product}
         collections={collections}

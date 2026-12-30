@@ -145,7 +145,7 @@ export function CreateProductForm({
       {/* One bordered shell only (locale AdminPanel). An outer `.adm-panel` around
           this nested a second bottom border+radius — staging still showed the double
           gold corner after the earlier tabpanel-only fix. */}
-      <form ref={formRef} action={formAction} noValidate className="grid gap-4">
+      <form ref={formRef} action={formAction} noValidate className="grid gap-4 adm-glass adm-pe">
         <input type="hidden" name="productId" value={draftId} />
         <div className="adm-product-workspace-header adm-band adm-band--lg justify-between gap-4">
           <div>
