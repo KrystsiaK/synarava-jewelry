@@ -18,11 +18,11 @@ export function readThemePreference(cookieValue: string | undefined | null): The
   return isThemePreference(cookieValue) ? cookieValue : DEFAULT_THEME_PREFERENCE;
 }
 
-export function getThemeColor(preference: ThemePreference) {
+export function getThemeColors(preference: ThemePreference): Array<{ color: string; media?: string }> {
   return preference === "system"
     ? [
         { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
         { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
       ]
-    : THEME_COLORS[preference];
+    : [{ color: THEME_COLORS[preference] }];
 }

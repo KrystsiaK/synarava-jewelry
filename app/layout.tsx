@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { getRequestLocale, getServerTranslations } from "@/lib/i18n/server";
 import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
@@ -30,7 +30,7 @@ import { getCommerceCopy } from "@/lib/content/commerce-copy";
 import { mergeLocaleOverrides } from "@/lib/i18n/utils";
 import { getSiteSeo } from "@/lib/content/site-seo";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
-import { getThemeColor, readThemePreference, THEME_COOKIE_NAME } from "@/lib/theme/shared";
+import { getThemeColors, readThemePreference, THEME_COOKIE_NAME } from "@/lib/theme/shared";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { buildOrganizationJsonLd } from "@/lib/seo/organization-json-ld";
@@ -115,11 +115,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export async function generateViewport(): Promise<Viewport> {
-  const preference = readThemePreference((await cookies()).get(THEME_COOKIE_NAME)?.value);
-  return { themeColor: getThemeColor(preference) };
-}
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -187,6 +182,10 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Not a Next viewport export: a prefetched page would put its own colour back on navigation. */}
+        {getThemeColors(themePreference).map(({ color, media }) => (
+          <meta key={media ?? "all"} name="theme-color" content={color} media={media} />
+        ))}
         <ThemeScript initialPreference={themePreference} nonce={nonce} />
         <JsonLdScript id="organization-json-ld" data={organizationJsonLd} nonce={nonce} />
       </head>
