@@ -689,7 +689,7 @@ describe("EditProductForm", () => {
     fireEvent.change(family, { target: { value: "jewelry.necklace" } });
 
     expect(screen.queryByText("Save changes first")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Resolve" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Resolve \d+ conflicts?$/ })).toBeEnabled();
   });
 
   it("keeps the editor available when the save action rejects", async () => {

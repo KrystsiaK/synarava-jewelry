@@ -44,7 +44,7 @@ export function ShopifyProductMirror({ product }: { product: ProductRecord }) {
   );
 
   return (
-    <section aria-labelledby={`shopify-mirror-${product.id}`} className="grid gap-5 border border-[var(--adm-border)] p-4">
+    <section aria-labelledby={`shopify-mirror-${product.id}`} className="adm-section-card">
       <div>
         <h3 id={`shopify-mirror-${product.id}`} className="text-lg font-semibold">Shopify product data</h3>
         <p className="mt-1 text-xs text-[var(--adm-muted)]">
@@ -116,7 +116,7 @@ export function ShopifyProductMirror({ product }: { product: ProductRecord }) {
               const remote = remoteVariants.find((item) => item.id === variant.shopifyVariantId);
               const inventoryItem = record(remote?.inventoryItem);
               const inventoryLevels = rows(inventoryItem.inventoryLevels);
-              return <dl key={variant.id} className="grid gap-2 border border-[var(--adm-border)] p-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+              return <dl key={variant.id} className="adm-box grid gap-2 p-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
                 <div><dt className="adm-label">Title</dt><dd>{variant.title}</dd></div>
                 <div><dt className="adm-label">SKU</dt><dd>{variant.sku}</dd></div>
                 <div><dt className="adm-label">Barcode</dt><dd>{variant.barcode || "—"}</dd></div>

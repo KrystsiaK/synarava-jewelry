@@ -2,10 +2,11 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 
 import {
-  AdminHelp,
   AdminRichTextField,
+  AdminSectionCard,
   AdminTextField,
 } from "@/components/synarava-cms";
 import { SOURCE_LOCALE } from "@/components/admin/products/product-editor-scope";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/shopify/product-metafields-shared";
 
 const MISSING_SHOPIFY_METAFIELD_WARNING =
-  "Missing in Shopify — Save the English value and Push first so this metafield exists. PT/RU Markets translations need a Metafield GID.";
+  "Not in Shopify yet. Save English and Push first.";
 
 function HiddenSpecOverlayFields({
   overlaysByLocale,
@@ -107,27 +108,16 @@ export function ShopifyProductSpecsFields({
   }
 
   return (
-    <section
+    <AdminSectionCard
       data-component="ShopifyProductSpecsFields"
-      className="adm-pe-card"
+      icon={SlidersHorizontal}
+      title="Product specs"
+      owner={isEn ? "Shopify · English values" : `Shopify · ${activeLocale.toUpperCase()}, blank shows English`}
+      help="Shopify-owned jewelry facts (custom.*). Save keeps them here; Push updates Shopify. Compliance and chain lengths live under Passport."
     >
-      <div>
-        <p className="adm-label-row">
-          <span className="adm-label">Shopify product specs</span>
-          <AdminHelp>
-            Shopify-owned jewelry facts (`custom.*`). Save writes OUR commerce window; Push
-            updates Shopify. Category taxonomy attributes stay under Product category (Pull
-            display). Synarava-only compliance and chain lengths live under Synarava → Passport.
-          </AdminHelp>
-        </p>
-        <p className="mt-2 text-xs leading-5 text-[var(--adm-muted)]">
-          {isEn
-            ? "Edit English values here. Vendor, product type, and category are above."
-            : "Optional translation overlays for this language. Blank falls back to English / Shopify Markets translations."}
-        </p>
         {!isEn && missingCount > 0 ? (
           <p
-            className="mt-2 text-xs leading-5 text-[var(--adm-warning)]"
+            className="text-xs leading-5 text-[var(--adm-warning)]"
             role="status"
             data-testid="shopify-specs-missing-metafields"
           >
@@ -136,11 +126,10 @@ export function ShopifyProductSpecsFields({
             without the metafield on the product.
           </p>
         ) : null}
-      </div>
 
       <HiddenSpecOverlayFields overlaysByLocale={overlaysForSubmit} />
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="adm-pe-fields adm-pe-fields--three">
         {SHOPIFY_PRODUCT_SPEC_FIELDS.map((spec) => {
           const enName = customMetafieldValueFieldName("custom", spec.key);
           const typeName = customMetafieldTypeFieldName("custom", spec.key);
@@ -152,7 +141,7 @@ export function ShopifyProductSpecsFields({
           return (
             <div
               key={spec.key}
-              className={spec.multiline ? "min-w-0 md:col-span-2" : "min-w-0"}
+              className={spec.multiline ? "adm-pe-wide" : undefined}
               data-missing-shopify-metafield={missing ? "true" : "false"}
             >
               <input type="hidden" name={typeName} value={spec.type} readOnly />
@@ -163,6 +152,7 @@ export function ShopifyProductSpecsFields({
                     owner="Shopify"
                     name={enName}
                     defaultValue={enValue}
+                    placeholder="Not set"
                     help={`custom.${spec.key}`}
                   />
                 ) : (
@@ -171,6 +161,7 @@ export function ShopifyProductSpecsFields({
                     owner="Shopify"
                     name={enName}
                     defaultValue={enValue}
+                    placeholder="Not set"
                     help={`custom.${spec.key}`}
                   />
                 )}
@@ -202,6 +193,6 @@ export function ShopifyProductSpecsFields({
           );
         })}
       </div>
-    </section>
+    </AdminSectionCard>
   );
 }

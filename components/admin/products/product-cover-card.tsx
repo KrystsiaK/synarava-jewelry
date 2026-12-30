@@ -1,4 +1,4 @@
-import { Images, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { sizedImage } from "@/components/admin/products/product-helpers";
 import type { ProductRecord } from "@/components/admin/products/product-types";
@@ -11,12 +11,13 @@ export function ProductCoverCard({ media, coverUrl, onManage }: {
 }) {
   const others = media.filter((item) => item.url !== coverUrl);
   return (
-    <div className="adm-pe-card adm-pe-cover" data-component="ProductCoverCard">
-      <h3 className="adm-pe-card__title">
-        <Images aria-hidden="true" />Photos
-        {media.length > 0 ? <span className="adm-pe-card__count">{media.length}</span> : null}
-      </h3>
-      {coverUrl ? <img className="adm-pe-cover__main" src={sizedImage(coverUrl, 700)} alt="Catalog cover" /> : null}
+    <div className="adm-section-card adm-pe-cover" data-component="ProductCoverCard">
+      {coverUrl ? (
+        <div className="adm-pe-cover__main">
+          <img src={sizedImage(coverUrl, 700)} alt="Catalog cover" />
+          <span>Main photo</span>
+        </div>
+      ) : null}
       <div className="adm-pe-cover__strip">
         {others.slice(0, 3).map((item) => (
           <img key={item.id} src={sizedImage(item.url, 200)} alt={item.alt ?? ""} loading="lazy" />

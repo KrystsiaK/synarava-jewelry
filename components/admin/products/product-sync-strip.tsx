@@ -71,7 +71,7 @@ export function SaveButtons({
       onClick={onOpenConfirm}
       aria-label={pending ? "Saving product" : checkRunning ? "Save paused" : "Save product"}
     >
-      {pending ? "Saving..." : "Save product"}
+      {pending ? "Saving..." : "Save"}
     </AdminButton>
   );
 }
@@ -101,6 +101,7 @@ export function ProductShopifyHeader({
       : conflictCount > 0
         ? `${conflictCount} conflict${conflictCount === 1 ? "" : "s"}`
         : "In sync";
+  const statusOnButton = presence !== "SHOPIFY_ONLY" && presence !== "SYNARAVA_ONLY" && Boolean(product.shopifyProductId) && conflictCount > 0;
   const action = presence === "SHOPIFY_ONLY"
     ? { label: "Pull", run: onResolve }
     : presence === "SYNARAVA_ONLY" && product.shopifyProductId
@@ -108,7 +109,7 @@ export function ProductShopifyHeader({
       : !product.shopifyProductId
         ? { label: "Create in Shopify", run: onPush }
         : conflictCount > 0
-          ? { label: "Resolve", run: onResolve }
+          ? { label: `Resolve ${status}`, run: onResolve }
           : product.syncStatus === "PENDING" || product.syncStatus === "FAILED"
             ? { label: "Push", run: onPush }
             : null;
@@ -123,12 +124,15 @@ export function ProductShopifyHeader({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2" data-component="ProductShopifyHeader">
-      <AdminStatusBadge tone={status === "In sync" ? "published" : conflictCount > 0 ? "error" : "pending"}>
-        {status}
-      </AdminStatusBadge>
+      {statusOnButton ? null : (
+        <AdminStatusBadge tone={status === "In sync" ? "published" : conflictCount > 0 ? "error" : "pending"}>
+          {status}
+        </AdminStatusBadge>
+      )}
       {action ? (
         <AdminButton
-          variant={conflictCount > 0 ? "primary" : "secondary"}
+          variant="secondary"
+          data-attention={conflictCount > 0 ? "true" : undefined}
           busy={pending}
           disabled={pending || Boolean(disabledReason)}
           onClick={action.run}
@@ -156,8 +160,8 @@ export function ProductSyncStrip({ product, inspection }: {
       : "Draft / hidden";
 
   return (
-    <section data-component="ProductSyncStrip" className="grid gap-4 border bg-[var(--adm-bg-soft)] p-4" style={{ borderColor: "var(--adm-border)" }} aria-label="Commerce synchronization">
-      <div className="grid border-y border-[var(--adm-border)] sm:grid-cols-2 xl:grid-cols-4">
+    <section data-component="ProductSyncStrip" className="adm-section-card" aria-label="Commerce synchronization">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4">
         <div className="py-3 sm:pr-4 xl:border-r xl:border-[var(--adm-border)]">
           <p className="adm-section-tag">Shopify link</p>
           <p className="mt-2 break-all text-xs font-semibold text-[var(--adm-ink)]">{product.shopifyProductId ?? "Not linked"}</p>

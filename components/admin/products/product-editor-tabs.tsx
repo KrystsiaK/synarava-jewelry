@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { motion, useReducedMotion, type Transition } from "motion/react";
+import type { ReactNode } from "react";
 import {
   CircleDollarSign,
   ClipboardList,
@@ -21,7 +20,7 @@ import {
   type AdminSectionTabItem,
   type AdminSectionTabTone,
 } from "@/components/admin/shared/admin-section-tabs";
-import { AdminHelp } from "@/components/admin/shared/admin-help";
+import { AdminSectionHeading } from "@/components/admin/shared/admin-section-card";
 
 export type ProductEditorSection =
   | "essentials"
@@ -172,10 +171,6 @@ function resolveTabTone(
   return "default";
 }
 
-/** Critically damped settle — Apple “move” response, no overshoot. */
-const TAB_OPEN: Transition = { type: "spring", bounce: 0, duration: 0.4 };
-const TAB_FADE: Transition = { duration: 0.16, ease: [0.23, 1, 0.32, 1] };
-
 export function ProductEditorTabs({
   active,
   onChange,
@@ -184,6 +179,8 @@ export function ProductEditorTabs({
   conflictSections,
   embedded = false,
   aside = null,
+  leading,
+  trailing,
   children = null,
 }: {
   active: ProductEditorSection;
@@ -196,7 +193,10 @@ export function ProductEditorTabs({
   /** Inside the locale workspace shell — no nested card radii. */
   embedded?: boolean;
   /** Header actions for the active section (e.g. locale sync controls). */
-  aside?: React.ReactNode;
+  aside?: ReactNode;
+  /** Language tabs: they share one bar with the sections. */
+  leading?: ReactNode;
+  trailing?: ReactNode;
   /**
    * Active section body (tabpanel fields). Must live here — not as a sibling —
    * so sticky tabs/title share one containing block with the scrollable content.
@@ -207,9 +207,6 @@ export function ProductEditorTabs({
     ? PRODUCT_EDITOR_TABS
     : PRODUCT_EDITOR_TABS.filter((tab) => tab.id !== "shopify" && tab.id !== "metafields");
   const activeTab = tabs.find((tab) => tab.id === active) ?? tabs[0];
-  const [firstTab] = useState(activeTab.id);
-  const reduceMotion = useReducedMotion();
-  const openTransition = reduceMotion ? TAB_FADE : TAB_OPEN;
   const dirtySet = dirtySections instanceof Set
     ? dirtySections
     : new Set(dirtySections ?? []);
@@ -242,32 +239,19 @@ export function ProductEditorTabs({
         aria-label="Product editor sections"
         embedded={embedded}
         idPrefix="product-editor-tab"
+        leading={leading}
+        trailing={trailing}
       >
-        <header
-          aria-live="polite"
-          className={
-            embedded
-              ? "adm-product-section-header border-b"
-              : "adm-band flex flex-wrap items-center justify-between gap-3 border-b"
-          }
-          style={{ borderColor: "color-mix(in srgb, var(--adm-cool) 18%, var(--adm-border))" }}
-        >
-          <div className="flex min-w-0 items-center gap-1">
-            <motion.h2
-              key={activeTab.id}
-              className="min-w-0 text-xl font-semibold tracking-[-0.02em] text-[var(--adm-ink)]"
-              initial={activeTab.id !== firstTab ? { opacity: 0, y: reduceMotion ? 0 : 6 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={openTransition}
-            >
-              {activeTab.title}
-            </motion.h2>
-            <AdminHelp label={`About ${activeTab.label}`}>{activeTab.description}</AdminHelp>
-          </div>
-          {aside != null ? (
-            <div className="flex shrink-0 items-center justify-end gap-1.5">{aside}</div>
-          ) : null}
-        </header>
+        {/* The Product tab is several cards, each with its own title. */}
+        {activeTab.id === "essentials" ? null : (
+          <AdminSectionHeading
+            icon={activeTab.icon}
+            title={activeTab.title}
+            help={activeTab.description}
+            owner={activeTab.group === "shopify" ? "Shopify" : "Synarava"}
+            actions={aside}
+          />
+        )}
 
         {/*
           Do not key this wrapper by section. ProductFormFields (and siblings)
@@ -275,7 +259,7 @@ export function ProductEditorTabs({
           survive — a section key remounts children and wipes unsaved values
           (and flashes opacity:0 over the whole panel in tests).
         */}
-        <div>
+        <div data-tab-owner={activeTab.id === "essentials" ? undefined : activeTab.group === "shopify" ? "Shopify" : "Synarava"}>
           {children}
         </div>
       </AdminSectionTabs>

@@ -102,14 +102,13 @@ export function ProductMediaManager({
   return (
     <div id="field-imageUrl" data-component="ProductMediaManager">
       <AdminMediaGallery
+        className="adm-section-card"
         items={items}
         disabled={pending}
         description={
           <>
-            Upload up to 250 images. Position 1 is the catalog cover. Gallery lives in the OUR commerce tree
-            (`extras.media`); uploads and removes write through there for conflict detect. Remove drops
-            a frame locally; Push omits it from Shopify so the remote media is deleted. Descriptive alt text is
-            part of the publish checklist (Shopify <code className="text-[0.7rem]">MEDIA_IMAGE.alt</code>).
+            Up to 250 images. The first one is the catalog cover. Changes save at once; Push sends them to
+            Shopify, and a removed photo is removed there too. Alt text is needed to publish.
           </>
         }
         onAdd={(files) => upload(files)}

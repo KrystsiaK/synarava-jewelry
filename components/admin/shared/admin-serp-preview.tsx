@@ -26,6 +26,8 @@ export type AdminSerpPreviewProps = {
   /** Site title template; defaults to shipped `%s | Synarava`. */
   titleTemplate?: string;
   help?: ReactNode;
+  /** Result only, for a card whose header already carries the title and counters. */
+  headerless?: boolean;
   className?: string;
 };
 
@@ -64,6 +66,7 @@ export function AdminSerpPreview({
   siteHost,
   titleTemplate = SITE_SEO_DEFAULTS.titleTemplate,
   help,
+  headerless = false,
   className,
 }: AdminSerpPreviewProps) {
   const host = siteHost?.trim() || defaultSerpHost();
@@ -78,7 +81,7 @@ export function AdminSerpPreview({
       data-component="AdminSerpPreview"
       className={cn("adm-serp", className)}
     >
-      <div className="adm-serp__header">
+      {headerless ? null : <div className="adm-serp__header">
         <FieldLabel
           help={
             help ?? (
@@ -97,7 +100,7 @@ export function AdminSerpPreview({
           <Meter label="Title" length={titleLength} max={SEO_TITLE_SOFT_MAX} />
           <Meter label="Description" length={descriptionLength} max={SEO_DESCRIPTION_SOFT_MAX} />
         </div>
-      </div>
+      </div>}
       <div className="adm-serp__result">
         <p className="adm-serp__url">{url}</p>
         <p className="adm-serp__title">{displayTitle}</p>

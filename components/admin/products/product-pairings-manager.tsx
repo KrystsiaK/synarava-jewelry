@@ -104,7 +104,7 @@ export function ProductPairingsManager({
   return (
     <div
       data-component="ProductPairingsManager"
-      className="adm-inset-x space-y-5 py-4"
+      className="adm-section-card"
     >
       <AdminAlert message={error} tone="error" />
 
@@ -131,15 +131,11 @@ export function ProductPairingsManager({
         </section>
       ) : (
         <>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-[var(--adm-ink)]">Pairs</h3>
-            <AdminHelp label="Pairs guidance">{PAIRS_HELP}</AdminHelp>
-          </div>
-
           <section className="space-y-3" aria-label="Add charm">
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--adm-muted)]">
-                Add charm
+              <span className="adm-label-row">
+                <span className="adm-label">Add charm</span>
+                <AdminHelp label="Pairs guidance">{PAIRS_HELP}</AdminHelp>
               </span>
               <AdminTextControl
                 name="pairing-search"

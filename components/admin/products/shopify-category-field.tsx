@@ -275,9 +275,9 @@ export function ShopifyCategoryAttributes() {
   );
 
   return (
-    <div data-slot="category-attributes" className="grid gap-2 border-t border-[var(--adm-border)] pt-2">
-      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--adm-subtle)]">
-        Shopify category attributes
+    <div data-slot="category-attributes" className="mt-2 grid gap-1">
+      <p className="text-xs font-semibold text-[var(--adm-ink)]">
+        Category attributes
       </p>
 
       {selectedAttributeValues.length > 0 ? (
@@ -291,8 +291,7 @@ export function ShopifyCategoryAttributes() {
         </dl>
       ) : (
         <p className="text-xs text-[var(--adm-muted)]">
-          No category attribute values on the last Shopify pull. Fill Color, Material, Fabric, and
-          similar fields in Shopify Admin, then Pull from Shopify.
+          No values on the last Shopify pull. Fill them in Shopify Admin, then Pull from Shopify.
         </p>
       )}
 
@@ -308,12 +307,6 @@ export function ShopifyCategoryAttributes() {
       ) : attributes.length === 0 ? (
         <p className="text-xs text-[var(--adm-muted)]">Shopify defines no attributes for this category.</p>
       ) : null}
-
-      <p className="text-xs text-[var(--adm-muted)]">
-        Taxonomy attribute selections appear here after Pull (edit in Shopify Admin for now).
-        Editable `custom.*` jewelry specs live under Shopify product specs on this Product tab;
-        Synarava-only passport under Synarava → Passport.
-      </p>
     </div>
   );
 }

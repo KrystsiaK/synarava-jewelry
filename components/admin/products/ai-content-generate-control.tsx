@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
 import { generateProductContentAction } from "@/app/admin/actions/ai-content";
@@ -49,6 +49,8 @@ export type AiContentGenerateControlProps = {
     draft: ProductContentDraft,
     selected: ReadonlySet<AiFieldSelectionKey>,
   ) => AiApplySelectionsReport | void;
+  /** Places the button. State stays here, so a field remount on Save cannot drop a running generation. */
+  children?: (trigger: ReactNode) => ReactNode;
 };
 
 export function formatGeneratingStatus(locales: readonly AiLocale[]): string {
@@ -65,6 +67,7 @@ export function AiContentGenerateControl({
   formRef,
   getCurrent,
   onApplySelections,
+  children = (trigger) => trigger,
 }: AiContentGenerateControlProps) {
   const { pushToast } = useAdminToast();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -160,8 +163,7 @@ export function AiContentGenerateControl({
     };
   }, [previewOpen, localesAtGenerate, formRef]);
 
-  return (
-    <>
+  const trigger = (
       <div
         className="flex flex-col items-end gap-1"
         data-testid="ai-content-generate"
@@ -186,6 +188,11 @@ export function AiContentGenerateControl({
           </p>
         ) : null}
       </div>
+  );
+
+  return (
+    <>
+      {children(trigger)}
 
       <AdminModal
         open={pickerOpen}

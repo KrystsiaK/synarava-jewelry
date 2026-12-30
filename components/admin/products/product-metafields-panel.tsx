@@ -182,8 +182,7 @@ export function ProductMetafieldsPanel({
 
   if (!shopifyProductId) {
     return (
-      <section className="grid gap-3 border border-[var(--adm-border)] p-4">
-        <h3 className="text-sm font-semibold">Product metafields</h3>
+      <section className="adm-section-card">
         <p className="text-xs text-[var(--adm-muted)]">
           Link this product to Shopify first. Custom metafield definitions live in Shopify;
           values sync through Save → Push like other commerce fields.
@@ -193,7 +192,7 @@ export function ProductMetafieldsPanel({
   }
 
   return (
-    <section data-component="ProductMetafieldsPanel" className="grid gap-4 border border-[var(--adm-border)] p-4">
+    <section data-component="ProductMetafieldsPanel" className="adm-section-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="adm-label-row">
