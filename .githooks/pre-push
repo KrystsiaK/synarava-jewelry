@@ -7,5 +7,9 @@ if [[ "${SKIP_GIT_HOOKS:-}" == "1" ]]; then
   exit 0
 fi
 
+# Pushing from a worktree, git exports GIT_DIR; tests that run git in temp repos would
+# then write to this repository (one left core.hooksPath pointing at a deleted folder).
+unset $(git rev-parse --local-env-vars)
+
 echo "pre-push: pnpm test:run"
 pnpm test:run
