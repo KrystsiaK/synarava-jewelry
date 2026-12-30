@@ -8178,16 +8178,16 @@ html .admin-terminal:has(.adm-pe) {
   --pe-card: rgba(255, 255, 255, 0.8);
   --pe-card-edge: rgba(255, 255, 255, 0.75);
   --pe-shadow: 0 12px 32px -18px rgba(60, 40, 30, 0.22);
-  --pe-warn-bg: #fff3e0;
-  --pe-warn-ink: #8a4b00;
+  --adm-warning: #f56300;
+  --adm-conflict: #f56300;
   --pe-good: #1a7a42;
   --font-sans: -apple-system, "SF Pro Text", system-ui, sans-serif;
   --adm-label-size: 12px;
   --adm-bg: #ffffff;
-  --adm-bg-soft: rgba(120, 110, 120, 0.08);
+  --adm-bg-soft: rgba(118, 118, 128, 0.1);
   --adm-panel: #ffffff;
   --adm-panel-elevated: #ffffff;
-  --adm-field: rgba(120, 110, 120, 0.08);
+  --adm-field: rgba(118, 118, 128, 0.1);
   --adm-ink: #1d1d1f;
   --adm-text: #1d1d1f;
   --adm-muted: #5a5b62;
@@ -8207,8 +8207,8 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
   --pe-card: rgba(32, 30, 32, 0.74);
   --pe-card-edge: rgba(255, 255, 255, 0.09);
   --pe-shadow: none;
-  --pe-warn-bg: #33260a;
-  --pe-warn-ink: #ffd60a;
+  --adm-warning: #ff7a1a;
+  --adm-conflict: #ff7a1a;
   --pe-good: #4cd07d;
   --adm-bg: #1c1c1e;
   --adm-bg-soft: rgba(255, 255, 255, 0.07);
@@ -8250,7 +8250,7 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
 .adm-glass.adm-pe :is(.adm-btn-primary, .adm-btn-secondary, .adm-btn-ghost):not(.adm-icon-btn) { min-height: 40px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .adm-glass.adm-pe .adm-btn-secondary { border-color: var(--adm-border); background: var(--pe-card); color: var(--adm-ink); }
 .adm-glass.adm-pe .adm-btn-primary { border: 0; background: var(--glass-gradient); color: #fff; box-shadow: 0 10px 24px -12px rgba(216, 31, 79, 0.7); }
-.adm-glass.adm-pe [data-attention="true"].adm-btn-secondary { border-color: rgba(255, 159, 10, 0.45); background: var(--pe-warn-bg); color: var(--pe-warn-ink); }
+.adm-glass.adm-pe [data-attention="true"].adm-btn-secondary { border-color: var(--adm-conflict); }
 .adm-pe-actions .adm-icon-btn { width: 40px; height: 40px; border: 1px solid var(--adm-border); border-radius: 999px; background: var(--pe-card); color: var(--adm-muted); }
 
 /* One bar: languages, then sections. */
@@ -8277,14 +8277,18 @@ html[data-theme="dark"] .admin-terminal:has(.adm-pe) {
 .adm-glass.adm-pe .adm-section-tabs__group-tabs { gap: 0; padding: 0; }
 .adm-glass.adm-pe .adm-section-tabs__group-label-short { display: none; }
 .adm-glass.adm-pe .adm-section-tabs__group-label-full { display: inline; }
-.adm-glass.adm-pe :is(.adm-field-warning, [class*="text-[var(--adm-warning)]"]) { color: var(--pe-warn-ink); }
+/* Warnings: bright orange carries the signal, the words stay ink. Tinted text turns brown on light. */
+.adm-glass.adm-pe :is(p, span, div):is(.adm-field-warning, [class*="text-[var(--adm-warning)]"]) { color: var(--adm-ink); }
+.adm-glass.adm-pe .adm-field-warning::before { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 999px; background: var(--adm-warning); content: ""; }
 .adm-glass.adm-pe .adm-section-tab { min-height: 36px; padding: 0 10px; border-radius: 999px; color: var(--adm-muted); }
 .adm-glass.adm-pe .adm-section-tab__label { font-size: 14px; font-weight: 500; }
 .adm-glass.adm-pe .adm-section-tab__icon { display: none; }
 .adm-glass.adm-pe .adm-section-tab__glyph { position: static; }
 .adm-glass.adm-pe .adm-section-tab__signals { top: 5px; right: 3px; }
 .adm-glass.adm-pe .adm-section-tab__dot { box-shadow: none; }
-.adm-glass.adm-pe .adm-section-tabs__thumb { border-radius: 999px; background: var(--glass-gradient); box-shadow: 0 10px 20px -12px rgba(216, 31, 79, 0.8); }
+.adm-glass.adm-pe .adm-section-tabs__bar .adm-section-tab[aria-selected="true"] .adm-section-tab__dot { box-shadow: 0 0 0 2px #fff; }
+/* Same gradient whatever the tab's tone: the dot says "conflict". No shadow: the scrolling strip would clip it. */
+.adm-glass.adm-pe .adm-section-tabs__bar .adm-section-tabs__thumb { border-radius: 999px; background: var(--glass-gradient); box-shadow: none; }
 .adm-glass.adm-pe .adm-section-tab[aria-selected="true"],
 .adm-glass.adm-pe .adm-section-tab[aria-selected="true"] .adm-section-tab__label { color: #fff; font-weight: 600; }
 .adm-glass.adm-pe .adm-section-tabs__well { border: 0; background: none; }
