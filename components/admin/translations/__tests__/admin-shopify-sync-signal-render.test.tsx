@@ -2,8 +2,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const routerRefresh = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh: routerRefresh }),
 }));
 
 import { AdminShopifyCheckProvider } from "@/components/admin/translations/admin-shopify-check-context";
@@ -30,6 +32,7 @@ function failedRun(): ReconcileRunSummary {
 
 describe("AdminShopifySyncSignal render", () => {
   beforeEach(() => {
+    routerRefresh.mockClear();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -59,5 +62,51 @@ describe("AdminShopifySyncSignal render", () => {
     });
     expect(retry.getAttribute("aria-label")).toContain("read_markets");
     expect(retry.getAttribute("aria-label")).toMatch(/Retry check/i);
+  });
+
+  it("polls GET while the run is RUNNING and refreshes page data when polling ends", async () => {
+    const running: ReconcileRunSummary = {
+      ...failedRun(),
+      id: "run-live",
+      status: "RUNNING",
+      error: null,
+      completedAt: null,
+    };
+    const succeeded: ReconcileRunSummary = {
+      ...failedRun(),
+      id: "run-live",
+      status: "SUCCEEDED",
+      error: null,
+    };
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        return new Response(JSON.stringify({ run: running }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ run: succeeded }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <AdminShopifyCheckProvider initialRunning={false}>
+        <AdminShopifySyncSignal initialRun={null} connected />
+      </AdminShopifyCheckProvider>,
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/admin/api/shopify/reconcile",
+        expect.objectContaining({ method: "GET" }),
+      );
+    }, { timeout: 4000 });
+    await waitFor(() => {
+      expect(routerRefresh).toHaveBeenCalled();
+    });
+    expect((await screen.findAllByText(/Shopify current/i)).length).toBeGreaterThan(0);
   });
 });

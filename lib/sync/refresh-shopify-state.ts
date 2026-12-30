@@ -23,6 +23,7 @@ import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cach
 import { db } from "@/lib/db";
 import { hasShopifyAdminConfig } from "@/lib/shopify/admin";
 import { measureMs } from "@/lib/shopify/admin-telemetry";
+import { isLanguagesMissingReconcileWarning } from "@/lib/shopify/shop-locale-write-gate";
 
 async function resolveShopifyLocale(registryCode: string): Promise<string | null> {
   if (registryCode === "en") return "en";
@@ -69,9 +70,17 @@ export type RefreshShopifyStateResult = {
 };
 
 export type RefreshShopifyStateOptions = {
+  /** Catalog run already started by the caller; refresh it instead of starting one. */
+  runId?: string;
   /** Full-catalog top-bar AUTO/MANUAL; defaults to MANUAL. */
   trigger?: "AUTO" | "MANUAL";
 };
+
+function catalogWarningsAreLanguagesOnly(warnings: readonly string[], translationStatus: string): boolean {
+  return translationStatus === "SUCCEEDED"
+    && warnings.length > 0
+    && warnings.every((warning) => isLanguagesMissingReconcileWarning(warning));
+}
 
 function baseTiming(trigger: string | null, status: string, refreshMs: number, warningCount = 0): RefreshShopifyStateTiming {
   return {
@@ -331,32 +340,36 @@ export async function refreshShopifyState(
 
   // catalog — one full check: translations + both presence scans + all commerce windows.
   // Single-flight: ShopifyReconcileRun stays RUNNING until this whole path finishes.
-  const began = await beginCatalogCheckRun({ trigger: catalogTrigger, requestedBy });
-  if (began.status === "already_running") {
-    return {
-      ok: true,
-      alreadyRunning: true,
-      warning: "already running",
-      runId: began.run.id,
-      timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
-    };
-  }
-  if (began.status === "reused_recent_auto") {
-    return {
-      ok: true,
-      reused: true,
-      runId: began.run.id,
-      runStatus: began.run.status === "SUCCEEDED"
-        || began.run.status === "PARTIAL"
-        || began.run.status === "FAILED"
-        ? began.run.status
-        : null,
-      warning: undefined,
-      timing: baseTiming(catalogTrigger, "reused", elapsed()),
-    };
+  // POST /reconcile starts the run itself and hands its id over; other callers start one here.
+  let runId = options?.runId;
+  if (!runId) {
+    const began = await beginCatalogCheckRun({ trigger: catalogTrigger, requestedBy });
+    if (began.status === "already_running") {
+      return {
+        ok: true,
+        alreadyRunning: true,
+        warning: "already running",
+        runId: began.run.id,
+        timing: baseTiming(catalogTrigger, "already_running", elapsed(), 1),
+      };
+    }
+    if (began.status === "reused_recent_auto") {
+      return {
+        ok: true,
+        reused: true,
+        runId: began.run.id,
+        runStatus: began.run.status === "SUCCEEDED"
+          || began.run.status === "PARTIAL"
+          || began.run.status === "FAILED"
+          ? began.run.status
+          : null,
+        warning: undefined,
+        timing: baseTiming(catalogTrigger, "reused", elapsed()),
+      };
+    }
+    runId = began.run.id;
   }
 
-  const runId = began.run.id;
   let checkedCount = 0;
   let differenceCount = 0;
   const timing = baseTiming(catalogTrigger, "RUNNING", 0);
@@ -447,11 +460,14 @@ export async function refreshShopifyState(
     }
 
     const translationStatus = translationRun.translationStatus ?? "SUCCEEDED";
-    const intendedStatus = warnings.length > 0 && translationStatus === "FAILED"
-      ? "FAILED"
-      : warnings.length > 0 || translationStatus === "PARTIAL"
-        ? "PARTIAL"
-        : "SUCCEEDED";
+    const languagesOnly = catalogWarningsAreLanguagesOnly(warnings, translationStatus);
+    const intendedStatus = languagesOnly
+      ? "SUCCEEDED"
+      : warnings.length > 0 && translationStatus === "FAILED"
+        ? "FAILED"
+        : warnings.length > 0 || translationStatus === "PARTIAL"
+          ? "PARTIAL"
+          : "SUCCEEDED";
     // Audit ~255-266: use status actually written — a lost lease is a no-op
     // finish that must not stamp checkedAt as SUCCEEDED.
     const finished = await finishCatalogCheckRun(runId, {

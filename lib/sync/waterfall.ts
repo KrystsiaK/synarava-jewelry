@@ -69,6 +69,8 @@ export async function runSyncWaterfall(input: {
   skipRefresh?: boolean;
   /** Top-bar AUTO/MANUAL; forwarded to catalog refresh translation run. */
   trigger?: "AUTO" | "MANUAL";
+  /** Forwarded to catalog refresh: run already started by the caller. */
+  runId?: string;
 }): Promise<SyncWaterfallResult> {
   const totalStarted = performance.now();
   let warning: string | undefined;
@@ -79,6 +81,7 @@ export async function runSyncWaterfall(input: {
   if (!input.skipRefresh) {
     const refreshed = await refreshShopifyState(input.scope, input.requestedBy, {
       trigger: input.trigger,
+      runId: input.runId,
     });
     refreshTiming = refreshed.timing;
     if (refreshed.alreadyRunning) {
