@@ -142,7 +142,7 @@ Mirror Shopify Admin product header + Product organization:
   derive merges them for compare/Push via `metafieldsSet`. Also projects matching
   `ProductCharacteristic` rows for PDP/filters. These fields must **not** appear
   under Synarava → Passport.
-- Last Pull — verification for taxonomy attribute selections, unit weight,
+- Last Pull — verification for taxonomy attribute selections, product weight,
   country of origin, and other non-editable Pull projections
 - Synarava-only passport (chain lengths, compliance → synarava.*) lives on
   Synarava → Passport

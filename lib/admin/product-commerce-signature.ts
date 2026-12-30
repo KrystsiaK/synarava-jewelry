@@ -1,3 +1,5 @@
+import { isSynaravaLocalCharacteristicKey } from "@/lib/products/characteristics";
+
 type ProductCommerceSnapshot = {
   name: string;
   slug: string;
@@ -45,6 +47,7 @@ export function productCommerceSignature(product: ProductCommerceSnapshot) {
     stockOnHand: primaryVariant?.stockOnHand ?? 0,
     tags: product.tags.map((item) => item.tag.slug).sort(),
     characteristics: product.characteristics
+      .filter((item) => !isSynaravaLocalCharacteristicKey(item.key))
       .map((item) => ({
         key: item.key,
         valueType: item.valueType,

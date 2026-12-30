@@ -8,7 +8,7 @@ Shopify is the system of record for every customer-facing commerce field that Sh
 
 The product admin is built as **Shopify skeleton + Synarava sections**:
 
-1. **Shopify skeleton** — every standard Shopify product/variant field we support must appear in admin, sync correctly (pull/push), and match Shopify Admin. We verify this field by field. This includes **Shopify-owned jewelry specs** shown in Last Pull (`custom.material`, care, finish, wrist fit, color, metal, stone, plating, size, plus vendor / product type / category / unit weight / origin projections): editable under **Product → Shopify product specs** (and organization fields above), not under Synarava Passport.
+1. **Shopify skeleton** — every standard Shopify product/variant field we support must appear in admin, sync correctly (pull/push), and match Shopify Admin. We verify this field by field. This includes **Shopify-owned jewelry specs** shown in Last Pull (`custom.material`, care, finish, wrist fit, color, metal, stone, plating, size, plus vendor / product type / category / product weight / origin projections): editable under **Product → Shopify product specs** (and organization fields above), not under Synarava Passport.
 2. **Synarava sections** — CMS-only: **Passport** (Synarava-only parameters → `synarava.*` metafields on Push: chain lengths, compliance) and **Product page** (short description, material line, materials story, process, lookbook). Shopify description/SEO live on the Product tab, not a separate Content tab.
 
 The section tab strip is visually split into two clusters: **Shopify** (commerce skeleton + Sync) and **Synarava** (CMS-only). Tab count and Shopify-side layout will grow to mirror Shopify’s product admin more closely; Synarava tabs stay a separate group.
@@ -93,7 +93,8 @@ Shopify contains additional operational and analytical API fields. “All Shopif
 
 **Synarava-only** jewelry parameters (chain lengths, compliance flags) are
 editable under **Synarava → Passport** (**Product parameters**). Save stores them
-locally; Push mirrors **English** values to Shopify as `synarava.*` metafields.
+locally; Push mirrors **English** values to Shopify as `synarava.*` metafields,
+except `piece_weight`, which stays local.
 
 Shopify-owned specs (material, care, finish, wrist fit, color, metal, stone,
 plating, size, origin) are **not** Passport fields — see Product → Shopify
@@ -142,7 +143,10 @@ Groups with data open by default; empty groups stay collapsed.
 
 ### Dimensions and fit
 
-- chain length, adjustable length.
+- chain length, adjustable length;
+- weight per piece (`piece_weight`, grams) for pairs and sets. Shopify has no such
+  field, so it is Synarava-only: never pushed, pulled, or marked as waiting for
+  Push. The PDP shows it under the whole-product weight; blank → no row.
 
 ### Compliance
 
@@ -154,7 +158,7 @@ Groups with data open by default; empty groups stay collapsed.
 - primary material, care instructions, finish, wrist fit;
 - color, metal, stone / gem, plating, size;
 - vendor, product type, category (organization fields);
-- unit weight / country of origin (Inventory Pull projections).
+- product weight / country of origin (Inventory Pull projections).
 
 Passport TEXT values (Synarava-only) are locale-split end-to-end: admin locale
 tabs write overlays via prefixed FormData (`ruCharacteristic_*`), never the

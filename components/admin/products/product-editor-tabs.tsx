@@ -135,7 +135,7 @@ const PRODUCT_EDITOR_TABS: ProductEditorTab[] = [
     shortLabel: "Jewelry specs",
     title: "Product passport",
     description:
-      "Synarava-only parameters (chain lengths, compliance). Shopify-owned material, care, finish, color, and related specs are edited on Product. Save locally; Push mirrors Passport as synarava.* metafields.",
+      "Synarava-only parameters (chain lengths, weight per piece, compliance). Shopify-owned material, care, finish, color, and related specs are edited on Product. Save locally; Push mirrors Passport as synarava.* metafields, except weight per piece, which stays in Synarava.",
     icon: ClipboardList,
     group: "synarava",
   },
