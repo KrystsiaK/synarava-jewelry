@@ -25,7 +25,7 @@ describe("product characteristics", () => {
     expect(PRODUCT_CHARACTERISTICS.some((item) => item.key === "material")).toBe(true);
     expect(PRODUCT_CHARACTERISTICS.some((item) => item.key === "intended_pet")).toBe(false);
     expect(PRODUCT_CHARACTERISTICS.some((item) => item.key === "tool_compatibility")).toBe(false);
-    expect(PRODUCT_CHARACTERISTICS.length).toBeLessThanOrEqual(16);
+    expect(PRODUCT_CHARACTERISTICS.length).toBeLessThanOrEqual(17);
   });
 
   it("parses typed Passport values and certificate metadata (not Shopify-owned specs)", () => {
@@ -43,6 +43,18 @@ describe("product characteristics", () => {
       booleanValue: true,
       certificateUrl: "https://example.com/reach.pdf",
     });
+  });
+
+  it("parses weight per piece in grams and labels it in every storefront language", () => {
+    const form = new FormData();
+    form.set("characteristic_piece_weight", "1.2");
+    expect(parseCharacteristicsForm(form)).toEqual([
+      expect.objectContaining({ key: "piece_weight", numberValue: 1.2, unit: "g" }),
+    ]);
+    expect(parseCharacteristicsForm(new FormData())).toEqual([]);
+    for (const locale of ["pt", "ru", "es", "fr", "it"] as const) {
+      expect(characteristicLabel("piece_weight", "Weight per piece", locale)).not.toBe("Weight per piece");
+    }
   });
 
   it("includes typed Passport characteristics in the search document", () => {

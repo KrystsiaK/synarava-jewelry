@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -317,5 +318,39 @@ describe("pushProductToShopify unit cost gate", () => {
     expect(setInventory).toEqual(expect.objectContaining({ sku: "SKU-1", cost: "18.06" }));
     // Create path still has null shopifyProductId when bulk-updating the new variant.
     expect(bulkInventory).toEqual(expect.objectContaining({ sku: "SKU-1", cost: "18.06" }));
+  });
+
+  it("linked Push never sends weight per piece, nor any weight over Shopify's own", async () => {
+    const remote = remoteProduct();
+    const number = (key: string, value: string) => ({
+      key, valueType: "NUMBER", textValue: null, numberValue: new Prisma.Decimal(value), booleanValue: null, certificateUrl: null,
+    });
+    mocks.findUniqueOrThrowProduct.mockResolvedValue({
+      ...localProduct({ shopifyProductId: remote.id, costCents: null }),
+      characteristics: [number("piece_weight", "1.2"), number("unit_weight", "2.4"), number("chain_length", "42")],
+    });
+    mocks.shopifyAdminRequest.mockImplementation(async (query: string) => {
+      if (query.includes("query SynaravaProduct") || query.includes("product(id:")) return { product: remote };
+      if (query.includes("productSet")) return { productSet: { product: remote, userErrors: [] } };
+      if (query.includes("publishablePublish") || query.includes("publishableUnpublish")) {
+        return { publishablePublish: { userErrors: [] }, publishableUnpublish: { userErrors: [] } };
+      }
+      if (query.includes("productVariantsBulkUpdate")) {
+        return { productVariantsBulkUpdate: { productVariants: [remote.variants.nodes[0]], userErrors: [] } };
+      }
+      if (query.includes("locations(")) return { locations: { nodes: [] } };
+      return { inventoryActivate: { userErrors: [] }, inventorySetQuantities: { userErrors: [] } };
+    });
+
+    const result = await pushProductToShopify("product-1", {
+      authorizeCommerceConflictOverwrite: true,
+      pushRegisteredTranslations: false,
+    });
+
+    if (!result.ok) throw new Error(result.error);
+    expect(inventoryItemFromCalls().bulkInventory).not.toHaveProperty("measurement");
+    const desired = mocks.pushProductMetafields.mock.calls[0]![0].desired as Array<{ key: string }>;
+    expect(desired.map((item) => item.key)).toContain("chain_length");
+    expect(desired.map((item) => item.key)).not.toContain("piece_weight");
   });
 });

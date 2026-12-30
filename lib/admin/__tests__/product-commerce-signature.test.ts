@@ -26,4 +26,17 @@ describe("productCommerceSignature", () => {
       productCommerceSignature(product("gid://shopify/TaxonomyCategory/aa-2")),
     );
   });
+
+  it("does not ask for a Push when only weight per piece changes", () => {
+    const row = (key: string, numberValue: number) => ({
+      ...product("gid://shopify/TaxonomyCategory/aa-1"),
+      characteristics: [{
+        key, valueType: "NUMBER" as const, textValue: null, numberValue, booleanValue: null, certificateUrl: null,
+      }],
+    });
+    expect(productCommerceSignature(row("piece_weight", 1.2)))
+      .toBe(productCommerceSignature(row("piece_weight", 1.3)));
+    expect(productCommerceSignature(row("chain_length", 40)))
+      .not.toBe(productCommerceSignature(row("chain_length", 42)));
+  });
 });
