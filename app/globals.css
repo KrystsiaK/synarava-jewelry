@@ -6336,17 +6336,9 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
   transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.adm-collapse__summary:hover {
+/* Hover the whole header — a title-only fill stops short of the right edge. */
+.adm-collapse__header:hover {
   background: color-mix(in srgb, var(--adm-bg-soft) 70%, transparent);
-}
-
-/* With trailing actions, hover the whole header — not a title-only island. */
-.adm-collapse__header:has(.adm-collapse__trailing):hover {
-  background: color-mix(in srgb, var(--adm-bg-soft) 70%, transparent);
-}
-
-.adm-collapse__header:has(.adm-collapse__trailing) .adm-collapse__summary:hover {
-  background: transparent;
 }
 
 .adm-collapse__summary:focus {
@@ -8237,3 +8229,17 @@ html[data-theme="dark"] {
   .adm-pe [role="tablist"][aria-label="Content language"] > .adm-section-tag { display: none; }
   .adm-pe .adm-locale-tabs { flex-wrap: nowrap; }
 }
+
+.adm-field[list]::-webkit-calendar-picker-indicator { display: none !important; }
+
+/* Selected section tab: everything on the gradient is white. */
+.adm-pe .adm-section-tab[aria-selected="true"] :is(.adm-section-tab__icon, .adm-section-tab__label) { color: #fff; }
+.adm-pe .adm-section-tabs__group { border: 1px solid var(--glass-card-border); background: var(--glass-card-bg); }
+
+/* Every tab uses the Product tab's card, not grey bars and square boxes. */
+.adm-pe .adm-collapse,
+.adm-pe .adm-section-tabs__well :is(section, div).border { border-color: var(--glass-card-border); border-radius: 18px; background: var(--glass-card-bg); }
+.adm-pe .adm-collapse[data-open="true"] > .adm-collapse__header { background: transparent; }
+.adm-pe .adm-readonly__value { padding: 0.65rem 0.8rem; border: 1px solid var(--adm-border); border-radius: 12px; background: color-mix(in srgb, var(--adm-ink) 3%, transparent); font-size: 0.95rem; font-weight: 500; }
+.adm-box { border: 1px solid var(--adm-border); }
+.adm-pe .adm-box { border-color: var(--glass-card-border); border-radius: 18px; background: var(--glass-card-bg); }

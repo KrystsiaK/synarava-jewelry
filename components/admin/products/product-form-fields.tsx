@@ -275,19 +275,6 @@ export function ProductDetailFields({
       className={activeSection === "essentials" ? "adm-pe-contents" : "grid gap-6"}
       hidden={activeSection !== "essentials" && activeSection !== "details" && activeSection !== "passport"}
     >
-      <div hidden={activeSection !== "details"}>
-        <p className="adm-label-row">
-          <span className="adm-section-tag">[ SYNARAVA CMS LAYER ]</span>
-          <AdminHelp>
-            Editorial product-page sections enrich the site. Shopify category and publish stay under Product; jewelry specs under Passport.
-          </AdminHelp>
-        </p>
-        <p className="mt-2 text-xs text-[var(--adm-muted)]">
-          Short description, materials, process, and lookbook are Synarava-only.
-          Shopify description and SEO live under Product.
-        </p>
-      </div>
-
       <HiddenDetailsLocaleFields draftByLocale={draftByLocale} />
       <HiddenPassportTextOverlayFields overlaysByLocale={characteristicTextByLocale} />
 
@@ -311,13 +298,6 @@ export function ProductDetailFields({
       </div>
 
       <div hidden={activeSection !== "passport"} className="grid gap-4">
-        <p className="adm-label-row">
-          <span className="adm-section-tag">[ SYNARAVA PASSPORT ]</span>
-          <AdminHelp>
-            Synarava-only parameters (chain lengths, compliance). Shopify-owned material, care,
-            finish, color, and related specs are edited under Product → Shopify product specs.
-          </AdminHelp>
-        </p>
         <ProductPassportFields
           characteristics={details.characteristics}
           activeLocale={activeLocale}
@@ -328,8 +308,7 @@ export function ProductDetailFields({
 
       {/* Materials */}
       <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
+        className="adm-box grid gap-4 p-4"
         hidden={activeSection !== "details"}
       >
         <div>
@@ -355,8 +334,7 @@ export function ProductDetailFields({
             <div
               key={`material-${index}`}
               id={`field-details-materials-${index}-image`}
-              className="adm-field-unit grid gap-3 p-4"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box adm-field-unit grid gap-3 p-4"
             >
               <p className="adm-section-tag">MATERIAL {index + 1}</p>
               <AdminTextField
@@ -392,8 +370,7 @@ export function ProductDetailFields({
 
       {/* Process */}
       <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
+        className="adm-box grid gap-4 p-4"
         hidden={activeSection !== "details"}
       >
         <div>
@@ -436,8 +413,7 @@ export function ProductDetailFields({
           {draft.processStats.map((stat, index) => (
             <div
               key={`process-stat-${index}`}
-              className="grid gap-3 p-3"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box grid gap-3 p-3"
             >
               <p className="adm-section-tag">STAT {index + 1}</p>
               <AdminTextField
@@ -457,8 +433,7 @@ export function ProductDetailFields({
 
       {/* Lookbook */}
       <section
-        className="grid gap-4 p-4"
-        style={{ border: "1px solid var(--adm-border)" }}
+        className="adm-box grid gap-4 p-4"
         hidden={activeSection !== "details"}
       >
         <div>
@@ -484,8 +459,7 @@ export function ProductDetailFields({
             <div
               key={`lookbook-${index}`}
               id={`field-details-lookbook-${index}-src`}
-              className="adm-field-unit grid gap-3 p-4"
-              style={{ border: "1px solid var(--adm-border)" }}
+              className="adm-box adm-field-unit grid gap-3 p-4"
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="adm-section-tag">LOOKBOOK {index + 1}</p>

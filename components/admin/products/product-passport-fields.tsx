@@ -72,7 +72,7 @@ export function ProductPassportFields({
   return (
     <section
       data-component="ProductPassportFields"
-      className="grid gap-4 border border-[var(--adm-border)] p-4"
+      className="grid gap-4"
     >
       <div>
         <p className="adm-label-row">
