@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isThemePreference, THEME_COOKIE_NAME, THEME_OPTIONS } from "../theme/shared";
+import { getThemeColor, isThemePreference, readThemePreference, THEME_COOKIE_NAME, THEME_OPTIONS } from "../theme/shared";
 
 describe("isThemePreference", () => {
   it('returns true for "light"', () => expect(isThemePreference("light")).toBe(true));
@@ -19,5 +19,20 @@ describe("constants", () => {
     expect(THEME_OPTIONS).toContain("light");
     expect(THEME_OPTIONS).toContain("dark");
     expect(THEME_OPTIONS).toContain("system");
+  });
+});
+
+describe("readThemePreference", () => {
+  it.each([undefined, null, "", "blue"])("opens the light theme when nothing valid is stored: %s", (value) =>
+    expect(readThemePreference(value)).toBe("light"));
+  it.each(THEME_OPTIONS)("keeps the stored choice: %s", (value) =>
+    expect(readThemePreference(value)).toBe(value));
+});
+
+describe("getThemeColor", () => {
+  it("follows the device only for the system choice", () => {
+    expect(getThemeColor("light")).toBe("#f5f6f8");
+    expect(getThemeColor("dark")).toBe("#0d0d0d");
+    expect(getThemeColor("system")).toHaveLength(2);
   });
 });

@@ -115,6 +115,22 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
+  it("keeps the browser address bar in the chosen theme", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = "#f5f6f8";
+    document.head.append(meta);
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider initialPreference="light">
+        <ThemeConsumer />
+      </ThemeProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Set Dark" }));
+    expect(meta.content).toBe("#0d0d0d");
+    meta.remove();
+  });
+
   it("renders children", () => {
     render(
       <ThemeProvider initialPreference="light">

@@ -51,7 +51,7 @@ Admin screens use a persistent shell, clear page headers, responsive grids, and 
 
 Transitions stay between 120ms and 220ms, mostly color, opacity, and transform. Buttons press down subtly. Reduced motion removes non-essential transitions. Loading states should use progress/skeleton treatments rather than centered spinners.
 
-Theme preference supports Light, Dark, and System. It is persisted in the `synarava-theme` cookie, applied before hydration to prevent a wrong-theme flash, and shared by the storefront, checkout, profile, authentication, and admin console. Theme controls must remain available on every route and in the admin mobile drawer.
+Theme preference supports Light, Dark, and System. A visitor who has not chosen one sees Light, whatever their device setting. The choice is persisted in the `synarava-theme` cookie, applied before hydration to prevent a wrong-theme flash, and shared by the storefront, checkout, profile, authentication, and admin console. Theme controls must remain available on every route and in the admin mobile drawer.
 
 ## 7. Storefront Shop Experience
 

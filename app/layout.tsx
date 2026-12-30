@@ -30,7 +30,7 @@ import { getCommerceCopy } from "@/lib/content/commerce-copy";
 import { mergeLocaleOverrides } from "@/lib/i18n/utils";
 import { getSiteSeo } from "@/lib/content/site-seo";
 import { hasShopifyCustomerSession } from "@/lib/shopify/customer-account/session";
-import { isThemePreference } from "@/lib/theme/shared";
+import { getThemeColor, readThemePreference, THEME_COOKIE_NAME } from "@/lib/theme/shared";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { buildOpenGraphLocales } from "@/lib/seo/open-graph-locale";
 import { buildOrganizationJsonLd } from "@/lib/seo/organization-json-ld";
@@ -115,12 +115,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0d0d" },
-  ],
-};
+export async function generateViewport(): Promise<Viewport> {
+  const preference = readThemePreference((await cookies()).get(THEME_COOKIE_NAME)?.value);
+  return { themeColor: getThemeColor(preference) };
+}
 
 export default async function RootLayout({
   children,
@@ -141,8 +139,7 @@ export default async function RootLayout({
   }));
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
   const pathname = requestHeaders.get(REQUEST_PATHNAME_HEADER);
-  const rawPreference = cookieStore.get("synarava-theme")?.value;
-  const themePreference = isThemePreference(rawPreference) ? rawPreference : "system";
+  const themePreference = readThemePreference(cookieStore.get(THEME_COOKIE_NAME)?.value);
   const shopifyPrivacyConfig = {
     storefrontAccessToken: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN,
     checkoutRootDomain: process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_ROOT_DOMAIN,
