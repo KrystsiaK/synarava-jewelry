@@ -255,3 +255,9 @@ export {
   AdminSerpPreview,
   type AdminSerpPreviewProps,
 } from "@/components/admin/shared/admin-serp-preview";
+
+export {
+  AdminSectionCard,
+  AdminSectionHeading,
+  type AdminSectionCardProps,
+} from "@/components/admin/shared/admin-section-card";

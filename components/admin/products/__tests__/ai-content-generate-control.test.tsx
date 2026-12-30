@@ -460,12 +460,12 @@ describe("EditProductForm AI wiring", () => {
     );
 
     const generate = screen.getByTestId("ai-content-generate");
-    const header = document.querySelector(".adm-product-section-header");
+    const header = screen.getByRole("heading", { name: "Product identity" }).closest("header");
     expect(header).toBeTruthy();
     expect(header!.contains(generate)).toBe(true);
     // Not flush against the first SHOPIFY-owned Title field in the body flow.
     const title = screen.getByRole("textbox", { name: /^Title/i });
-    expect(title.closest(".adm-product-section-header")).toBeNull();
+    expect(title.closest("header")).toBeNull();
     expect(generate.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

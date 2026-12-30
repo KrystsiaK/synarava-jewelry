@@ -81,7 +81,7 @@ export function ProductPriceFields({
   const marginDisplay = marginLabel === "—" ? null : marginLabel;
 
   return (
-    <div className="grid gap-5" data-component="ProductPriceFields">
+    <div className="adm-section-card" data-component="ProductPriceFields">
       <AdminTextField
         label="Price"
         owner="Shopify"

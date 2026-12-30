@@ -25,7 +25,7 @@ export function OwnershipLabel({
         {required ? <span className="adm-label__required">*</span> : null}
         {labelHelp(help)}
       </span>
-      <span className={owner === "Shopify" ? "adm-label__owner text-[var(--adm-accent)]" : "adm-label__owner text-[var(--adm-subtle)]"}>
+      <span data-owner={owner} className={owner === "Shopify" ? "adm-label__owner text-[var(--adm-accent)]" : "adm-label__owner text-[var(--adm-subtle)]"}>
         {owner}
       </span>
     </span>

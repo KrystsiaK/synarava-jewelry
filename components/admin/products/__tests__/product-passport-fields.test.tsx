@@ -17,7 +17,7 @@ describe("ProductPassportFields", () => {
       />,
     );
 
-    expect(screen.getByText("Product parameters")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Product parameters" })).toBeInTheDocument();
     expect(screen.getByLabelText("Chain length")).toHaveValue(18);
 
     const dimensions = screen.getByRole("button", { name: "Dimensions & fit" })

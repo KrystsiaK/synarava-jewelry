@@ -1,4 +1,6 @@
-import { AdminHelp } from "@/components/synarava-cms";
+import { ArrowDownToLine } from "lucide-react";
+
+import { AdminSectionCard } from "@/components/synarava-cms";
 import type { ShopifyProductFact } from "@/lib/shopify/product-facts";
 import {
   isShopifyOwnedCharacteristicKey,
@@ -28,32 +30,22 @@ export function ShopifyProductFactsPanel({
   const verificationFacts = facts.filter(isVerificationFact);
 
   return (
-    <section
+    <AdminSectionCard
       data-component="ShopifyProductFactsPanel"
-      className="grid gap-3 border border-[var(--adm-border)] p-4"
+      icon={ArrowDownToLine}
+      title="Last pull from Shopify"
+      help="Facts read from Shopify that are not edited here: category attributes, unit weight, country of origin. Material, care, finish and fit are edited in Product specs. Refresh with Pull."
     >
-      <div>
-        <p className="adm-label-row">
-          <span className="adm-label">Last Pull from Shopify</span>
-          <AdminHelp>
-            Verification of Pull projections that are not edited above (category taxonomy
-            attributes, unit weight, country of origin, and other remote facts). Edit material,
-            care, finish, wrist fit, and related `custom.*` fields in Shopify product specs.
-            Vendor, product type, and category are on this Product tab. Refresh with Pull.
-          </AdminHelp>
-        </p>
-      </div>
-
       {!linked ? (
         <p className="text-sm text-[var(--adm-muted)]">
           Link this product to Shopify and Pull to see remote facts here.
         </p>
       ) : verificationFacts.length === 0 ? (
         <p className="text-sm text-[var(--adm-muted)]">
-          No extra Pull projections beyond the editable Shopify product specs above.
+          No extra Pull projections beyond the editable product specs.
         </p>
       ) : (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="grid gap-3 text-sm grid-cols-2">
           {verificationFacts.map((fact) => (
             <div key={fact.key} className="grid gap-0.5">
               <dt className="adm-label">{fact.label}</dt>
@@ -62,6 +54,6 @@ export function ShopifyProductFactsPanel({
           ))}
         </dl>
       )}
-    </section>
+    </AdminSectionCard>
   );
 }
