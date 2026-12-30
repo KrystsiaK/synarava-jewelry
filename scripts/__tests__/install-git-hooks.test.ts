@@ -94,4 +94,16 @@ describe("install-git-hooks.mjs", () => {
     const absoluteHooks = hooksDir.startsWith("/") ? hooksDir : join(worktree, hooksDir);
     expect(existsSync(join(absoluteHooks, "pre-push"))).toBe(true);
   });
+
+  it("pre-push hides the pushing repository from the tests it runs", () => {
+    const dir = makeTempRepo();
+    mkdirSync(join(dir, "bin"));
+    writeFileSync(join(dir, "bin/pnpm"), '#!/bin/sh\necho "GIT_DIR=${GIT_DIR:-unset}"\n', { mode: 0o755 });
+    const output = execFileSync("bash", [PRE_PUSH_SRC], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, SKIP_GIT_HOOKS: "", GIT_DIR: join(dir, ".git"), PATH: `${join(dir, "bin")}:${process.env.PATH}` },
+    });
+    expect(output).toContain("GIT_DIR=unset");
+  });
 });
