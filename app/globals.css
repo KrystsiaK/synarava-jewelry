@@ -8309,8 +8309,9 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
 .adm-glass.adm-pe .adm-section-tab { min-height: 36px; padding: 0 10px; border-radius: 999px; color: var(--adm-muted); }
 .adm-glass.adm-pe .adm-section-tab__label { font-size: 14px; font-weight: 500; }
 .adm-glass.adm-pe .adm-section-tab__icon { display: none; }
-.adm-glass.adm-pe .adm-section-tab__glyph { position: static; }
-.adm-glass.adm-pe .adm-section-tab__signals { top: 5px; right: 3px; }
+/* The dot follows the word: a pill has no corner to pin it to. */
+.adm-glass.adm-pe .adm-section-tab__glyph { display: contents; }
+.adm-glass.adm-pe .adm-section-tab__signals { position: static; order: 1; gap: 6px; margin-left: 2px; }
 .adm-glass.adm-pe .adm-section-tab__dot { box-shadow: none; }
 .adm-glass.adm-pe .adm-section-tabs__bar .adm-section-tab[aria-selected="true"] .adm-section-tab__dot { box-shadow: 0 0 0 2px #fff; }
 /* Same gradient whatever the tab's tone: the dot says "conflict". No shadow: the scrolling strip would clip it. */
