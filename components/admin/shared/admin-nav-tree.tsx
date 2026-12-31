@@ -3,6 +3,7 @@
 import {
   useEffect,
   useState,
+  useReducer,
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -155,9 +156,10 @@ export function AdminNavTree({
     }
   }
 
-  // A client-side route change moves the hash without a hashchange event.
+  // A client-side route change moves the hash without a hashchange event: read it again.
+  const [, refreshHash] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    const frame = window.requestAnimationFrame(refreshHash);
     return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
 

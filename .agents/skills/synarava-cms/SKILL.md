@@ -63,7 +63,7 @@ When the user says **общий компонент**, **shared control**, or **l
 | Long copy (preview + Edit modal) | `AdminRichTextField` (default). `AdminLongTextField` is legacy plain-only. |
 | Collapsible section (chevron) | `AdminCollapsiblePanel` |
 | Rounded shell + optional sticky header | `AdminPanel` (`.Root` / `.Header` / `.Body`) |
-| Admin sidebar tree (config + router sync) | `AdminNavTree` / `buildAdminNavItems` |
+| Admin sidebar tree (config + router sync) | `AdminNavTree` / `buildAdminNavItems` — every item needs an `icon` and, except Overview, a `group` (`Shop` / `Site` / `System`) |
 | Editor section card (icon, title, help, owner) | `AdminSectionCard` / `AdminSectionHeading` |
 | Section tabs + content well | `AdminSectionTabs` — one compact row. Each language button is its own hue (tint at rest, solid when selected). `AdminLocaleTabs` paints a 3px border of that color on the enclosing panel or form. Section tabs color their background |
 | Dense entity list shell | `AdminEntityList` (`.Root` / `.Header` / `.Row` / `.LoadMore`) |
