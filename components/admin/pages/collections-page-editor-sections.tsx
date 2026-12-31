@@ -1,16 +1,17 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
+import { LayoutGrid, Megaphone, PanelTop, Quote, ShoppingBag } from "lucide-react";
 
 import {
-  AdminCollapsiblePanel,
   AdminHelp,
   AdminHrefField,
   AdminOrderedList,
   AdminRichTextField,
-  AdminSelectField,
+  AdminSectionCard,
   AdminTextField,
 } from "@/components/synarava-cms";
+import { PagePickRow } from "@/components/admin/pages/page-pick-row";
 import type { HomeArchiveCollectionOption } from "@/components/admin/pages/home-page-editor-sections";
 
 export type CollectionsPageDraftFields = {
@@ -61,7 +62,7 @@ export function CollectionsPageEditorSections({
 }: Props) {
   return (
     <>
-      <AdminCollapsiblePanel title="01 / Page header" defaultOpen>
+      <AdminSectionCard icon={PanelTop} title="Page header" collapsible defaultOpen>
         <div className="grid gap-4">
           <AdminTextField
             label="Eyebrow"
@@ -84,7 +85,7 @@ export function CollectionsPageEditorSections({
             onChange={(value) => updateField("body", value)}
             placeholder="Explore Synarava through collections shaped by material, form and character."
           />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="adm-pe-fields">
             <AdminTextField
               label="Opening label"
               help={<AdminHelp>Small line on the hero image (default: Opening world).</AdminHelp>}
@@ -108,9 +109,9 @@ export function CollectionsPageEditorSections({
             />
           </div>
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="02 / Collections on this page" defaultOpen>
+      <AdminSectionCard icon={LayoutGrid} title="Collections on this page" collapsible>
         <div className="grid gap-4">
           <AdminOrderedList
             label="Collections"
@@ -128,29 +129,33 @@ export function CollectionsPageEditorSections({
             minItems={0}
             createItem={() => ""}
             addLabel="Add collection"
-            renderItem={(collectionId, { index }) => (
-              <AdminSelectField
-                label={`Collection ${index + 1}`}
-                name="archiveCollectionIds"
-                value={collectionId}
-                onChange={(event) =>
-                  setArchiveCollectionIds((current) =>
-                    current.map((id, slot) => (slot === index ? event.target.value : id)),
-                  )
-                }
-              >
-                <option value="">Select a collection</option>
-                {collectionOptions.map((collection) => (
-                  <option
-                    key={collection.id}
-                    value={collection.id}
-                    disabled={collection.id !== collectionId && archiveCollectionIds.includes(collection.id)}
-                  >
-                    {collection.title} · /{collection.slug}
-                  </option>
-                ))}
-              </AdminSelectField>
-            )}
+            showItemControls={false}
+            renderItem={(collectionId, controls) => {
+              const collection = collectionOptions.find((item) => item.id === collectionId);
+              return (
+                <PagePickRow
+                  label={`Collection ${controls.index + 1}`}
+                  name="archiveCollectionIds"
+                  value={collectionId}
+                  onChange={(next) =>
+                    setArchiveCollectionIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? next : id)),
+                    )
+                  }
+                  options={collectionOptions}
+                  emptyLabel="Select a collection"
+                  disabledIds={archiveCollectionIds}
+                  photo={collection?.image}
+                  title={collection?.title ?? collectionId}
+                  meta={collection ? `/${collection.slug}` : ""}
+                  canMoveUp={controls.canMoveUp}
+                  canMoveDown={controls.canMoveDown}
+                  onMoveUp={controls.moveUp}
+                  onMoveDown={controls.moveDown}
+                  onRemove={controls.remove}
+                />
+              );
+            }}
           />
           <AdminTextField
             label="Collection card link label"
@@ -166,10 +171,10 @@ export function CollectionsPageEditorSections({
             placeholder="Explore collection"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="03 / Bottom callout" defaultOpen>
-        <div className="grid gap-4 md:grid-cols-2">
+      <AdminSectionCard icon={Megaphone} title="Bottom callout" collapsible>
+        <div className="adm-pe-fields">
           <AdminTextField
             label="Callout eyebrow"
             value={draft.calloutEyebrow}
@@ -202,10 +207,10 @@ export function CollectionsPageEditorSections({
             placeholder="/shop"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="04 / Collection page buttons" defaultOpen>
-        <div className="grid gap-4 md:grid-cols-2">
+      <AdminSectionCard icon={ShoppingBag} title="Collection page buttons" collapsible>
+        <div className="adm-pe-fields">
           <AdminTextField
             label="Shop button"
             help="Default for every collection detail hero when that collection’s Hero CTA label is empty (dictionary: Shop products)."
@@ -248,10 +253,10 @@ export function CollectionsPageEditorSections({
             placeholder="Shop all products"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="05 / Manifesto & story chrome" defaultOpen>
-        <div className="grid gap-4 md:grid-cols-2">
+      <AdminSectionCard icon={Quote} title="Manifesto & story chrome" collapsible>
+        <div className="adm-pe-fields">
           <AdminTextField
             label="Manifesto eyebrow"
             help={
@@ -302,10 +307,10 @@ export function CollectionsPageEditorSections({
             placeholder="Accent code"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="06 / Products in this collection" defaultOpen>
-        <div className="grid gap-4 md:grid-cols-2">
+      <AdminSectionCard icon={LayoutGrid} title="Products in this collection" collapsible>
+        <div className="adm-pe-fields">
           <AdminTextField
             label="Catalog eyebrow"
             help={<AdminHelp>Word before the collection name above the product grid (default: Catalogue).</AdminHelp>}
@@ -321,7 +326,7 @@ export function CollectionsPageEditorSections({
             placeholder="Products in this Collection"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
     </>
   );
 }

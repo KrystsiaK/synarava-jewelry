@@ -35,26 +35,23 @@ test.describe("Admin pages CRUD", () => {
     const testPage = await createTestPage(runId, { status: "DRAFT" });
 
     await page.goto("/admin/pages");
-    const row = page
-      .locator("div")
-      .filter({ hasText: testPage.slug })
-      .filter({ has: page.getByRole("button", { name: "Details" }) })
-      .last();
+    const row = page.locator(".adm-catalog-card").filter({ hasText: testPage.slug });
+    const status = row.locator('[data-role="workflow-status"]');
 
     await row.getByRole("button", { name: "Publish" }).click();
     await page.getByRole("button", { name: "Publish page" }).click();
-    await expect(row.locator(".adm-badge-published")).toHaveText("PUBLISHED");
+    await expect(status).toHaveText("Published");
 
     await row.getByRole("button", { name: "Draft" }).click();
     await page.getByRole("button", { name: "Move to draft" }).click();
-    await expect(row.locator(".adm-badge-draft")).toHaveText("DRAFT");
+    await expect(status).toHaveText("Draft");
 
     await row.getByRole("button", { name: "Archive" }).click();
     await page.getByRole("button", { name: "Archive page" }).click();
-    await expect(row.locator(".adm-badge-draft")).toHaveText("ARCHIVED");
+    await expect(status).toHaveText("Archived");
 
-    await row.getByRole("button", { name: "Delete page" }).click();
-    await page.getByRole("button", { name: "Да, удалить страницу" }).click();
+    await row.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Delete permanently" }).click();
     // Scoped to the pages table, not the whole page: the success toast also
     // echoes the slug and stays mounted after the row is gone.
     await expect(page.locator('[data-component="PagesCms"]').getByText(testPage.slug)).toHaveCount(0);

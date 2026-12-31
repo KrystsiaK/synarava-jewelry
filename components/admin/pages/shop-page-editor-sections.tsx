@@ -1,9 +1,11 @@
 "use client";
 
+import { LayoutGrid, ListFilter, Sparkles } from "lucide-react";
+
 import {
-  AdminCollapsiblePanel,
   AdminHelp,
   AdminRichTextField,
+  AdminSectionCard,
   AdminTextField,
 } from "@/components/synarava-cms";
 import type { ShopPageCopyKey } from "@/lib/content/shop-page-copy";
@@ -18,7 +20,7 @@ type Props = {
 export function ShopPageEditorSections({ draft, updateField }: Props) {
   return (
     <>
-      <AdminCollapsiblePanel title="New arrivals" defaultOpen>
+      <AdminSectionCard icon={Sparkles} title="New arrivals" collapsible defaultOpen>
         <div className="grid gap-4">
           <AdminTextField
             label="New arrivals heading"
@@ -42,9 +44,9 @@ export function ShopPageEditorSections({ draft, updateField }: Props) {
             placeholder="View all"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="Shop by product type" defaultOpen>
+      <AdminSectionCard icon={LayoutGrid} title="Shop by product type" collapsible>
         <div className="grid gap-4">
           <AdminTextField
             label="Product type heading"
@@ -61,10 +63,10 @@ export function ShopPageEditorSections({ draft, updateField }: Props) {
             placeholder="Find what you’re looking for, from jewellery to everyday accessories"
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="Product filtering" defaultOpen>
-        <div className="grid gap-4 md:grid-cols-2">
+      <AdminSectionCard icon={ListFilter} title="Product filtering" collapsible>
+        <div className="adm-pe-fields">
           <AdminTextField
             label="Filter eyebrow"
             help={<AdminHelp>Small label above the filter row (“Find the right product”).</AdminHelp>}
@@ -80,7 +82,7 @@ export function ShopPageEditorSections({ draft, updateField }: Props) {
             placeholder="Showing"
           />
           <AdminRichTextField
-            className="md:col-span-2"
+            className="adm-pe-wide"
             label="Filter description"
             help={<AdminHelp>Sentence under the filter eyebrow.</AdminHelp>}
             value={draft.shopFiltersDescription}
@@ -113,7 +115,7 @@ export function ShopPageEditorSections({ draft, updateField }: Props) {
             placeholder="More filters"
           />
           <AdminTextField
-            className="md:col-span-2"
+            className="adm-pe-wide"
             label="Search placeholder"
             help={<AdminHelp>Placeholder and accessible name of the product search field.</AdminHelp>}
             value={draft.shopFiltersSearchPlaceholder}
@@ -121,17 +123,7 @@ export function ShopPageEditorSections({ draft, updateField }: Props) {
             placeholder="Search products"
           />
         </div>
-      </AdminCollapsiblePanel>
-
-      <AdminCollapsiblePanel title="Hero product count" defaultOpen>
-        <AdminTextField
-          label="Products available label"
-          help={<AdminHelp>Words after the red count in the hero, for example “products available”. The number stays automatic. Leave blank to use this language’s singular and plural.</AdminHelp>}
-          value={draft.shopAvailableCountLabel}
-          onChange={(event) => updateField("shopAvailableCountLabel", event.target.value)}
-          placeholder="products available"
-        />
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
     </>
   );
 }

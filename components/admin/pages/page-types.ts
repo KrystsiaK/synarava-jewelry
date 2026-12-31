@@ -3,7 +3,7 @@ import type { ShopPageCopy } from "@/lib/content/shop-page-copy";
 
 export type PageRowAction = {
   page: SavedPagePayload;
-  action: "publish" | "draft" | "archive";
+  action: "publish" | "draft" | "archive" | "delete";
 };
 
 export type EditablePageCopy = {

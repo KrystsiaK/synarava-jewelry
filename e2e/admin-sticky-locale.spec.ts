@@ -13,7 +13,7 @@ test.describe("Admin locale workspace", () => {
     await page.goto(`/admin/pages/${testPage.slug}`);
 
     const content = page.locator(".admin-content");
-    const tabs = page.locator(".adm-locale-workspace-header");
+    const tabs = page.locator(".adm-section-tabs__bar");
     await content.evaluate((element) => { element.scrollTop = 900; });
     await expect(tabs).toBeVisible();
 

@@ -11,11 +11,13 @@ export function CatalogRowActions({
   status,
   onDetails,
   onAction,
+  hideDelete = false,
 }: {
-  noun: "product" | "collection";
+  noun: "product" | "collection" | "page";
   status: string;
   onDetails: () => void;
   onAction: (action: CatalogRowAction) => void;
+  hideDelete?: boolean;
 }) {
   return (
     <div className="adm-catalog-card__actions">
@@ -53,14 +55,16 @@ export function CatalogRowActions({
           <AdminIcon name="archive" />
         </AdminIconButton>
       )}
-      <AdminIconButton
-        label="Delete"
-        tooltip={`Permanently delete this ${noun}`}
-        tone="danger"
-        onClick={() => onAction("delete")}
-      >
-        <AdminIcon name="trash" />
-      </AdminIconButton>
+      {hideDelete ? null : (
+        <AdminIconButton
+          label="Delete"
+          tooltip={`Permanently delete this ${noun}`}
+          tone="danger"
+          onClick={() => onAction("delete")}
+        >
+          <AdminIcon name="trash" />
+        </AdminIconButton>
+      )}
     </div>
   );
 }

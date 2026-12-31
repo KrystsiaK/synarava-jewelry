@@ -1,7 +1,9 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
+import Link from "next/link";
+import { FileText, Globe, Image as ImageIcon, Languages, PanelTop, Quote, Search, Type } from "lucide-react";
 
 import {
   savePageAction,
@@ -10,27 +12,29 @@ import {
 } from "@/app/admin/actions/pages";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
 import { AdminErrorState } from "@/components/admin/shared/admin-error-state";
-import { ImageFileField } from "@/components/admin/shared/image-file-field";
 import { useAdminFormValidation } from "@/components/admin/shared/admin-form-validation";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
-import { pageStatusLabel } from "@/components/admin/pages/page-helpers";
+import { pageFallbackIcon, pageListTitle, pageStatusLabel } from "@/components/admin/pages/page-helpers";
 import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
-import { HardDriveUpload, RefreshCw } from "lucide-react";
-
+import { ImageFileField } from "@/components/admin/shared/image-file-field";
+import { PageDocumentSections } from "@/components/admin/pages/page-document-sections";
+import { dirtyPageLocales, snapshotPageForm } from "@/components/admin/pages/page-form-snapshot";
+import { useSyncedState } from "@/components/admin/shared/use-synced-state";
+import { useUnsavedLeaveGuard } from "@/components/admin/products/use-unsaved-leave-guard";
 import {
-  AdminAlert,
-  AdminCollapsiblePanel,
+  AdminEditorShell,
   AdminHelp,
   AdminHrefField,
-  AdminIconButton,
-  AdminListWorkspace,
-  AdminOrderedList,
-  AdminOrderedListItemActions,
   AdminRichTextField,
+  AdminSectionCard,
   AdminSelectField,
   AdminSerpPreview,
   AdminTextField,
 } from "@/components/synarava-cms";
+import { pageLocaleReadiness } from "@/lib/pages/localization";
+import { formatAdminDateTime } from "@/lib/format/admin-date";
+import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
+import { productConflictCount } from "@/components/admin/products/product-list-signals";
 import { localePath } from "@/lib/i18n/routing";
 import {
   resolveSerpDescription,
@@ -44,10 +48,11 @@ import {
   writePageEditorDraftSnapshot,
 } from "@/lib/admin/page-editor-draft-snapshot";
 import { isStaleDeploymentError } from "@/lib/admin/stale-deployment";
+import { getAdminScrollRoot } from "@/lib/admin/preserve-scroll";
 import { adminLocaleFieldName } from "@/lib/i18n/admin-locale-fields";
 import type { AdminTranslationLocale } from "@/lib/i18n/admin-translation-locales";
 import type { EditablePageContent, EditablePageCopy } from "@/components/admin/pages/page-types";
-import { HomePageEditorSections, type HomeArchiveCollectionOption, type HomeEditProductOption, type HomePageEditorSectionsProps, type MaterialDraft } from "@/components/admin/pages/home-page-editor-sections";
+import { HomePageEditorSections, INITIAL_HOME_SECTION_OPEN, type HomeArchiveCollectionOption, type HomeEditProductOption, type HomePageEditorSectionsProps, type HomeSectionCardKey, type MaterialDraft } from "@/components/admin/pages/home-page-editor-sections";
 import { CollectionsPageEditorSections } from "@/components/admin/pages/collections-page-editor-sections";
 import { ShopPageEditorSections } from "@/components/admin/pages/shop-page-editor-sections";
 import { SHOP_PAGE_COPY_KEYS, shopPageCopyFromRecord, type ShopPageCopyKey } from "@/lib/content/shop-page-copy";
@@ -64,6 +69,7 @@ import {
 } from "@/lib/content/legal-sections";
 import { SERVICE_SECTIONS, type ServicePageSlug } from "@/lib/content/service-page-defaults";
 import { isBuiltInPage } from "@/lib/content/built-in-pages";
+import { resolveHomeSectionVisibility } from "@/lib/content/home-sections";
 import { DEFAULT_HOME_EDIT_PRODUCT_TITLES } from "@/lib/content/home-edit-section";
 import {
   MAX_HOME_LEXICON_MATERIALS,
@@ -374,12 +380,35 @@ function HiddenLocaleFields({
   );
 }
 
+function homeSectionsOnSite(form: HTMLFormElement | null) {
+  if (!form) return 0;
+  return [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"][name$="SectionEnabled"]')]
+    .filter((input) => input.checked).length;
+}
+
+/** Sticky Save focus scrolls the admin pane to the button's layout position. */
+function restoreKeptAdminScroll(top: number | null) {
+  if (top === null) return;
+  const root = getAdminScrollRoot();
+  if (root) root.scrollTop = top;
+}
+
+const EMPTY_PAGE_CONFLICT_SIGNALS: CatalogConflictSignals = {
+  state: "unknown",
+  totalCount: null,
+  checkedAt: null,
+  products: {},
+  recentlyUpdatedProducts: {},
+};
+
 export function PageEditor({
   page,
   productOptions = [],
   collectionOptions = [],
   onUpdated,
   translationLocales = DEFAULT_TRANSLATION_LOCALES,
+  initialConflictSignals,
+  serpHost,
 }: {
   page: SavedPagePayload;
   productOptions?: HomeEditProductOption[];
@@ -387,9 +416,15 @@ export function PageEditor({
   onUpdated?: (page: SavedPagePayload) => void;
   /** Every non-English locale to render a tab for. Defaults to Portuguese only, matching every editor's behavior before the registry drove this. */
   translationLocales?: AdminTranslationLocale[];
+  initialConflictSignals?: CatalogConflictSignals;
+  /** Public host for the search preview. Passed from the server so SSR and the browser render the same URL. */
+  serpHost?: string;
 }) {
+  const [conflictSignals] = useSyncedState(initialConflictSignals ?? EMPTY_PAGE_CONFLICT_SIGNALS);
   const [state, setState] = useState<PageActionState>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [homeSectionOpen, setHomeSectionOpen] = useState(INITIAL_HOME_SECTION_OPEN);
+  const keptScrollTop = useRef<number | null>(null);
   const [staleDeployment, setStaleDeployment] = useState(false);
   const [draftPreserved, setDraftPreserved] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -607,6 +642,52 @@ export function PageEditor({
   const draft = draftByLocale[activeLocale];
   const isEn = activeLocale === SOURCE_LOCALE;
   const activeLabel = tabs.find((tab) => tab.code === activeLocale)?.label ?? activeLocale;
+  const [finalCtaForcedOpen, setFinalCtaForcedOpen] = useState(false);
+  const snapshotRef = useRef<Record<string, string>>({});
+  const [dirtyLocales, setDirtyLocales] = useState<Set<string>>(new Set());
+  const [homeOnSite, setHomeOnSite] = useState(() =>
+    Object.values(resolveHomeSectionVisibility(content)).filter(Boolean).length,
+  );
+  const translationCodes = translationLocales.map(({ code }) => code);
+
+  function refreshDirty() {
+    const form = formRef.current;
+    if (!form) return;
+    const current = snapshotPageForm(form);
+    setDirtyLocales(dirtyPageLocales(current, snapshotRef.current, translationCodes));
+    if (page.slug === "home") setHomeOnSite(homeSectionsOnSite(form));
+  }
+
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    snapshotRef.current = snapshotPageForm(form);
+    setDirtyLocales(new Set());
+    // A microtask can run before React commits a controlled field. The dirty
+    // re-render then writes the previous value back and the keystroke is lost.
+    let timer = 0;
+    const onChange = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => refreshDirty(), 0);
+    };
+    form.addEventListener("input", onChange);
+    form.addEventListener("change", onChange);
+    return () => {
+      window.clearTimeout(timer);
+      form.removeEventListener("input", onChange);
+      form.removeEventListener("change", onChange);
+    };
+    // Snapshot once the loaded form is on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.id]);
+
+  useEffect(() => {
+    refreshDirty();
+    // Controlled draft updates write hidden fields after render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftByLocale, handleByLocale, editProductIds, finalCtaProductIds, archiveCollectionIds, contactEnabled]);
+
+  const { leaveModal } = useUnsavedLeaveGuard(dirtyLocales.size > 0);
 
   function updateField<K extends keyof PageLocaleDraft>(key: K, value: PageLocaleDraft[K]) {
     setDraftByLocale((prev) => ({ ...prev, [activeLocale]: { ...prev[activeLocale], [key]: value } }));
@@ -791,7 +872,13 @@ export function PageEditor({
           // Must run before remount (`key={page.updatedAt}`) clears the file input —
           // otherwise Current keeps the pre-upload URL and the next save can write it back.
           syncMaterialImagesFromContent(saved);
+          restoreKeptAdminScroll(keptScrollTop.current);
           onUpdated?.(result.page);
+          queueMicrotask(() => {
+            if (!formRef.current) return;
+            snapshotRef.current = snapshotPageForm(formRef.current);
+            setDirtyLocales(new Set());
+          });
         }
       } catch (error) {
         setConfirmOpen(false);
@@ -821,7 +908,7 @@ export function PageEditor({
     setState({});
     if (!contactEnabled) {
       validation.showFieldErrors({});
-      setConfirmOpen(true);
+      openSaveConfirm();
       return;
     }
 
@@ -838,81 +925,147 @@ export function PageEditor({
       errors.finalContactEmail = OPTIONAL_EMAIL_ERROR;
     }
     validation.showFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-    setConfirmOpen(true);
+    if (Object.keys(errors).length > 0) {
+      setFinalCtaForcedOpen(true);
+      const fieldName = errors.finalContactEmail ? "finalContactEmail" : "finalContactLabel";
+      queueMicrotask(() => {
+        const field = formRef.current?.querySelector<HTMLElement>(`[name="${fieldName}"], [data-validation-for="${fieldName}"]`);
+        field?.scrollIntoView({ block: "center" });
+      });
+      return;
+    }
+    openSaveConfirm();
   }
+
+  function rememberSaveScroll(target: EventTarget | null) {
+    if (!(target instanceof Element) || target.closest('[role="dialog"]')) return;
+    const button = target.closest("button");
+    if (!button) return;
+    const label = button.getAttribute("aria-label") ?? "";
+    const isSave = button.getAttribute("data-component") === "SaveButtons" || label === "Save changes";
+    if (!isSave) return;
+    keptScrollTop.current = getAdminScrollRoot()?.scrollTop ?? 0;
+  }
+
+  function restoreSaveScroll() {
+    restoreKeptAdminScroll(keptScrollTop.current);
+    window.requestAnimationFrame(() => {
+      restoreKeptAdminScroll(keptScrollTop.current);
+      window.requestAnimationFrame(() => restoreKeptAdminScroll(keptScrollTop.current));
+    });
+  }
+
+  function openSaveConfirm() {
+    setConfirmOpen(true);
+    restoreSaveScroll();
+  }
+
+  const published = pageStatusLabel(page) === "PUBLISHED";
+  const localeProgress = Object.fromEntries(tabs.map((tab) => {
+    const readiness = pageLocaleReadiness(
+      {
+        slug: page.slug,
+        title: draftByLocale[SOURCE_LOCALE]?.title ?? page.title,
+        excerpt: draftByLocale[SOURCE_LOCALE]?.excerpt ?? page.excerpt,
+        seoTitle: draftByLocale[SOURCE_LOCALE]?.seoTitle ?? page.seoTitle,
+        seoDescription: draftByLocale[SOURCE_LOCALE]?.seoDescription ?? page.seoDescription,
+        content: {
+          ...(page.content && typeof page.content === "object" ? page.content as Record<string, unknown> : {}),
+          ...draftByLocale[SOURCE_LOCALE],
+        },
+        translations: translationLocales.map(({ code }) => ({
+          locale: code,
+          title: draftByLocale[code]?.title ?? "",
+          excerpt: draftByLocale[code]?.excerpt ?? "",
+          seoTitle: draftByLocale[code]?.seoTitle ?? "",
+          seoDescription: draftByLocale[code]?.seoDescription ?? "",
+          content: draftByLocale[code] ?? {},
+        })),
+      },
+      tab.code,
+      { published },
+    );
+    return [tab.code, readiness.percent];
+  }));
+  const pageConflict = conflictSignals.products[page.id];
+  const conflictCount = pageConflict ? productConflictCount(pageConflict) : 0;
+  const heroImage = typeof content.heroImage === "string" ? content.heroImage : null;
+  const openOnSitePath = localePath(
+    activeLocale,
+    isHomePage ? "/" : `/${(isEn ? page.slug : handleByLocale[activeLocale] || page.slug).trim() || page.slug}`,
+  );
+  const sectionCount = isLegalDocumentPage ? draft.legalSections.length : draft.serviceSections.length;
+  const aside = isHomePage
+    ? `${homeOnSite} of 6 sections on site`
+    : (isLegalDocumentPage || isServicePage)
+      ? `${sectionCount} section${sectionCount === 1 ? "" : "s"}`
+      : undefined;
 
   return (
     // Collapsed panels use visibility:hidden; native constraints cannot focus
     // those fields (e.g. type=email). noValidate + useAdminFormValidation show
     // field chrome instead of the browser's unfocusable-control error.
-    <form data-component="PageEditor" ref={formRef} action={formAction} noValidate>
+    <form
+      data-component="PageEditor"
+      ref={formRef}
+      action={formAction}
+      noValidate
+      className="grid gap-4 adm-glass adm-pe"
+      onPointerDownCapture={(event: PointerEvent<HTMLFormElement>) => rememberSaveScroll(event.target)}
+      onKeyDownCapture={(event: KeyboardEvent<HTMLFormElement>) => {
+        if (event.key === "Enter" || event.key === " ") rememberSaveScroll(event.target);
+      }}
+    >
       <input type="hidden" name="pageId" value={page.id} />
       <input type="hidden" name="slug" value={page.slug} />
       <HiddenLocaleFields draftByLocale={draftByLocale} />
 
-      <AdminListWorkspace.Root>
-        <AdminListWorkspace.Header
-          tag="[ EDIT PAGE ]"
-          title={page.title}
-          meta={`/${page.slug}`}
-          actions={
-            <AdminIconButton
-              label={isPending ? "Saving page" : "Save page"}
-              tooltip={
-                isPending
-                  ? "Saving page…"
-                  : "Save page copy and publishing state. Published pages may update the site immediately."
-              }
-              disabled={isPending}
-              onClick={requestSave}
-            >
-              {isPending ? (
-                <RefreshCw className="size-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <HardDriveUpload className="size-3.5" strokeWidth={2} aria-hidden="true" />
-              )}
-            </AdminIconButton>
-          }
-        >
+      <AdminEditorShell
+        backHref="/admin/pages"
+        backLabel="Back to pages"
+        noun="page"
+        name={pageListTitle(page)}
+        slug={page.slug}
+        photoUrl={heroImage}
+        icon={pageFallbackIcon(page.slug)}
+        workflowState={pageStatusLabel(page)}
+        pending={isPending}
+        dirty={dirtyLocales.size > 0}
+        onSave={requestSave}
+        error={state.error}
+        locales={
           <AdminLocaleTabs
             embedded
             active={activeLocale}
             onSelect={selectLocale}
             locales={tabs}
+            progress={localeProgress}
+            dirtyLocales={dirtyLocales}
           />
-        </AdminListWorkspace.Header>
-
-        <AdminListWorkspace.Body className="grid gap-5">
-        <AdminAlert message={state.error} />
-
+        }
+        aside={aside}
+        status={
+          conflictCount > 0 ? (
+            <Link
+              href={`/admin/translations?entityType=PAGE&entityId=${page.id}`}
+              className="adm-btn-secondary"
+              data-attention="true"
+            >
+              {conflictCount} conflict{conflictCount === 1 ? "" : "s"}
+            </Link>
+          ) : null
+        }
+        actions={
+          published && page.slug !== "manifesto" ? (
+            <a href={openOnSitePath} className="adm-btn-secondary" target="_blank" rel="noreferrer">
+              Open on site
+            </a>
+          ) : null
+        }
+      >
+        <div className="adm-pe-grid">
+          <div className="adm-pe-main">
         {isHomePage ? (
-          <>
-          <AdminTextField
-            label="SEO title"
-            help={<AdminHelp>Optional search-engine result title. Blank uses the page title.</AdminHelp>}
-            value={draft.seoTitle}
-            warning={seoTitleWarning(draft.seoTitle)}
-            onChange={(event) => updateField("seoTitle", event.target.value)}
-          />
-          <AdminRichTextField
-            label="Search summary"
-            help={<AdminHelp>Fallback search description when SEO description is blank. Not shown in the hero.</AdminHelp>}
-            value={draft.excerpt}
-            onChange={(value) => updateField("excerpt", value)}
-          />
-          <AdminRichTextField
-            label="SEO description"
-            help={<AdminHelp>Optional search-engine result description. Blank uses the search summary.</AdminHelp>}
-            value={draft.seoDescription}
-            warning={seoDescriptionWarning(draft.seoDescription)}
-            onChange={(value) => updateField("seoDescription", value)}
-          />
-          <AdminSerpPreview
-            title={resolveSerpTitle(draft.seoTitle, draft.title)}
-            description={resolveSerpDescription(draft.seoDescription, draft.excerpt)}
-            path={localePath(activeLocale, "/")}
-          />
             <HomePageEditorSections
               key={new Date(page.updatedAt).toISOString()}
               content={content}
@@ -931,6 +1084,10 @@ export function PageEditor({
               archiveCollectionIds={archiveCollectionIds}
               setArchiveCollectionIds={setArchiveCollectionIds}
               collectionOptions={collectionOptions}
+              sectionOpen={homeSectionOpen}
+              onSectionOpenChange={(section: HomeSectionCardKey, open: boolean) => {
+                setHomeSectionOpen((current) => ({ ...current, [section]: open }));
+              }}
               contactEnabled={contactEnabled}
               setContactEnabled={(next) => {
                 setContactEnabled(next);
@@ -942,135 +1099,121 @@ export function PageEditor({
               contactEmailError={validation.fieldErrors.finalContactEmail}
               contactEmailErrorId={validation.fieldErrorId("finalContactEmail")}
               contactEmailFieldProps={validation.fieldProps("finalContactEmail")}
+              finalCtaForcedOpen={finalCtaForcedOpen}
             />
-          </>
         ) : null}
 
-        {!isHomePage && !isEn && !isBuiltInPage(page.slug) ? (
-          <AdminTextField
-            label={`URL handle (${activeLabel}, optional)`}
-            help={<AdminHelp label="URL handle guidance">Blank uses the English slug.</AdminHelp>}
-            value={handleByLocale[activeLocale] ?? ""}
-            onChange={(event) => setHandleByLocale((prev) => ({ ...prev, [activeLocale]: event.target.value }))}
-            placeholder={page.slug}
-          />
-        ) : null}
-        <div hidden>
-          {translationLocales.map(({ code }) => (
-            <input
-              key={code}
-              type="hidden"
-              readOnly
-              name={adminLocaleFieldName(code, "handle", SOURCE_LOCALE)}
-              value={handleByLocale[code] ?? ""}
-            />
-          ))}
-        </div>
-
-        {!isHomePage ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <AdminTextField
-            label="Title"
-            help={
-              titleIsMetaOnly ? (
-                <AdminHelp>Browser tab title and search-engine result title. Not shown on the page itself.</AdminHelp>
-              ) : isShopPage || isServicePage ? (
-                <AdminHelp>The big H1 heading on /{page.slug} — also sets the browser tab title.</AdminHelp>
-              ) : undefined
-            }
-            value={draft.title}
-            onChange={(event) => updateField("title", event.target.value)}
-          />
-          <div hidden={!isServicePage && isCollectionsPage}>
-            <AdminTextField
-              label="Eyebrow"
-              help={
-                isTermsPage ? (
-                  <AdminHelp>Small label above the title on /terms-and-conditions. Blank uses the default for this language.</AdminHelp>
-                ) : isServicePage ? (
-                  <AdminHelp>Small label above the H1 on /{page.slug}.</AdminHelp>
-                ) : isShopPage ? (
-                  <AdminHelp>The small red label above the heading in the “Browse the Collections” callout at the bottom of /shop.</AdminHelp>
-                ) : undefined
-              }
-              value={draft.eyebrow}
-              onChange={(event) => updateField("eyebrow", event.target.value)}
-            />
-          </div>
-        </div>
-        ) : null}
-
-        {!isHomePage ? (
-        <>
-        <AdminRichTextField
-          label="Excerpt"
-          help={
-            isTermsPage ? (
-              <AdminHelp>Paragraph under the title on /terms-and-conditions. A value saved for this language replaces the default.</AdminHelp>
-            ) : hideDeadCopyFields ? (
-              <AdminHelp>Fallback search description when SEO description is blank. Not shown on the page itself.</AdminHelp>
-            ) : undefined
-          }
-          value={draft.excerpt}
-          onChange={(value) => updateField("excerpt", value)}
-        />
-        <AdminTextField
-          label="SEO title"
-          help={
-            titleIsMetaOnly ? (
-              <AdminHelp>Optional override for the search-engine result title. Blank uses Title above.</AdminHelp>
-            ) : (
-              <AdminHelp>Optional search-engine result title. Blank uses the page title.</AdminHelp>
-            )
-          }
-          value={draft.seoTitle}
-          warning={seoTitleWarning(draft.seoTitle)}
-          onChange={(event) => updateField("seoTitle", event.target.value)}
-        />
-        <AdminRichTextField
-          label="SEO description"
-          help={<AdminHelp>Optional search-engine result description. Blank uses Excerpt.</AdminHelp>}
-          value={draft.seoDescription}
-          warning={seoDescriptionWarning(draft.seoDescription)}
-          onChange={(value) => updateField("seoDescription", value)}
-        />
-        <AdminSerpPreview
-          title={resolveSerpTitle(draft.seoTitle, draft.title)}
-          description={resolveSerpDescription(draft.seoDescription, draft.excerpt)}
-          path={localePath(
-            activeLocale,
-            `/${(isEn ? page.slug : handleByLocale[activeLocale] || page.slug).trim() || page.slug}`,
-          )}
-        />
-        </>
-        ) : null}
-
-        {!isHomePage ? (
-        <div className="grid gap-2">
-          <div className="flex items-center gap-2">
-            <span className="adm-label">Hero image</span>
-            <AdminHelp>
-              {isAboutPage
-                ? "Optional page-specific hero still, shared across languages. When Bracelet film is uploaded under Videos, that film replaces this image on /about (the image can still act as the video poster). Uploaded images are converted to optimized WebP."
-                : "Optional page-specific hero, shared across languages. Built-in pages show a neutral header when this is empty; uploaded images are converted to optimized WebP."}
-            </AdminHelp>
-          </div>
-          <ImageFileField
-            name="heroImageFile"
-            currentImageUrl={content.heroImage}
-            currentImageAlt={draft.heroImageAlt || `${page.title} hero`}
-            currentImageLabel="Current hero image"
-            previewAspect="video"
-            removeFieldName="removeHeroImage"
-          />
-          <AdminTextField
-            label="Hero image alt text"
-            value={draft.heroImageAlt}
-            onChange={(event) => updateField("heroImageAlt", event.target.value)}
-            help={<AdminHelp>Describes the hero photo for screen readers in the active language. The image file itself is shared across languages.</AdminHelp>}
-            placeholder="e.g. Soft daylight still of the page subject"
-          />
-        </div>
+        {!isHomePage && !isCollectionsPage ? (
+          <AdminSectionCard icon={PanelTop} title="Page header" collapsible defaultOpen>
+            <div className="grid gap-4">
+              <AdminTextField
+                label="Title"
+                help={
+                  isShopPage || isServicePage ? (
+                    <AdminHelp>The big H1 heading on /{page.slug} — also sets the browser tab title.</AdminHelp>
+                  ) : undefined
+                }
+                value={draft.title}
+                onChange={(event) => updateField("title", event.target.value)}
+              />
+              {!isShopPage ? (
+                <AdminTextField
+                  label="Eyebrow"
+                  help={
+                    isTermsPage ? (
+                      <AdminHelp>Small label above the title on /terms-and-conditions. Blank uses the default for this language.</AdminHelp>
+                    ) : isServicePage ? (
+                      <AdminHelp>Small label above the H1 on /{page.slug}.</AdminHelp>
+                    ) : undefined
+                  }
+                  value={draft.eyebrow}
+                  onChange={(event) => updateField("eyebrow", event.target.value)}
+                />
+              ) : null}
+              {isShopPage ? (
+                <AdminTextField
+                  label="Products available label"
+                  help={<AdminHelp>Words after the red count in the hero, for example “products available”. The number is filled in by the page. Leave blank to use this language’s singular and plural.</AdminHelp>}
+                  value={draft.shopAvailableCountLabel}
+                  onChange={(event) => updateField("shopAvailableCountLabel", event.target.value)}
+                  placeholder="products available"
+                />
+              ) : null}
+              {isAboutPage || isShopPage || isServicePage || page.slug === "privacy" ? (
+                <AdminRichTextField
+                  label={isAboutPage ? "About introduction" : isShopPage ? "Hero description" : isServicePage ? "Intro" : "Body"}
+                  help={
+                    isShopPage ? (
+                      <AdminHelp>The paragraph under the hero heading on /shop.</AdminHelp>
+                    ) : isServicePage ? (
+                      <AdminHelp>The paragraph under the heading on /{page.slug}, above the sections below.</AdminHelp>
+                    ) : undefined
+                  }
+                  value={draft.body}
+                  onChange={(value) => updateField("body", value)}
+                />
+              ) : null}
+              {!hideDeadCopyFields || isTermsPage || isShopPage || isServicePage ? (
+                <AdminRichTextField
+                  label="Excerpt"
+                  help={
+                    isTermsPage ? (
+                      <AdminHelp>Paragraph under the title on /terms-and-conditions. A value saved for this language replaces the default.</AdminHelp>
+                    ) : hideDeadCopyFields ? (
+                      <AdminHelp>Fallback search description when SEO description is blank. Not shown on the page itself.</AdminHelp>
+                    ) : undefined
+                  }
+                  value={draft.excerpt}
+                  onChange={(value) => updateField("excerpt", value)}
+                />
+              ) : null}
+              {isLegalDocumentPage && (isOfferPage || isTermsPage) ? (
+                <AdminRichTextField
+                  label="Intro paragraph"
+                  value={draft.legalIntro}
+                  onChange={(value) => updateField("legalIntro", value)}
+                />
+              ) : null}
+              {isLegalDocumentPage ? (
+                <div className="adm-pe-fields">
+                  <AdminTextField
+                    label="Last updated label"
+                    help={<AdminHelp>Per language. Leave blank to use the dictionary for that language.</AdminHelp>}
+                    value={draft.legalLastUpdatedLabel}
+                    onChange={(event) => updateField("legalLastUpdatedLabel", event.target.value)}
+                  />
+                  <AdminTextField
+                    label="Last updated"
+                    help={<AdminHelp>Shared across languages — one date, not translated copy. Type day, English month, year (for example 5 September 2026). The storefront writes the month from the dictionary of the active language.</AdminHelp>}
+                    name="legalLastUpdated"
+                    defaultValue={content.legalLastUpdated ?? ""}
+                    placeholder="e.g. 5 September 2026"
+                  />
+                </div>
+              ) : null}
+              {isAboutPage ? (
+                <div className="adm-pe-fields">
+                  <AdminTextField
+                    label="CTA label"
+                    value={draft.ctaLabel}
+                    onChange={(event) => updateField("ctaLabel", event.target.value)}
+                  />
+                  <AdminHrefField
+                    label="CTA href"
+                    help={
+                      <AdminHelp>
+                        Shared across languages — locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as `/shop`.
+                      </AdminHelp>
+                    }
+                    name="ctaHref"
+                    locale={activeLocale}
+                    defaultValue={content.ctaHref ?? ""}
+                    placeholder="/products/…"
+                  />
+                </div>
+              ) : null}
+            </div>
+          </AdminSectionCard>
         ) : null}
 
         {isCollectionsPage ? (
@@ -1084,227 +1227,345 @@ export function PageEditor({
           />
         ) : null}
 
-        {!isHomePage ? (
-        <div hidden={isCollectionsPage}>
-          <AdminRichTextField
-            label={isAboutPage ? "About introduction" : isShopPage ? "Hero description" : isServicePage ? "Intro" : "Body"}
-            help={
-              isShopPage ? (
-                <AdminHelp>The paragraph under the hero heading on /shop.</AdminHelp>
-              ) : isServicePage ? (
-                <AdminHelp>The paragraph under the heading on /{page.slug}, above the sections below.</AdminHelp>
-              ) : undefined
-            }
-            value={draft.body}
-            onChange={(value) => updateField("body", value)}
-          />
-        </div>
-        ) : null}
+        {isShopPage ? <ShopPageEditorSections draft={draft} updateField={updateField} /> : null}
 
         {isShopPage ? (
-          <ShopPageEditorSections draft={draft} updateField={updateField} />
+          <AdminSectionCard icon={PanelTop} title="Collections callout" collapsible defaultOpen>
+            <div className="grid gap-4">
+              <AdminTextField
+                label="Eyebrow"
+                help={<AdminHelp>The small red label above the heading in the “Browse the Collections” callout at the bottom of /shop.</AdminHelp>}
+                value={draft.eyebrow}
+                onChange={(event) => updateField("eyebrow", event.target.value)}
+              />
+              <AdminTextField
+                label="Collections callout heading"
+                help={<AdminHelp>The heading in the “Browse the Collections” callout at the bottom of /shop.</AdminHelp>}
+                value={draft.secondaryTitle}
+                onChange={(event) => updateField("secondaryTitle", event.target.value)}
+              />
+              <AdminTextField
+                label="Primary button label"
+                help={<AdminHelp>The button in the “Browse the Collections” callout at the bottom of /shop. Always links to /collections.</AdminHelp>}
+                value={draft.ctaLabel}
+                onChange={(event) => updateField("ctaLabel", event.target.value)}
+              />
+              <AdminRichTextField
+                label="Secondary link label"
+                help={<AdminHelp>The small link under the button (e.g. “About Synarava”). Always links to /about.</AdminHelp>}
+                value={draft.secondaryBody}
+                onChange={(value) => updateField("secondaryBody", value)}
+              />
+            </div>
+          </AdminSectionCard>
         ) : null}
 
         {isServicePage ? (
-          <section className="grid gap-4 border-t border-[var(--adm-border)] pt-5" aria-labelledby="service-sections-heading">
-            <div>
-              <h3 id="service-sections-heading" className="adm-title-sm">Page sections</h3>
-              <p className="mt-1 text-xs leading-5" style={{ color: "var(--adm-muted)" }}>
-                Add, remove, and reorder sections for /{page.slug}. Edit the section name and body for each language.
-                Section order is shared across languages.
-              </p>
-            </div>
-            <AdminOrderedList
-              label="Sections"
-              items={draft.serviceSections}
-              onChange={(items) => setDocumentSections("service", items)}
-              getKey={(section) => section.id}
-              minItems={0}
-              maxItems={MAX_DOCUMENT_SECTIONS}
-              createItem={() => createDocumentSection("service")}
-              addLabel="Add section"
-              showItemControls={false}
-              renderItem={(section, controls) => (
-                <AdminCollapsiblePanel
-                  title={section.label.trim() || section.title.trim() || `Section ${controls.index + 1}`}
-                  open={section.panelOpen}
-                  onOpenChange={(open) => setDocumentSectionPanelOpen("service", controls.index, open)}
-                  className="adm-ordered-list__collapse"
-                  trailing={<AdminOrderedListItemActions controls={controls} />}
-                >
-                  <div className="grid gap-4">
-                    <AdminTextField
-                      label="Section name"
-                      value={section.label}
-                      onChange={(event) => updateDocumentSection("service", section.id, "label", event.target.value)}
-                    />
-                    <AdminTextField
-                      label="Title"
-                      value={section.title}
-                      onChange={(event) => updateDocumentSection("service", section.id, "title", event.target.value)}
-                    />
-                    <AdminRichTextField
-                      label="Body"
-                      value={section.body}
-                      onChange={(value) => updateDocumentSection("service", section.id, "body", value)}
-                    />
-                  </div>
-                </AdminCollapsiblePanel>
-              )}
-            />
-          </section>
+          <PageDocumentSections
+            slug={page.slug}
+            kind="service"
+            sections={draft.serviceSections}
+            maxItems={MAX_DOCUMENT_SECTIONS}
+            onChange={(items) => setDocumentSections("service", items)}
+            onUpdate={(id, key, value) => updateDocumentSection("service", id, key, value)}
+            onOpenChange={(index, open) => setDocumentSectionPanelOpen("service", index, open)}
+            createSection={() => createDocumentSection("service")}
+          />
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-2" hidden={hideShopCalloutFields || isHomePage}>
-          <AdminTextField
-            label={isShopPage ? "Primary button label" : "CTA label"}
-            help={
-              isShopPage ? (
-                <AdminHelp>The button in the “Browse the Collections” callout at the bottom of /shop. Always links to /collections.</AdminHelp>
-              ) : undefined
-            }
-            value={draft.ctaLabel}
-            onChange={(event) => updateField("ctaLabel", event.target.value)}
+        {isLegalDocumentPage ? (
+          <PageDocumentSections
+            slug={page.slug}
+            kind="legal"
+            sections={draft.legalSections}
+            maxItems={MAX_DOCUMENT_SECTIONS}
+            onChange={(items) => setDocumentSections("legal", items)}
+            onUpdate={(id, key, value) => updateDocumentSection("legal", id, key, value)}
+            onOpenChange={(index, open) => setDocumentSectionPanelOpen("legal", index, open)}
+            createSection={() => createDocumentSection("legal")}
           />
-          <div hidden={isShopPage}>
+        ) : null}
+
+        {isAboutPage ? (
+          <>
+            <AdminSectionCard icon={Type} title="Movement" collapsible defaultOpen>
+              <AdminRichTextField
+                label="Movement section headline"
+                value={draft.quote}
+                onChange={(value) => updateField("quote", value)}
+              />
+            </AdminSectionCard>
+            <AdminSectionCard icon={Quote} title="Manifesto" collapsible defaultOpen>
+              <div className="grid gap-4">
+                <AdminTextField
+                  label="Manifesto headline"
+                  value={draft.secondaryTitle}
+                  onChange={(event) => updateField("secondaryTitle", event.target.value)}
+                />
+                <AdminRichTextField
+                  label="Manifesto copy"
+                  value={draft.secondaryBody}
+                  onChange={(value) => updateField("secondaryBody", value)}
+                />
+              </div>
+            </AdminSectionCard>
+          </>
+        ) : null}
+
+        {!isHomePage && !isAboutPage && !isShopPage && !isServicePage && !isCollectionsPage && !isLegalDocumentPage ? (
+          <>
+            <AdminSectionCard icon={FileText} title="Text" collapsible defaultOpen>
+              <div className="grid gap-4">
+                <AdminRichTextField
+                  label="Body"
+                  value={draft.body}
+                  onChange={(value) => updateField("body", value)}
+                />
+                <AdminRichTextField
+                  label="Quote"
+                  value={draft.quote}
+                  onChange={(value) => updateField("quote", value)}
+                />
+              </div>
+            </AdminSectionCard>
+            <AdminSectionCard icon={PanelTop} title="Side block" collapsible defaultOpen>
+              <div className="grid gap-4">
+                <AdminTextField
+                  label="Secondary title"
+                  value={draft.secondaryTitle}
+                  onChange={(event) => updateField("secondaryTitle", event.target.value)}
+                />
+                <AdminRichTextField
+                  label="Secondary body"
+                  value={draft.secondaryBody}
+                  onChange={(value) => updateField("secondaryBody", value)}
+                />
+                <AdminTextField
+                  label="CTA label"
+                  value={draft.ctaLabel}
+                  onChange={(event) => updateField("ctaLabel", event.target.value)}
+                />
+                <AdminHrefField
+                  label="CTA href"
+                  help={
+                    <AdminHelp>
+                      Shared across languages — locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as `/shop`.
+                    </AdminHelp>
+                  }
+                  name="ctaHref"
+                  locale={activeLocale}
+                  defaultValue={content.ctaHref ?? ""}
+                  placeholder="/products/…"
+                />
+              </div>
+            </AdminSectionCard>
+          </>
+        ) : null}
+
+        {isLegalDocumentPage ? (
+          <AdminSectionCard icon={FileText} title="More text" collapsible>
+            <div className="grid gap-4">
+              {page.slug === "privacy" ? null : (
+                <AdminRichTextField
+                  label="Body"
+                  value={draft.body}
+                  onChange={(value) => updateField("body", value)}
+                />
+              )}
+              <AdminTextField
+                label="CTA label"
+                value={draft.ctaLabel}
+                onChange={(event) => updateField("ctaLabel", event.target.value)}
+              />
+              <AdminHrefField
+                label="CTA href"
+                help={
+                  <AdminHelp>
+                    Shared across languages — locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as `/shop`.
+                  </AdminHelp>
+                }
+                name="ctaHref"
+                locale={activeLocale}
+                defaultValue={content.ctaHref ?? ""}
+                placeholder="/products/…"
+              />
+              <AdminRichTextField
+                label="Quote"
+                value={draft.quote}
+                onChange={(value) => updateField("quote", value)}
+              />
+              <AdminTextField
+                label="Secondary title"
+                value={draft.secondaryTitle}
+                onChange={(event) => updateField("secondaryTitle", event.target.value)}
+              />
+              <AdminRichTextField
+                label="Secondary body"
+                value={draft.secondaryBody}
+                onChange={(value) => updateField("secondaryBody", value)}
+              />
+            </div>
+          </AdminSectionCard>
+        ) : null}
+
+        <div hidden>
+          {translationLocales.map(({ code }) => (
+            <input
+              key={code}
+              type="hidden"
+              readOnly
+              name={adminLocaleFieldName(code, "handle", SOURCE_LOCALE)}
+              value={handleByLocale[code] ?? ""}
+            />
+          ))}
+          {isShopPage || isServicePage || isCollectionsPage ? (
             <AdminHrefField
               label="CTA href"
-              help={
-                <AdminHelp>
-                  Shared across languages — locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as `/shop`.
-                </AdminHelp>
-              }
               name="ctaHref"
               locale={activeLocale}
               defaultValue={content.ctaHref ?? ""}
-              placeholder="/products/…"
             />
-          </div>
+          ) : null}
+          {hideShopCalloutFields ? (
+            <>
+              <AdminTextField label="CTA label" value={draft.ctaLabel} onChange={(event) => updateField("ctaLabel", event.target.value)} />
+              <AdminTextField label="Secondary title" value={draft.secondaryTitle} onChange={(event) => updateField("secondaryTitle", event.target.value)} />
+              <AdminRichTextField label="Secondary body" value={draft.secondaryBody} onChange={(value) => updateField("secondaryBody", value)} />
+            </>
+          ) : null}
+          {hideDeadCopyFields ? (
+            <AdminRichTextField label="Quote" value={draft.quote} onChange={(value) => updateField("quote", value)} />
+          ) : null}
         </div>
 
-        {isLegalDocumentPage ? (
-          <section className="grid gap-4 border-t border-[var(--adm-border)] pt-5" aria-labelledby="legal-copy-heading">
-            <div>
-              <h3 id="legal-copy-heading" className="adm-title-sm">Legal document</h3>
-              <p className="mt-1 text-xs leading-5" style={{ color: "var(--adm-muted)" }}>
-                Add, remove, and reorder sections. Edit the section name (table of contents), title, and body
-                for each language. Section order is shared across languages. Saved content is managed exclusively from
-                Admin — empty fields remain empty on the site. Body fields use the rich-text editor (bold, lists,
-                internal and remote links). Existing Markdown still renders on the storefront until re-saved.
-              </p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {isOfferPage || isTermsPage ? (
-                <AdminRichTextField
-                  className="md:col-span-2"
-                  label="Intro paragraph"
-                  value={draft.legalIntro}
-                  onChange={(value) => updateField("legalIntro", value)}
-                />
-              ) : null}
-              <AdminTextField
-                label="Last updated label"
-                help={<AdminHelp>Per language. Leave blank to use the dictionary for that language.</AdminHelp>}
-                value={draft.legalLastUpdatedLabel}
-                onChange={(event) => updateField("legalLastUpdatedLabel", event.target.value)}
-              />
-              <AdminTextField
-                label="Last updated"
-                help={<AdminHelp>Shared across languages — one date, not translated copy. Type day, English month, year (for example 5 September 2026). The storefront writes the month from the dictionary of the active language.</AdminHelp>}
-                name="legalLastUpdated"
-                defaultValue={content.legalLastUpdated ?? ""}
-                placeholder="e.g. 5 September 2026"
-              />
-            </div>
-
-            <AdminOrderedList
-              label="Sections"
-              items={draft.legalSections}
-              onChange={(items) => setDocumentSections("legal", items)}
-              getKey={(section) => section.id}
-              minItems={0}
-              maxItems={MAX_DOCUMENT_SECTIONS}
-              createItem={() => createDocumentSection("legal")}
-              addLabel="Add section"
-              showItemControls={false}
-              renderItem={(section, controls) => (
-                <AdminCollapsiblePanel
-                  title={section.label.trim() || section.title.trim() || `Section ${controls.index + 1}`}
-                  open={section.panelOpen}
-                  onOpenChange={(open) => setDocumentSectionPanelOpen("legal", controls.index, open)}
-                  className="adm-ordered-list__collapse"
-                  trailing={<AdminOrderedListItemActions controls={controls} />}
-                >
-                  <div className="grid gap-4">
-                    <AdminTextField
-                      label="Section name"
-                      help={<AdminHelp>Shown in the table of contents and as the section eyebrow on the page.</AdminHelp>}
-                      value={section.label}
-                      onChange={(event) => updateDocumentSection("legal", section.id, "label", event.target.value)}
-                    />
+            <AdminSectionCard icon={Search} title="Search">
+              <div className="grid gap-4">
+                {isCollectionsPage ? (
+                  <>
                     <AdminTextField
                       label="Title"
-                      value={section.title}
-                      onChange={(event) => updateDocumentSection("legal", section.id, "title", event.target.value)}
+                      help={<AdminHelp>Browser tab title and search-engine result title. Not shown on the page itself.</AdminHelp>}
+                      value={draft.title}
+                      onChange={(event) => updateField("title", event.target.value)}
                     />
                     <AdminRichTextField
-                      label="Body"
-                      value={section.body}
-                      onChange={(value) => updateDocumentSection("legal", section.id, "body", value)}
+                      label="Excerpt"
+                      help={<AdminHelp>Fallback search description when SEO description is blank. Not shown on the page itself.</AdminHelp>}
+                      value={draft.excerpt}
+                      onChange={(value) => updateField("excerpt", value)}
                     />
-                  </div>
-                </AdminCollapsiblePanel>
-              )}
-            />
-          </section>
-        ) : null}
-
-        {!isHomePage ? (
-        <div hidden={hideDeadCopyFields}>
-          <AdminRichTextField
-            label={isAboutPage ? "Movement section headline" : "Quote"}
-            value={draft.quote}
-            onChange={(value) => updateField("quote", value)}
-          />
+                  </>
+                ) : null}
+                <AdminTextField
+                  label="SEO title"
+                  help={
+                    titleIsMetaOnly ? (
+                      <AdminHelp>Optional override for the search-engine result title. Blank uses Title above.</AdminHelp>
+                    ) : (
+                      <AdminHelp>Optional search-engine result title. Blank uses the page title.</AdminHelp>
+                    )
+                  }
+                  value={draft.seoTitle}
+                  warning={seoTitleWarning(draft.seoTitle)}
+                  onChange={(event) => updateField("seoTitle", event.target.value)}
+                />
+                {isHomePage ? (
+                  <AdminRichTextField
+                    label="Search summary"
+                    help={<AdminHelp>Fallback search description when SEO description is blank. Not shown in the hero.</AdminHelp>}
+                    value={draft.excerpt}
+                    onChange={(value) => updateField("excerpt", value)}
+                  />
+                ) : null}
+                <AdminRichTextField
+                  label="SEO description"
+                  help={
+                    isHomePage ? (
+                      <AdminHelp>Optional search-engine result description. Blank uses the search summary.</AdminHelp>
+                    ) : (
+                      <AdminHelp>Optional search-engine result description. Blank uses Excerpt.</AdminHelp>
+                    )
+                  }
+                  value={draft.seoDescription}
+                  warning={seoDescriptionWarning(draft.seoDescription)}
+                  onChange={(value) => updateField("seoDescription", value)}
+                />
+                <AdminSerpPreview
+                  title={resolveSerpTitle(draft.seoTitle, draft.title)}
+                  description={resolveSerpDescription(draft.seoDescription, draft.excerpt)}
+                  siteHost={serpHost}
+                  path={isHomePage ? localePath(activeLocale, "/") : localePath(
+                    activeLocale,
+                    `/${(isEn ? page.slug : handleByLocale[activeLocale] || page.slug).trim() || page.slug}`,
+                  )}
+                />
+              </div>
+            </AdminSectionCard>
+          </div>
+          <div className="adm-pe-side">
+            {!isEn ? (
+              <AdminSectionCard icon={Languages} title="Translation">
+                <p className="adm-glass__caption">Empty fields show the English text.</p>
+                {!isHomePage && !isBuiltInPage(page.slug) ? (
+                  <AdminTextField
+                    label={`URL handle (${activeLabel}, optional)`}
+                    help={<AdminHelp label="URL handle guidance">Blank uses the English slug.</AdminHelp>}
+                    value={handleByLocale[activeLocale] ?? ""}
+                    onChange={(event) => setHandleByLocale((prev) => ({ ...prev, [activeLocale]: event.target.value }))}
+                    placeholder={page.slug}
+                  />
+                ) : null}
+              </AdminSectionCard>
+            ) : null}
+            <AdminSectionCard icon={ImageIcon} title="Main photo">
+              <div className="grid gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="adm-label">Hero image</span>
+                  <AdminHelp>
+                    {isHomePage
+                      ? "Optional page-specific hero still, shared across languages. When any site video is uploaded under Videos, that film replaces this image on the storefront (the image can still act as the video poster). Uploaded images are converted to optimized WebP."
+                      : isAboutPage
+                        ? "Optional page-specific hero still, shared across languages. When Bracelet film is uploaded under Videos, that film replaces this image on /about (the image can still act as the video poster). Uploaded images are converted to optimized WebP."
+                        : "Optional page-specific hero, shared across languages. Built-in pages show a neutral header when this is empty; uploaded images are converted to optimized WebP."}
+                  </AdminHelp>
+                </div>
+                <ImageFileField
+                  name="heroImageFile"
+                  currentImageUrl={content.heroImage}
+                  currentImageAlt={draft.heroImageAlt || (isHomePage ? "Home hero" : `${page.title} hero`)}
+                  currentImageLabel="Current hero image"
+                  previewAspect="photo"
+                  removeFieldName="removeHeroImage"
+                />
+                <AdminTextField
+                  label="Hero image alt text"
+                  value={draft.heroImageAlt}
+                  onChange={(event) => updateField("heroImageAlt", event.target.value)}
+                  help={<AdminHelp>{isHomePage ? "Describes the hero still for screen readers in the active language. The image file itself is shared across languages." : "Describes the hero photo for screen readers in the active language. The image file itself is shared across languages."}</AdminHelp>}
+                  placeholder={isHomePage ? "e.g. Synarava jewelry still life on linen" : "e.g. Soft daylight still of the page subject"}
+                />
+              </div>
+            </AdminSectionCard>
+            <AdminSectionCard icon={Globe} title="Publishing">
+              <AdminSelectField
+                label="Publishing state after save"
+                name="workflowState"
+                defaultValue={pageStatusLabel(page) === "PUBLISHED" ? "PUBLISHED" : "DRAFT"}
+              >
+                <option value="DRAFT">Draft - hidden</option>
+                <option value="PUBLISHED">Published - visible</option>
+              </AdminSelectField>
+              <dl className="adm-page-facts">
+                <dt>Updated</dt>
+                <dd>{formatAdminDateTime(page.updatedAt)}</dd>
+                <dt>Created</dt>
+                <dd>{formatAdminDateTime(page.createdAt)}</dd>
+              </dl>
+            </AdminSectionCard>
+          </div>
         </div>
-        ) : null}
-
-        {!isHomePage ? (
-        <div className="grid gap-4 md:grid-cols-2" hidden={hideShopCalloutFields}>
-          <AdminTextField
-            label={isAboutPage ? "Manifesto headline" : isShopPage ? "Collections callout heading" : "Secondary title"}
-            help={
-              isShopPage ? (
-                <AdminHelp>The heading in the “Browse the Collections” callout at the bottom of /shop.</AdminHelp>
-              ) : undefined
-            }
-            value={draft.secondaryTitle}
-            onChange={(event) => updateField("secondaryTitle", event.target.value)}
-          />
-          <AdminRichTextField
-            label={isAboutPage ? "Manifesto copy" : isShopPage ? "Secondary link label" : "Secondary body"}
-            help={
-              isShopPage ? (
-                <AdminHelp>The small link under the button (e.g. “About Synarava”). Always links to /about.</AdminHelp>
-              ) : undefined
-            }
-            value={draft.secondaryBody}
-            onChange={(value) => updateField("secondaryBody", value)}
-          />
-        </div>
-        ) : null}
-
-        <AdminSelectField
-          className="md:max-w-xs"
-          label="Publishing state after save"
-          name="workflowState"
-          defaultValue={pageStatusLabel(page) === "PUBLISHED" ? "PUBLISHED" : "DRAFT"}
-        >
-          <option value="DRAFT">Draft - hidden</option>
-          <option value="PUBLISHED">Published - visible</option>
-        </AdminSelectField>
-        </AdminListWorkspace.Body>
-      </AdminListWorkspace.Root>
+      </AdminEditorShell>
+      {leaveModal}
 
       <AdminConfirmModal
         open={confirmOpen}
