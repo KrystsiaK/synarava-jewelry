@@ -65,6 +65,15 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(byBus.site_to_db.animated).toBe(true);
     expect(byBus.shopify_to_sync.animated).toBe(false);
     expect(byBus.site_to_monitoring.animated).toBe(false);
+
+    const still = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+      nodeStatuses: MISSION_CONTROL_NODE_STATUS_FIXTURES,
+      flowStatuses: [],
+      nowMs: MISSION_CONTROL_FIXTURE_NOW.getTime(),
+    });
+    expect(still.edges.every((edge) => edge.animated === false)).toBe(true);
   });
 
   it("allows local layout drag without allowing connections", () => {
@@ -90,7 +99,9 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(Number(app.style?.width)).toBeGreaterThan(config.groups[0].size.width);
     expect(Number(app.style?.height)).toBeGreaterThan(config.groups[0].size.height);
     expect(commerce.position.x).toBeGreaterThan(config.groups[1].position.x);
-    expect(sku.position.y).toBeGreaterThan(config.groups[3].position.y);
+    const packages = nodes.find((node) => node.id === "group:packages")!;
+    expect(packages.position.y).toBeGreaterThan(config.groups[4].position.y);
+    expect(sku.position.y).toBe(config.groups[3].position.y);
   });
 
   it("restores locally resized groups without allowing a frame smaller than its contents", () => {

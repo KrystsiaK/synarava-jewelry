@@ -1,9 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  MISSION_CONTROL_PLACEHOLDER_NOTICE,
-  MissionControlHub,
-} from "@/components/admin/mission-control/mission-control-hub";
+import { MissionControlHub } from "@/components/admin/mission-control/mission-control-hub";
 import type { ServiceNodeStatusRecord } from "@/lib/mission-control/status";
 
 vi.mock("@xyflow/react", () => ({
@@ -22,7 +20,7 @@ const liveNode: ServiceNodeStatusRecord = {
   nodeKey: "site-health",
   level: "ok",
   message: "pong",
-  counters: { latencyMs: 1 },
+  counters: { latencyMs: 1, missingEnv: [] },
   href: "/api/health",
   checkedAt: NOW,
   updatedAt: NOW,
@@ -47,8 +45,8 @@ function liveIssue(nodeKey: string, level: "warn" | "down" | "unknown"): Service
   };
 }
 
-describe("MissionControlHub placeholder notice", () => {
-  it("renders the notice while placeholder nodes remain", () => {
+describe("MissionControlHub status screen", () => {
+  it("does not render the demo banner", () => {
     render(
       <MissionControlHub
         nodeStatuses={[liveNode, placeholderNode]}
@@ -59,10 +57,7 @@ describe("MissionControlHub placeholder notice", () => {
       />,
     );
 
-    const notice = screen.getByTestId("mc-fixture-notice");
-    expect(notice).toBeInTheDocument();
-    expect(notice).toHaveTextContent(MISSION_CONTROL_PLACEHOLDER_NOTICE);
-    expect(notice).toHaveAttribute("role", "status");
+    expect(screen.queryByTestId("mc-fixture-notice")).not.toBeInTheDocument();
   });
 
   it("hides the notice when only live nodes are shown", () => {
@@ -78,30 +73,28 @@ describe("MissionControlHub placeholder notice", () => {
     expect(screen.queryByTestId("mc-fixture-notice")).not.toBeInTheDocument();
   });
 
-  it("lists exactly warn, down, and unknown live nodes in severity order", () => {
+  it("lists warn and down live nodes under Broken, unknown under Set up", () => {
     render(
       <MissionControlHub
         nodeStatuses={[
           liveNode,
           liveIssue("shopify-sync", "warn"),
           liveIssue("orders", "down"),
-          liveIssue("db", "unknown"),
+          liveIssue("analytics", "unknown"),
           placeholderNode,
         ]}
         flowStatuses={[]}
         nowMs={NOW.getTime()}
+        collectorCheckedAt={NOW}
         placeholderNodeKeys={["sentry"]}
       />,
     );
 
-    const items = screen.getByTestId("mc-attention-list").querySelectorAll(":scope > li");
-    expect(Array.from(items).map((item) => item.getAttribute("data-testid"))).toEqual([
-      "mc-attention-orders",
-      "mc-attention-shopify-sync",
-    ]);
-    expect(screen.queryByTestId("mc-attention-site-health")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("mc-attention-sentry")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("mc-attention-db")).not.toBeInTheDocument();
+    expect(screen.getByTestId("mc-status-row-orders")).toBeInTheDocument();
+    expect(screen.getByTestId("mc-status-row-shopify-sync")).toBeInTheDocument();
+    expect(screen.getByTestId("mc-status-row-analytics")).toBeInTheDocument();
+    expect(screen.queryByTestId("mc-status-row-site-health")).toBeInTheDocument();
+    expect(screen.queryByTestId("mc-status-row-sentry")).not.toBeInTheDocument();
   });
 
   it("treats missing collectorCheckedAt as stale even when probes look fresh", () => {
@@ -114,11 +107,8 @@ describe("MissionControlHub placeholder notice", () => {
     );
 
     expect(screen.getByText("Collector looks stale")).toBeInTheDocument();
-    expect(screen.getByTestId("mc-attention-empty")).toHaveAttribute(
-      "data-collector-stale",
-      "true",
-    );
-    expect(screen.getByTestId("mc-attention-empty")).toHaveTextContent(
+    expect(screen.getByTestId("mc-collector-stale")).toHaveAttribute("data-stale", "true");
+    expect(screen.getByTestId("mc-collector-stale")).toHaveTextContent(
       "Collector heartbeat is stale or missing",
     );
   });
@@ -134,10 +124,7 @@ describe("MissionControlHub placeholder notice", () => {
     );
 
     expect(screen.getByText("Collector looks stale")).toBeInTheDocument();
-    expect(screen.getByTestId("mc-attention-empty")).toHaveAttribute(
-      "data-collector-stale",
-      "true",
-    );
+    expect(screen.getByTestId("mc-collector-stale")).toHaveAttribute("data-stale", "true");
   });
 
   it("shows a fresh collector heartbeat without all-clear when live is unhealthy", () => {
@@ -151,13 +138,18 @@ describe("MissionControlHub placeholder notice", () => {
     );
 
     expect(screen.getByText("Collector checked")).toBeInTheDocument();
-    expect(screen.getByTestId("mc-attention-orders")).toBeInTheDocument();
+    expect(screen.getByTestId("mc-status-row-orders")).toBeInTheDocument();
   });
 
-  it("shows healthy collector empty state when live is ok and heartbeat is fresh", () => {
+  it("shows healthy collector state when live is ok and heartbeat is fresh", () => {
     render(
       <MissionControlHub
-        nodeStatuses={[liveNode]}
+        nodeStatuses={[
+          liveNode,
+          { ...liveNode, nodeKey: "shopify-sync", message: "fresh" },
+          { ...liveNode, nodeKey: "orders", message: "ok" },
+          { ...liveNode, nodeKey: "analytics", message: "ok", counters: { missingEnv: [] } },
+        ]}
         flowStatuses={[]}
         nowMs={NOW.getTime()}
         collectorCheckedAt={NOW}
@@ -165,12 +157,22 @@ describe("MissionControlHub placeholder notice", () => {
     );
 
     expect(screen.getByText("Collector checked")).toBeInTheDocument();
-    expect(screen.getByTestId("mc-attention-empty")).toHaveAttribute(
-      "data-collector-stale",
-      "false",
+    expect(screen.getByTestId("mc-collector-fresh")).toHaveAttribute("data-stale", "false");
+    expect(screen.getByText("The shop works.")).toBeInTheDocument();
+  });
+
+  it("opens Map and keeps the stale warning", async () => {
+    const user = userEvent.setup();
+    render(
+      <MissionControlHub
+        nodeStatuses={[liveNode]}
+        flowStatuses={[]}
+        nowMs={NOW.getTime()}
+      />,
     );
-    expect(screen.getByTestId("mc-attention-empty")).toHaveTextContent(
-      "Everything currently reporting is operational.",
-    );
+    await user.click(screen.getByRole("tab", { name: "Map" }));
+    expect(screen.getByText("Collector looks stale")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fit view" })).toBeInTheDocument();
+    expect(screen.queryByTestId("mc-node-panel")).not.toBeInTheDocument();
   });
 });

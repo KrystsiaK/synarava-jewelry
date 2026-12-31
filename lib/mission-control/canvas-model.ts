@@ -6,11 +6,11 @@ import type { MissionControlEnvironment, MissionControlNodeKind, MissionControlN
 export const FLOW_FRESH_MS = 5 * 60 * 1000;
 export const STATUS_LEVEL_COLORS: Record<ServiceStatusLevel, string> = { ok: "#2f6f5e", warn: "#b8860b", down: "#a33b3b", unknown: "#6b7280" };
 export const MISSION_CONTROL_NODE_SIZE = {
-  live: { width: 248, height: 132 },
-  info: { width: 184, height: 48 },
-  placeholder: { width: 184, height: 48 },
+  live: { width: 236, height: 56 },
+  info: { width: 236, height: 36 },
+  placeholder: { width: 236, height: 36 },
 } as const satisfies Record<MissionControlNodeKind, { width: number; height: number }>;
-export const MISSION_CONTROL_GROUP_PADDING = 24;
+export const MISSION_CONTROL_GROUP_PADDING = 12;
 
 export type MissionControlNodeData = {
   widgetKey: string; label: string; level: ServiceStatusLevel; message: string | null; href: string | null;
@@ -44,7 +44,10 @@ const LEVEL_WEIGHT: Record<ServiceStatusLevel, number> = { down: 3, warn: 2, unk
 
 function primaryValue(counters: ServiceNodeStatusRecord["counters"] | undefined): string | null {
   if (!counters || typeof counters !== "object" || Array.isArray(counters)) return null;
-  const first = Object.values(counters)[0];
+  const entries = Object.entries(counters).filter(
+    ([key]) => key !== "analytics" && key !== "reportMarkdown" && key !== "missingEnv",
+  );
+  const first = entries[0]?.[1];
   return typeof first === "string" || typeof first === "number" ? String(first) : null;
 }
 
@@ -98,7 +101,7 @@ export function buildCanvasGraph({ config, catalog, nodeStatuses = [], flowStatu
       id: widgetKey, type: "missionControl", parentId: `group:${definition.group}`, extent: "parent" as const,
       position: positions[widgetKey] ?? definition.position,
       data: { widgetKey, label: definition.label ?? manifests.get(widgetKey)?.label ?? widgetKey, level,
-        message: status?.message ?? (definition.kind === "placeholder" ? "Planned · not wired" : "Architecture reference"),
+        message: status?.message ?? (definition.kind === "placeholder" ? "Not built yet" : "Listed on the map only"),
         href, accentColor: statusLevelColor(level), fixHint: definition.fixHint?.trim() || null,
         fixPrompt: definition.fixPrompt?.trim() || null, placeholder: definition.kind === "placeholder",
         kind: definition.kind, nodeType: definition.type, group: definition.group,
@@ -113,7 +116,7 @@ export function buildCanvasGraph({ config, catalog, nodeStatuses = [], flowStatu
     const flowStatus = flows.get(binding.busKey);
     for (const sink of binding.sinks) edges.push({
       id: `${binding.busKey}:${binding.source.widgetKey}->${sink.widgetKey}`, source: binding.source.widgetKey, target: sink.widgetKey,
-      type: "smoothstep", animated: binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs),
+      type: "smoothstep", animated: Boolean(flowStatus) && (binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs)),
       markerEnd: { type: "arrowclosed", width: 14, height: 14 }, selectable: false, focusable: false,
       data: { busKey: binding.busKey, level: flowStatus?.level ?? "unknown", flow: binding.flow, crossGroup: nodeConfig.get(binding.source.widgetKey)?.group !== nodeConfig.get(sink.widgetKey)?.group },
     });

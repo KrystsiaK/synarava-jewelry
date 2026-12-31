@@ -28,7 +28,7 @@ function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) 
 }
 
 const NODE_TYPES: NodeTypes = { missionControl: MissionControlStatusNode, group: MissionControlGroupNode };
-export type MissionControlCanvasLayout = "auto" | "graph" | "list";
+export type MissionControlCanvasLayout = "responsive" | "graph" | "list";
 
 export type MissionControlCanvasProps = {
   config: MissionControlWiringConfig;
@@ -63,7 +63,9 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const flow = useReactFlow();
   const [renderedNodes, setRenderedNodes, onNodesChange] = useNodesState(nodes);
   const [hoveredNodeKey, setHoveredNodeKey] = useState<string | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
+    () => new Set(config.groups.map((group) => group.key)),
+  );
   const dragOrigin = useRef(new Map<string, { x: number; y: number }>());
   const previousFitNonce = useRef(fitNonce);
   const renderedEdges = useMemo(() => edges.map((edge) => ({ ...edge, animated: Boolean(edge.animated) && !reduceMotion })), [edges, reduceMotion]);
@@ -91,10 +93,8 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   useEffect(() => {
     const explicitFit = fitNonce !== previousFitNonce.current;
     previousFitNonce.current = fitNonce;
-    const liveGroups = config.groups
-      .filter((group) => config.nodes.some((node) => node.group === group.key && node.kind === "live"))
-      .map((group) => ({ id: `group:${group.key}` }));
-    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.1, nodes: explicitFit ? undefined : liveGroups });
+    void explicitFit;
+    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.08 });
   }, [config, environment, fitNonce, flow, reduceMotion]);
   useEffect(() => {
     if (!focusNodeKey) return;
@@ -227,12 +227,12 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
 
 function GraphPane(props: GraphPaneProps) { return <ReactFlowProvider><GraphPaneInner {...props} /></ReactFlowProvider>; }
 
-export function MissionControlCanvas({ config, catalog, nodeStatuses = [], flowStatuses = [], nowMs, layout = "auto", environment = "production", resetNonce = 0, fitNonce = 0, focusNodeKey, selectedNodeKey, onSelectNode }: MissionControlCanvasProps) {
+export function MissionControlCanvas({ config, catalog, nodeStatuses = [], flowStatuses = [], nowMs, layout = "responsive", environment = "production", resetNonce = 0, fitNonce = 0, focusNodeKey, selectedNodeKey, onSelectNode }: MissionControlCanvasProps) {
   const positions = useMemo(() => typeof window === "undefined" ? {} : loadMissionControlLayout(window.localStorage, config.version, environment), [config.version, environment]);
   const groupSizes = useMemo(() => typeof window === "undefined" ? {} : loadMissionControlGroupSizes(window.localStorage, config.version, environment), [config.version, environment]);
   const { nodes, edges } = useMemo(() => buildCanvasGraph({ config, catalog, nodeStatuses, flowStatuses, nowMs, environment, positions, groupSizes }), [config, catalog, nodeStatuses, flowStatuses, nowMs, environment, positions, groupSizes]);
   const graphProps = { nodes, edges, config, environment, resetNonce, fitNonce, focusNodeKey, selectedNodeKey, onSelectNode };
   if (layout === "list") return <MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} />;
   if (layout === "graph") return <GraphPane {...graphProps} />;
-  return <div className="mc-canvas-auto" data-testid="mc-canvas-auto"><div className="lg:hidden"><MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} /></div><div className="mc-canvas-desktop hidden lg:block"><GraphPane {...graphProps} /></div></div>;
+  return <div className="mc-canvas-responsive" data-testid="mc-canvas-responsive"><div className="lg:hidden"><MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} /></div><div className="mc-canvas-desktop hidden lg:block"><GraphPane {...graphProps} /></div></div>;
 }

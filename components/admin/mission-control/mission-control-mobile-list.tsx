@@ -41,11 +41,10 @@ export function MissionControlMobileList({
                 <div className="mc-service-row__topline">
                   <div className="min-w-0">
                     <p className="mc-service-row__name">{node.data.label}</p>
-                    <span className="mc-demo-label">{node.data.kind === "live" ? "Live" : node.data.kind === "info" ? "Reference" : "Not wired"}</span>
                   </div>
-                  {node.data.kind === "live" ? <MissionControlStatusMark level={node.data.level} /> : <span className="mc-service-row__kind-state">{node.data.kind === "info" ? "Reference" : "Not wired"}</span>}
+                  {node.data.kind === "live" ? <MissionControlStatusMark level={node.data.level} compact /> : null}
                 </div>
-                <p className="mc-service-row__message">{node.data.message || "No status message"}</p>
+                <p className="mc-service-row__message">{node.data.message || (node.data.kind === "placeholder" ? "Not built yet" : "Listed on the map only")}</p>
                 </button>
                 {node.data.href ? (
                   <a
