@@ -1,3 +1,4 @@
+import type { AdminIconName } from "@/components/admin/shared/admin-icons";
 import { ACCOUNT_PAGE_AREAS } from "@/lib/content/account-page-fields";
 import { COMMERCE_COPY_GROUPS } from "@/lib/content/commerce-copy-fields";
 import {
@@ -22,6 +23,8 @@ export type AdminNavBadgeConfig = {
   count: number;
 };
 
+export type AdminNavGroup = "Shop" | "Site" | "System";
+
 /**
  * Declarative admin sidebar item.
  * Set `children` only for sections that expand in-place (Pages, Shared).
@@ -31,7 +34,9 @@ export type AdminNavItemConfig = {
   id: string;
   href: string;
   label: string;
-  code?: string;
+  icon: AdminIconName;
+  /** Heading this item sits under. Items of one group are adjacent. */
+  group?: AdminNavGroup;
   exact?: boolean;
   children?: AdminNavChildConfig[];
   /** Visible children before “Show more”. Default 8. */
@@ -206,7 +211,7 @@ export function buildPagesNavChildren(pages: AdminNavPageRef[]): AdminNavChildCo
  *
  * Conflict (sync) badges sit on the section that owns the divergence —
  * Catalog / Collections / Pages / Shared. Translations is languages +
- * export/import only (no hub badge). Left markers carry sync attention.
+ * export/import only (no hub badge).
  * The topbar total comes from lib/sync separately.
  */
 export function buildAdminNavItems({
@@ -223,12 +228,38 @@ export function buildAdminNavItems({
   };
 
   return [
-    { id: "overview", href: "/admin", exact: true, label: "Overview", code: "CTRL" },
+    { id: "overview", href: "/admin", exact: true, label: "Overview", icon: "squaresFour" },
+    {
+      id: "products",
+      href: "/admin/products",
+      label: "Catalog",
+      icon: "tag",
+      group: "Shop",
+      badge: syncBadge(sync.products),
+    },
+    {
+      id: "collections",
+      href: "/admin/collections",
+      label: "Collections",
+      icon: "stack",
+      group: "Shop",
+      badge: syncBadge(sync.collections),
+    },
+    {
+      id: "reviews",
+      href: "/admin/reviews",
+      label: "Reviews",
+      icon: "star",
+      group: "Shop",
+      badge: countBadge(pendingReviewsCount),
+    },
+    { id: "marketing", href: "/admin/marketing", label: "Marketing", icon: "megaphone", group: "Shop" },
     {
       id: "pages",
       href: "/admin/pages",
       label: "Pages",
-      code: "PGS",
+      icon: "files",
+      group: "Site",
       children: pageChildren,
       childPreviewLimit: DEFAULT_CHILD_PREVIEW,
       showChildCount: true,
@@ -238,7 +269,8 @@ export function buildAdminNavItems({
       id: "shared",
       href: ADMIN_SHARED_PATH,
       label: "Shared",
-      code: "SHR",
+      icon: "layout",
+      group: "Site",
       children: buildStorefrontCopyNavChildren(),
       childPreviewLimit: 9,
       badge: syncBadge(sync.settings),
@@ -247,7 +279,8 @@ export function buildAdminNavItems({
       id: "commerce",
       href: "/admin/commerce",
       label: "Cart & account",
-      code: "BAG",
+      icon: "shoppingBagOpen",
+      group: "Site",
       children: buildCommerceCopyNavChildren(),
       childPreviewLimit: 8,
     },
@@ -255,54 +288,18 @@ export function buildAdminNavItems({
       id: "customer-account",
       href: "/admin/customer-account",
       label: "Customer account",
-      code: "CUS",
+      icon: "userCircle",
+      group: "Site",
       children: buildAccountPageNavChildren(),
       childPreviewLimit: 8,
     },
-    { id: "meta", href: "/admin/meta", label: "Meta", code: "META" },
-    { id: "videos", href: "/admin/videos", label: "Videos", code: "VID" },
-    {
-      id: "products",
-      href: "/admin/products",
-      label: "Catalog",
-      code: "CAT",
-      badge: syncBadge(sync.products),
-    },
-    {
-      id: "collections",
-      href: "/admin/collections",
-      label: "Collections",
-      code: "COL",
-      badge: syncBadge(sync.collections),
-    },
-    {
-      id: "reviews",
-      href: "/admin/reviews",
-      label: "Reviews",
-      code: "REV",
-      badge: countBadge(pendingReviewsCount),
-    },
-    {
-      id: "marketing",
-      href: "/admin/marketing",
-      label: "Marketing",
-      code: "MKT",
-    },
-    {
-      id: "translations",
-      href: "/admin/translations",
-      label: "Translations",
-      code: "I18N",
-    },
-    { id: "infrastructure", href: "/admin/infrastructure", label: "Infrastructure", code: "INF" },
-    {
-      id: "mission-control",
-      href: "/admin/mission-control",
-      label: "Mission Control",
-      code: "MC",
-    },
-    { id: "account", href: "/admin/account", label: "Account", code: "ACC" },
-    { id: "help", href: "/admin/help", label: "Help", code: "HELP" },
+    { id: "videos", href: "/admin/videos", label: "Videos", icon: "filmStrip", group: "Site" },
+    { id: "meta", href: "/admin/meta", label: "Meta", icon: "magnifyingGlass", group: "Site" },
+    { id: "translations", href: "/admin/translations", label: "Translations", icon: "translate", group: "Site" },
+    { id: "mission-control", href: "/admin/mission-control", label: "Mission Control", icon: "gauge", group: "System" },
+    { id: "infrastructure", href: "/admin/infrastructure", label: "Infrastructure", icon: "hardDrives", group: "System" },
+    { id: "account", href: "/admin/account", label: "Account", icon: "userGear", group: "System" },
+    { id: "help", href: "/admin/help", label: "Help", icon: "question", group: "System" },
   ];
 }
 

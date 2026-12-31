@@ -2,6 +2,7 @@ import { LogoutForm } from "@/components/auth/logout-form";
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { db } from "@/lib/db";
 import {
+  AdminMenuFooter,
   AdminMobileMenu,
   AdminNav,
   AdminSmartTopbar,
@@ -89,8 +90,10 @@ export default async function AdminLayout({
             pendingReviewsCount={pendingReviewsCount}
             footer={
               <div className="grid gap-3">
-                <AdminThemeToggle />
-                <LogoutForm />
+                <div className="sm:hidden">
+                  <AdminThemeToggle />
+                </div>
+                <AdminMenuFooter logout={<LogoutForm />} />
               </div>
             }
           />
@@ -116,19 +119,9 @@ export default async function AdminLayout({
         <div className="admin-shell">
         {/* Left rail */}
         <aside
-          className="adm-sidebar admin-sidebar-shell border-r p-5"
+          className="adm-sidebar admin-sidebar-shell border-r"
         >
           <div className="admin-sidebar-scroll">
-            <div
-              className="mb-5 border-b pb-4"
-              style={{ borderColor: "var(--adm-border)" }}
-            >
-              <p className="adm-section-tag">Workspace</p>
-              <p className="adm-title-sm mt-1.5">
-                Synarava
-              </p>
-            </div>
-
             <AdminNav
               pages={navPages}
               syncCounts={syncCounts}
@@ -138,9 +131,7 @@ export default async function AdminLayout({
           </div>
 
           <div className="admin-sidebar-footer">
-            <div className="flex items-center gap-2">
-              <LogoutForm />
-            </div>
+            <AdminMenuFooter logout={<LogoutForm />} />
           </div>
         </aside>
 

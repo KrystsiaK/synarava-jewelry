@@ -352,10 +352,13 @@ import { AdminNavTree, buildAdminNavItems } from "@/components/synarava-cms";
 
 - **Expand in place:** Pages (DB titles), Shared (header/footer link editors + storefront copy groups, including the contact CTA, cookie copy, and the leave-a-review form), Cart & account (cart, checkout handoff, login), and Customer account (the signed-in `/profile` page, including the reviews table). Catalog stays a leaf.
 - **Router sync:** pathname + hash open the matching branch; deep links past “Show more” expand-reveal.
-- **Signals:** left marker shows sync-conflict (amber); amber count badges on the section that owns the divergence (Catalog, Collections, Pages, Shared). Translations has no hub badge — languages + export/import only; the topbar shows the total from `lib/sync`. Muted child count when Pages is collapsed and has no conflicts.
-- **Meaning:** amber = unresolved Shopify field conflicts / divergences.
+- **Groups:** Overview, then Shop, Site and System. `group` sets the heading; items of one group stay adjacent. Each item has an `AdminIcon`.
+- **Current place:** white pill and gradient icon. With a child page open, the parent keeps the gradient icon and the child gets the pill.
+- **Signals:** an orange outlined count with the conflict icon on the section that owns the divergence (Catalog, Collections, Pages, Shared). An orange dot marks a child, or a section without a known count. Reviews shows pending reviews as a grey "3 new". Translations has no hub badge — languages + export/import only; the topbar shows the total from `lib/sync`. Muted child count when Pages is collapsed and has no conflicts.
+- **Colours:** topbar, rail and phone drawer take the shared pearl/dark tokens on every admin page.
+- **Footer:** `AdminMenuFooter` (shell only, `components/admin/shared/admin-primitives.tsx`; View site, Log out) stays pinned on the rail and in the drawer. The drawer adds the theme switch below 640px.
 - **Truncation:** long labels ellipsize; tooltip on long titles.
-- **Focus:** no outline ring on nav items — soft background only.
+- **Focus:** the standard admin focus ring, drawn inside the row.
 - Story: `synarava-cms/AdminNavTree`.
 
 ### Admin section tabs
