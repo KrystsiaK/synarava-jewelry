@@ -2,6 +2,7 @@ import { LogoutForm } from "@/components/auth/logout-form";
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { db } from "@/lib/db";
 import {
+  AdminMenuFooter,
   AdminMobileMenu,
   AdminNav,
   AdminSmartTopbar,
@@ -81,7 +82,7 @@ export default async function AdminLayout({
 
       {/* Identity rail */}
       <AdminSmartTopbar>
-        <div className="min-w-0 flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
           <AdminMobileMenu
             pages={navPages}
             syncCounts={syncCounts}
@@ -89,26 +90,22 @@ export default async function AdminLayout({
             pendingReviewsCount={pendingReviewsCount}
             footer={
               <div className="grid gap-3">
-                <AdminThemeToggle />
-                <LogoutForm />
+                <div className="lg:hidden">
+                  <AdminThemeToggle />
+                </div>
+                <AdminMenuFooter logout={<LogoutForm />} />
               </div>
             }
           />
-          <BrandMark alt="" size={32} tone="dark" className="adm-brand-mark" />
-          <span className="adm-brand-kicker truncate">
-            Admin console
-          </span>
+          <BrandMark alt="" size={38} className="adm-brand-mark" />
+          <span className="adm-topbar__title">Synarava admin</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden sm:block">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AdminShopifySyncSignal initialRun={latestReconcileRun} connected={shopifyConnected} />
+          <div className="hidden lg:block">
             <AdminThemeToggle />
           </div>
-          <AdminShopifySyncSignal initialRun={latestReconcileRun} connected={shopifyConnected} />
-          <span className="adm-online-dot" />
-          <span className="adm-brand-kicker hidden sm:inline">
-            Live CMS
-          </span>
         </div>
       </AdminSmartTopbar>
 
@@ -116,19 +113,9 @@ export default async function AdminLayout({
         <div className="admin-shell">
         {/* Left rail */}
         <aside
-          className="adm-sidebar admin-sidebar-shell border-r p-5"
+          className="adm-sidebar admin-sidebar-shell border-r"
         >
           <div className="admin-sidebar-scroll">
-            <div
-              className="mb-5 border-b pb-4"
-              style={{ borderColor: "var(--adm-border)" }}
-            >
-              <p className="adm-section-tag">Workspace</p>
-              <p className="adm-title-sm mt-1.5">
-                Synarava
-              </p>
-            </div>
-
             <AdminNav
               pages={navPages}
               syncCounts={syncCounts}
@@ -138,9 +125,7 @@ export default async function AdminLayout({
           </div>
 
           <div className="admin-sidebar-footer">
-            <div className="flex items-center gap-2">
-              <LogoutForm />
-            </div>
+            <AdminMenuFooter logout={<LogoutForm />} />
           </div>
         </aside>
 

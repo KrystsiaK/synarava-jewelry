@@ -106,7 +106,7 @@ describe("refreshShopifyState lost-lease finish status", () => {
 
     await refreshShopifyState({ kind: "catalog" }, "admin");
 
-    expect(mocks.heartbeatCatalogCheckRun).toHaveBeenCalledWith("run-1");
+    expect(mocks.heartbeatCatalogCheckRun.mock.calls.every(([id]) => id === "run-1")).toBe(true);
     expect(mocks.heartbeatCatalogCheckRun.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });

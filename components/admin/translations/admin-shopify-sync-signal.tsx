@@ -1,32 +1,41 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AdminIcon, type AdminIconName } from "@/components/admin/shared/admin-icons";
 import { useAdminShopifyCheckControls } from "@/components/admin/translations/admin-shopify-check-context";
-import { formatAdminDateTime } from "@/lib/format/admin-date";
+import { AdminShopifyCheckPanel } from "@/components/admin/translations/admin-shopify-check-panel";
+import { AdaptivePopover } from "@/components/ui/adaptive-popover";
+import { formatAdminLocalTime } from "@/lib/format/admin-date";
+import { sumReconcileProgress } from "@/lib/shopify/catalog-check-progress";
 import { isLanguagesMissingReconcileWarning } from "@/lib/shopify/shop-locale-write-gate";
 import type { ReconcileRunSummary } from "@/lib/shopify/reconciliation-run";
 
+type Counter = { checked: number; failed: number; total: number };
+
 export type SyncSignalState =
-  | { kind: "checking"; label: "Checking Shopify…" }
+  | { kind: "checking"; label: string; counter?: Counter }
   | { kind: "current"; label: string }
+  | { kind: "partial"; label: string; counter: Counter }
   | { kind: "failed"; label: "Check failed" }
   | { kind: "languages-missing"; label: "Languages missing in Shopify" }
   | { kind: "disconnected"; label: "Shopify disconnected" };
 
-function formatCheckedAt(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  try {
-    return formatAdminDateTime(iso);
-  } catch {
-    return null;
-  }
-}
+const STATE_ICONS: Partial<Record<SyncSignalState["kind"], AdminIconName>> = {
+  checking: "arrowsClockwise",
+  current: "checkCircle",
+  failed: "warningCircle",
+  "languages-missing": "translate",
+  disconnected: "plugs",
+};
 
 function isActiveRunStatus(status: ReconcileRunSummary["status"] | undefined): boolean {
   return status === "QUEUED" || status === "RUNNING";
+}
+
+function counterLabel(verb: "Checking" | "Checked", { checked, failed, total }: Counter): string {
+  return `${verb} ${checked} of ${total}${failed > 0 ? `, ${failed} failed` : ""}`;
 }
 
 /** Pure signal derivation — exported for mutation-proof unit tests. */
@@ -38,6 +47,17 @@ export function signalState(
   if (!connected) {
     return { kind: "disconnected", label: "Shopify disconnected" };
   }
+  const progress = run?.progress ?? null;
+  const counter = progress ? sumReconcileProgress(progress) : null;
+  // Every item was visited and some failed: say how many. A check that broke
+  // off, or in which nothing succeeded, stays "Check failed".
+  if (
+    !requestError && progress && counter && counter.failed > 0 && counter.checked > 0
+    && progress.steps.done === progress.steps.total
+    && (run?.status === "PARTIAL" || run?.status === "FAILED")
+  ) {
+    return { kind: "partial", label: counterLabel("Checked", counter), counter };
+  }
   // Audit: requestError before the !run branch — a failed first AUTO must not
   // look like an endless "Checking…" and must stay retryable.
   if (requestError || run?.status === "FAILED" || run?.status === "PARTIAL") {
@@ -47,16 +67,17 @@ export function signalState(
     return { kind: "languages-missing", label: "Languages missing in Shopify" };
   }
   if (!run || isActiveRunStatus(run.status)) {
-    return { kind: "checking", label: "Checking Shopify…" };
+    return counter
+      ? { kind: "checking", label: counterLabel("Checking", counter), counter }
+      : { kind: "checking", label: "Checking Shopify…" };
   }
-  const when = formatCheckedAt(run.completedAt);
   return {
     kind: "current",
-    label: when ? `Shopify current ${when}` : "Shopify current",
+    label: run.completedAt ? `Checked ${formatAdminLocalTime(run.completedAt)}` : "Checked",
   };
 }
 
-/** Error / warning text for tooltip and the line under the badge. */
+/** Reason that belongs to the whole check; per-item reasons live in the panel. */
 export function syncSignalDetail(
   run: ReconcileRunSummary | null,
   requestError: string | null,
@@ -92,6 +113,7 @@ export function AdminShopifySyncSignal({
   const [run, setRun] = useState(initialRun);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [autoChecking, setAutoChecking] = useState(connected);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [manualChecking, setManualChecking] = useState(false);
   const [prevConnected, setPrevConnected] = useState(connected);
   const mounted = useRef(true);
@@ -106,17 +128,16 @@ export function AdminShopifySyncSignal({
   const serverChecking = Boolean(run && isActiveRunStatus(run.status));
   // Do not OR context checkRunning here — that would latch true forever when we publish it.
   const isChecking = connected && !requestError && (clientChecking || serverChecking);
-  if (checkRunning !== isChecking) {
-    setCheckRunning(isChecking);
-  }
+  // The provider also resets the flag on a server refresh, so compare with its value.
+  useEffect(() => {
+    if (checkRunning !== isChecking) setCheckRunning(isChecking);
+  }, [checkRunning, isChecking, setCheckRunning]);
 
-  const state = !connected
-    ? ({ kind: "disconnected", label: "Shopify disconnected" } as const)
-    : requestError
-      ? ({ kind: "failed", label: "Check failed" } as const)
-      : isChecking
-        ? ({ kind: "checking", label: "Checking Shopify…" } as const)
-        : signalState(run, connected, requestError);
+  // Between the click and the first answer `run` is still the previous one:
+  // its numbers must not appear as the progress of the new check.
+  const activeRun = isChecking && !serverChecking ? null : run;
+  const state = signalState(activeRun, connected, requestError);
+  const progress = activeRun?.progress ?? null;
 
   const detail = syncSignalDetail(run, requestError, state.kind);
 
@@ -202,50 +223,83 @@ export function AdminShopifySyncSignal({
     }
   }
 
-  // Detail stays in title/aria only — never in-flow under the chip. The topbar
-  // height token is a hard budget; a second line overflows into page titles.
-  const title = detail
-    ?? (run?.completedAt
-      ? `Last checked ${formatCheckedAt(run.completedAt)}`
-      : connected
-        ? "Shopify catalog sync runs once when the admin session opens."
-        : "Shopify Admin API credentials are not configured.");
-
-  // Failed / languages-missing are always retryable via the label or refresh.
-  const retryClickable = state.kind === "failed" || state.kind === "languages-missing";
-  const refreshDisabled = state.kind === "checking" || state.kind === "disconnected";
-  const linkAria = detail
-    ? (retryClickable ? `${state.label}. ${detail}. Retry check.` : `${state.label}. ${detail}`)
-    : (retryClickable ? `${state.label}. Retry check.` : state.label);
-  const liveStatus = detail ? `${state.label}. ${detail}` : state.label;
+  const when = !connected
+    ? "Shopify Admin API credentials are not configured."
+    : state.kind === "checking"
+      ? "Checking now"
+      : run?.completedAt
+        ? `Last checked ${formatAdminLocalTime(run.completedAt)}`
+        : "Not checked yet";
+  // The topbar height is a hard budget: anything longer than the chip goes to
+  // title/aria and to the panel, never in-flow under the chip.
+  const title = detail ?? when;
+  const linkAria = [state.label, detail?.replace(/\.$/, ""), "Shopify check details"].filter(Boolean).join(". ");
+  // Spoken once per state: the running number changes every two seconds.
+  const liveStatus = state.kind === "checking" ? "Checking Shopify…" : detail ? `${state.label}. ${detail}` : state.label;
+  const counter = "counter" in state ? state.counter : undefined;
+  const icon = STATE_ICONS[state.kind];
+  const canCheck = state.kind !== "checking" && state.kind !== "disconnected";
 
   return (
     <div className="adm-sync-signal" data-state={state.kind} title={title}>
-      {retryClickable ? (
+      <AdaptivePopover
+        open={panelOpen}
+        onOpenChange={setPanelOpen}
+        align="end"
+        placement="bottom"
+        gap={12}
+        minWidth={360}
+        maxHeight={640}
+        viewportPadding={12}
+        role="dialog"
+        ariaLabel="Shopify check"
+        className="adm-check-panel"
+        renderTrigger={(trigger) => (
+          <button type="button" className="adm-sync-signal__link" aria-label={linkAria} {...trigger}>
+            {icon ? (
+              <span className="adm-sync-signal__icon">
+                <AdminIcon name={icon} size={state.kind === "checking" ? 16 : 19} />
+              </span>
+            ) : null}
+            {counter ? (
+              <span className="adm-sync-signal__label">
+                <span className="adm-sync-signal__verb">{state.kind === "checking" ? "Checking " : "Checked "}</span>
+                <em><strong>{counter.checked}</strong> of {counter.total}</em>
+              </span>
+            ) : (
+              <span className="adm-sync-signal__label">{state.label}</span>
+            )}
+            {counter && counter.failed > 0 ? (
+              <b className="adm-sync-signal__failed">{counter.failed} failed</b>
+            ) : null}
+            {state.kind === "checking" && progress && progress.steps.total > 0 ? (
+              <i
+                className="adm-sync-signal__progress"
+                style={{ transform: `scaleX(${progress.steps.done / progress.steps.total})` }}
+              />
+            ) : null}
+          </button>
+        )}
+      >
+        <AdminShopifyCheckPanel
+          when={when}
+          progress={progress}
+          detail={detail}
+          canCheck={canCheck}
+          onCheck={() => void checkNow()}
+          onNavigate={() => setPanelOpen(false)}
+        />
+      </AdaptivePopover>
+      {canCheck ? (
         <button
           type="button"
-          className="adm-sync-signal__link"
-          aria-label={linkAria}
+          className="adm-sync-signal__refresh"
+          aria-label="Check Shopify sync now"
           onClick={() => void checkNow()}
         >
-          <span className="adm-sync-signal__dot" aria-hidden="true" />
-          <span className="adm-sync-signal__label">{state.label}</span>
+          <AdminIcon name="arrowsClockwise" size={17} />
         </button>
-      ) : (
-        <span className="adm-sync-signal__link" role="img" aria-label={linkAria}>
-          <span className="adm-sync-signal__dot" aria-hidden="true" />
-          <span className="adm-sync-signal__label">{state.label}</span>
-        </span>
-      )}
-      <button
-        type="button"
-        className="adm-sync-signal__refresh"
-        aria-label="Check Shopify sync now"
-        disabled={refreshDisabled}
-        onClick={() => void checkNow()}
-      >
-        <RefreshCw size={13} aria-hidden="true" />
-      </button>
+      ) : null}
       <span className="sr-only" role="status" aria-live="polite">{liveStatus}</span>
     </div>
   );

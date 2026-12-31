@@ -937,6 +937,8 @@ model ShopifyReconcileRun {
   requestedBy     String?
   checkedCount    Int                    @default(0)
   differenceCount Int                    @default(0)
+  /// Live counter of the full catalog check (ReconcileProgress); null on scoped runs.
+  progress        Json?
   error           String?
   startedAt       DateTime?
   completedAt     DateTime?

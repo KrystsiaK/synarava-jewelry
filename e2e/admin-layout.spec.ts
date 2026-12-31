@@ -79,6 +79,27 @@ test.describe("Admin console layout", () => {
     expect(Math.round(after!.y)).toBe(0);
   });
 
+  test("keeps the whole topbar on one line at every width", async ({ page }) => {
+    await page.goto("/admin/collections");
+    // The longest status text; a test database has no Shopify connection.
+    await page.locator(".adm-sync-signal__label").evaluate((label) => {
+      label.textContent = "Checking 1031 of 1057, 1000 failed";
+    });
+
+    for (const width of [360, 390, 639, 641, 745, 800, 1023, 1024, 1279, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const outside = await page.locator(".adm-topbar").evaluate((topbar) => {
+        const bar = topbar.getBoundingClientRect();
+        return [...topbar.querySelectorAll("button, .adm-brand-mark, .adm-topbar__title, .adm-sync-signal")]
+          .map((element) => ({ name: element.getAttribute("aria-label") ?? element.className, box: element.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 1 && (box.top < bar.top || box.bottom > bar.bottom || box.left < 0 || box.right > bar.right))
+          .map(({ name }) => name);
+      });
+      expect(outside, `topbar at ${width}px`).toEqual([]);
+      if (width >= 641) await expect(page.locator(".adm-sync-signal__label")).toBeVisible();
+    }
+  });
+
   test("does not create horizontal overflow on the products list", async ({ page }) => {
     await page.setViewportSize({ width: 778, height: 881 });
     await page.goto("/admin/products");

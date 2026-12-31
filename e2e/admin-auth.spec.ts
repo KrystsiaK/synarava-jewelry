@@ -26,7 +26,7 @@ test.describe("Admin auth", () => {
     await page.getByRole("button", { name: "Enter admin" }).click();
 
     await expect(page).toHaveURL(/\/admin\/products$/);
-    await expect(page.getByText("Admin console")).toBeVisible();
+    await expect(page.getByText("Synarava admin")).toBeVisible();
   });
 
   test("allows configured admin credentials into the admin console", async ({ page }) => {
@@ -35,7 +35,7 @@ test.describe("Admin auth", () => {
     await loginAsAdmin(page);
 
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByText("Admin console")).toBeVisible();
+    await expect(page.getByText("Synarava admin")).toBeVisible();
   });
 
   test("logout clears admin access", async ({ page }) => {

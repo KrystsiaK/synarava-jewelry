@@ -3,22 +3,22 @@
 import {
   useEffect,
   useState,
+  useReducer,
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
 
+import { AdminIcon } from "@/components/admin/shared/admin-icons";
 import {
   adminHrefUnder,
   resolveAdminNavItemSignal,
   resolveAdminNavSignal,
   splitAdminHref,
+  type AdminNavBadgeConfig,
   type AdminNavChildConfig,
   type AdminNavItemConfig,
-  type AdminNavSignal,
 } from "@/components/admin/shared/admin-nav-config";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/ui";
@@ -36,70 +36,28 @@ function useLocationHash() {
   return useSyncExternalStore(subscribeToHash, readLocationHash, () => "");
 }
 
-function AdminNavCountBadge({
-  count,
-  label,
-  kind = "sync",
-}: {
-  count: number;
-  label: string;
-  kind?: "sync" | "count";
-}) {
-  if (count <= 0) return null;
+function AdminNavBadge({ badge, section }: { badge: AdminNavBadgeConfig; section: string }) {
+  const { kind, count } = badge;
+  const label = kind === "count"
+    ? `${count} pending review${count === 1 ? "" : "s"}`
+    : `${count} Shopify conflict${count === 1 ? "" : "s"} in ${section}`;
 
   return (
-    <span
-      data-component="AdminNavCountBadge"
-      data-kind={kind}
-      className={cn(
-        "adm-nav-badge",
-        kind === "sync" && "adm-nav-badge--sync",
-        kind === "count" && "adm-nav-badge--count",
-      )}
-      aria-label={label}
-      title={label}
-    >
+    <span className="adm-nav-badge" data-kind={kind} role="img" aria-label={label} title={label}>
+      {kind === "sync" ? <AdminIcon name="arrowsLeftRight" size={12} /> : null}
       {count > 99 ? "99+" : count}
+      {kind === "count" ? " new" : null}
     </span>
   );
 }
 
-function navSignalLabel(signal: AdminNavSignal): string {
-  if (signal === "sync") return "Shopify conflicts";
-  return "Shopify conflicts";
+/** Marks a place with Shopify conflicts where no count is known. */
+function AdminNavSyncDot() {
+  return <span className="adm-nav-dot" data-signal="sync" aria-hidden="true" title="Shopify conflicts" />;
 }
 
-function AdminNavMarker({
-  active,
-  signal,
-}: {
-  active: boolean;
-  signal?: AdminNavSignal;
-}) {
-  if (signal) {
-    const label = navSignalLabel(signal);
-    return (
-      <span
-        className="adm-nav-arrow"
-        data-attention="true"
-        data-signal={signal}
-        aria-hidden="true"
-        title={label}
-      />
-    );
-  }
-
-  return (
-    <span className="adm-nav-arrow" aria-hidden="true">
-      {active ? "◆" : "·"}
-    </span>
-  );
-}
-
-function AdminNavLabel({ label, className }: { label: string; className?: string }) {
-  const text = (
-    <span className={cn("adm-nav-label", className)}>{label}</span>
-  );
+function AdminNavLabel({ label }: { label: string }) {
+  const text = <span className="adm-nav-label">{label}</span>;
 
   if (label.length < 22) return text;
 
@@ -155,7 +113,6 @@ export type AdminNavTreeProps = {
   items: AdminNavItemConfig[];
   syncNavHrefs?: string[];
   onNavigate?: () => void;
-  footer?: ReactNode;
   className?: string;
 };
 
@@ -168,7 +125,6 @@ export function AdminNavTree({
   items,
   syncNavHrefs = [],
   onNavigate,
-  footer,
   className,
 }: AdminNavTreeProps) {
   const pathname = usePathname();
@@ -200,12 +156,26 @@ export function AdminNavTree({
     }
   }
 
+  // A client-side route change moves the hash without a hashchange event: read it again.
+  const [, refreshHash] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(refreshHash);
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
+
   // Same-document hash landing: scroll after paint (DOM only, no React state).
   useEffect(() => {
     if (!hash) return;
     const frame = window.requestAnimationFrame(() => scrollToHashTarget(hash));
     return () => window.cancelAnimationFrame(frame);
   }, [pathname, hash]);
+
+  const groups: { name?: string; items: AdminNavItemConfig[] }[] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last && last.name === item.group) last.items.push(item);
+    else groups.push({ name: item.group, items: [item] });
+  }
 
   function isOpen(item: AdminNavItemConfig) {
     if (manualClosed.has(item.id)) return false;
@@ -252,7 +222,6 @@ export function AdminNavTree({
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
     scrollToHashTarget(targetHash);
-    onNavigate?.();
   }
 
   return (
@@ -261,159 +230,128 @@ export function AdminNavTree({
       className={cn("adm-nav-tree", className)}
       aria-label="Admin"
     >
-      <ul className="adm-nav-tree__list">
-        {items.map((item) => {
-          const hasChildren = Boolean(item.children?.length);
-          const open = hasChildren && isOpen(item);
-          const active = itemIsActive(item, pathname, hash);
-          const signal = resolveAdminNavItemSignal(item, syncHrefSet);
-          const panelId = `adm-nav-panel-${item.id}`;
-          const limit = item.childPreviewLimit ?? 8;
-          const children = item.children ?? [];
-          const showAll = revealed.has(item.id);
-          const visibleChildren = showAll ? children : children.slice(0, limit);
-          const hiddenCount = Math.max(0, children.length - visibleChildren.length);
+      {groups.map((group) => (
+        <ul key={group.name ?? "top"} className="adm-nav-tree__list" aria-label={group.name}>
+          {group.name ? <li className="adm-nav-group" aria-hidden="true">{group.name}</li> : null}
+          {group.items.map((item) => {
+            const hasChildren = Boolean(item.children?.length);
+            const open = hasChildren && isOpen(item);
+            const active = itemIsActive(item, pathname, hash);
+            const signal = resolveAdminNavItemSignal(item, syncHrefSet);
+            const within = Boolean(item.children?.some((child) => childIsActive(child, pathname, hash)));
+            const panelId = `adm-nav-panel-${item.id}`;
+            const limit = item.childPreviewLimit ?? 8;
+            const children = item.children ?? [];
+            const showAll = revealed.has(item.id);
+            const visibleChildren = showAll ? children : children.slice(0, limit);
+            const hiddenCount = Math.max(0, children.length - visibleChildren.length);
 
-          return (
-            <li key={item.id} className="adm-nav-tree__item" data-open={open ? "true" : undefined}>
-              <div className="adm-nav-tree__row">
-                <Link
-                  href={item.href}
-                  data-active={active ? "true" : undefined}
-                  className="adm-nav-item adm-nav-item--parent"
-                  onClick={onNavigate}
-                >
-                  <AdminNavMarker active={active} signal={signal} />
-                  <AdminNavLabel label={item.label} />
-                  <span className="adm-nav-item__end">
-                    {item.badge ? (
-                      <AdminNavCountBadge
-                        count={item.badge.count}
-                        kind={item.badge.kind}
-                        label={
-                          item.badge.kind === "count"
-                            ? `${item.badge.count} pending review${item.badge.count === 1 ? "" : "s"}`
-                            : `${item.badge.count} Shopify conflict${item.badge.count === 1 ? "" : "s"} in ${item.label}`
-                        }
-                      />
-                    ) : item.showChildCount && hasChildren && !open ? (
-                      <AdminNavCountBadge
-                        count={children.length}
-                        kind="count"
-                        label={`${children.length} items`}
-                      />
-                    ) : item.code && !(hasChildren && open) ? (
-                      <span className="adm-nav-code" aria-hidden="true">
-                        {item.code}
-                      </span>
-                    ) : null}
-                  </span>
-                </Link>
-
-                {hasChildren ? (
-                  <button
-                    type="button"
-                    className="adm-nav-tree__toggle"
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    aria-label={open ? `Collapse ${item.label}` : `Expand ${item.label}`}
-                    onClick={() => toggleOpen(item)}
-                    data-open={open ? "true" : undefined}
+            return (
+              <li key={item.id} className="adm-nav-tree__item" data-open={open ? "true" : undefined}>
+                <div className="adm-nav-tree__row">
+                  <Link
+                    href={item.href}
+                    data-active={active ? "true" : undefined}
+                    data-within={within ? "true" : undefined}
+                    aria-current={active ? "page" : undefined}
+                    className="adm-nav-item"
+                    onClick={onNavigate}
                   >
-                    <ChevronDown
-                      className="adm-nav-tree__chevron"
-                      aria-hidden="true"
-                      strokeWidth={2}
-                      size={14}
-                    />
-                  </button>
-                ) : null}
-              </div>
+                    <span className="adm-nav-icon"><AdminIcon name={item.icon} size={18} /></span>
+                    <AdminNavLabel label={item.label} />
+                    {item.badge ? (
+                      <AdminNavBadge badge={item.badge} section={item.label} />
+                    ) : signal ? (
+                      <AdminNavSyncDot />
+                    ) : item.showChildCount && hasChildren && !open ? (
+                      <span className="adm-nav-count" role="img" aria-label={`${children.length} items`}>{children.length}</span>
+                    ) : null}
+                  </Link>
 
-              {hasChildren ? (
-                <div
-                  id={panelId}
-                  className="adm-nav-tree__panel"
-                  role="group"
-                  aria-label={`${item.label} items`}
-                  hidden={!open}
-                >
-                  <ul className="adm-nav-tree__children">
-                    {visibleChildren.map((child) => {
-                      const childActive = childIsActive(child, pathname, hash);
-                      const childSignal = resolveAdminNavSignal(
-                        child.href,
-                        syncHrefSet,
-                      );
-                      return (
-                        <li key={child.id}>
-                          <Link
-                            href={child.href}
-                            data-active={childActive ? "true" : undefined}
-                            className="adm-nav-item adm-nav-item--child"
-                            onClick={(event) => {
-                              handleHashLinkClick(event, child.href);
-                              if (!splitAdminHref(child.href).hash) onNavigate?.();
-                            }}
-                          >
-                            <AdminNavMarker active={childActive} signal={childSignal} />
-                            <AdminNavLabel label={child.label} />
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  {hiddenCount > 0 ? (
+                  {hasChildren ? (
                     <button
                       type="button"
-                      className="adm-nav-tree__more rounded-lg font-medium tracking-normal"
-                      onClick={() =>
-                        setManualRevealed((current) => new Set(current).add(item.id))
-                      }
+                      className="adm-nav-tree__toggle"
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      aria-label={open ? `Collapse ${item.label}` : `Expand ${item.label}`}
+                      onClick={() => toggleOpen(item)}
+                      data-open={open ? "true" : undefined}
                     >
-                      Show {hiddenCount} more
-                    </button>
-                  ) : null}
-
-                  {showAll && children.length > limit ? (
-                    <button
-                      type="button"
-                      className="adm-nav-tree__more rounded-lg font-medium tracking-normal"
-                      onClick={() =>
-                        setManualRevealed((current) => {
-                          const next = new Set(current);
-                          next.delete(item.id);
-                          return next;
-                        })
-                      }
-                    >
-                      Show less
+                      <AdminIcon name="caretDown" size={13} />
                     </button>
                   ) : null}
                 </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
 
-      <hr className="adm-divider adm-nav-tree__divider" />
+                {hasChildren ? (
+                  <div
+                    id={panelId}
+                    className="adm-nav-tree__panel"
+                    role="group"
+                    aria-label={`${item.label} items`}
+                    hidden={!open}
+                  >
+                    <ul className="adm-nav-tree__children">
+                      {visibleChildren.map((child) => {
+                        const childActive = childIsActive(child, pathname, hash);
+                        const childSignal = resolveAdminNavSignal(
+                          child.href,
+                          syncHrefSet,
+                        );
+                        return (
+                          <li key={child.id}>
+                            <Link
+                              href={child.href}
+                              data-active={childActive ? "true" : undefined}
+                              aria-current={childActive ? "page" : undefined}
+                              className="adm-nav-item adm-nav-item--child"
+                              onClick={(event) => {
+                                handleHashLinkClick(event, child.href);
+                                onNavigate?.();
+                              }}
+                            >
+                              <AdminNavLabel label={child.label} />
+                              {childSignal ? <AdminNavSyncDot /> : null}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
 
-      <a
-        href="/shop"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="adm-nav-item"
-        onClick={onNavigate}
-      >
-        <span className="adm-nav-arrow" aria-hidden="true">
-          ↗
-        </span>
-        <AdminNavLabel label="View site" />
-      </a>
+                    {hiddenCount > 0 ? (
+                      <button
+                        type="button"
+                        className="adm-nav-tree__more"
+                        onClick={() =>
+                          setManualRevealed((current) => new Set(current).add(item.id))
+                        }
+                      >
+                        Show {hiddenCount} more
+                      </button>
+                    ) : null}
 
-      {footer}
+                    {showAll && children.length > limit ? (
+                      <button
+                        type="button"
+                        className="adm-nav-tree__more"
+                        onClick={() =>
+                          setManualRevealed((current) => {
+                            const next = new Set(current);
+                            next.delete(item.id);
+                            return next;
+                          })
+                        }
+                      >
+                        Show less
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ))}
     </nav>
   );
 }

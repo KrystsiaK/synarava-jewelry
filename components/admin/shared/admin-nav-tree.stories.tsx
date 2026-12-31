@@ -17,7 +17,7 @@ const meta = {
   decorators: [
     (Story) => (
       <div className="admin-terminal admin-modal-root min-h-screen bg-[var(--adm-bg)] p-6 text-[var(--adm-ink)]">
-        <aside className="admin-sidebar-shell border-r p-5" style={{ display: "flex", height: "28rem" }}>
+        <aside className="adm-sidebar admin-sidebar-shell border-r" style={{ display: "flex", height: "28rem" }}>
           <div className="admin-sidebar-scroll">
             <Story />
           </div>
@@ -43,7 +43,7 @@ const demoPages = [
   { slug: "privacy", title: "Privacy Policy" },
 ];
 
-/** Amber Shopify conflict markers on Catalog / Collections / Pages / Shared. */
+/** Shopify conflict counts on Catalog / Collections / Pages / Shared, pending reviews on Reviews. */
 export const TreeWithSignals: Story = {
   args: {
     items: buildAdminNavItems({
@@ -55,6 +55,7 @@ export const TreeWithSignals: Story = {
         settings: 1,
         total: 18,
       },
+      pendingReviewsCount: 3,
     }),
     syncNavHrefs: [
       "/admin/products",

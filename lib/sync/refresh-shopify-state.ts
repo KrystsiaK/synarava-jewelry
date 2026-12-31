@@ -7,6 +7,7 @@ import "server-only";
 
 import { refreshAnnouncementBarShopifySnapshot } from "@/lib/content/announcement-bar";
 import { refreshShopifyProductState } from "@/lib/shopify/product-sync";
+import { createCatalogCheckProgress, type CatalogCheckProgress } from "@/lib/shopify/catalog-check-progress";
 import { scanAndSaveCatalogPresence } from "@/lib/shopify/catalog-presence-server";
 import {
   refreshShopifyCollectionState,
@@ -80,6 +81,22 @@ function catalogWarningsAreLanguagesOnly(warnings: readonly string[], translatio
   return translationStatus === "SUCCEEDED"
     && warnings.length > 0
     && warnings.every((warning) => isLanguagesMissingReconcileWarning(warning));
+}
+
+/** The counter is a view of the check: when it cannot be prepared, the check still runs. */
+async function loadCatalogCheckProgress(): Promise<CatalogCheckProgress | undefined> {
+  try {
+    const [products, collections, pages, bindings] = await Promise.all([
+      db.product.findMany({ select: { id: true, name: true, shopifyProductId: true } }),
+      db.collection.findMany({ select: { id: true, name: true, shopifyCollectionId: true } }),
+      db.page.findMany({ select: { id: true, slug: true, title: true } }),
+      db.shopifyTranslationBinding.findMany({ select: { id: true, entityId: true } }),
+    ]);
+    return createCatalogCheckProgress({ products, collections, pages, bindings });
+  } catch (error) {
+    console.warn("[shopify-check] progress counter unavailable", error);
+    return undefined;
+  }
 }
 
 function baseTiming(trigger: string | null, status: string, refreshMs: number, warningCount = 0): RefreshShopifyStateTiming {
@@ -373,7 +390,22 @@ export async function refreshShopifyState(
   let checkedCount = 0;
   let differenceCount = 0;
   const timing = baseTiming(catalogTrigger, "RUNNING", 0);
+  const progress = await loadCatalogCheckProgress();
+  /** Closes one check in the counter and keeps the lease alive. */
+  const settle = async (key: string, error?: string) => {
+    if (error) {
+      warnings.push(error);
+      progress?.fail(key, error);
+    }
+    progress?.done(key);
+    try {
+      await heartbeatCatalogCheckRun(runId, progress?.snapshot());
+    } catch (heartbeatError) {
+      warnings.push(heartbeatError instanceof Error ? heartbeatError.message : "Shopify check progress could not be saved.");
+    }
+  };
   try {
+    await heartbeatCatalogCheckRun(runId, progress?.snapshot());
     try {
       timing.translationBindingCount = await db.shopifyTranslationBinding.count();
     } catch { /* telemetry only */ }
@@ -385,6 +417,7 @@ export async function refreshShopifyState(
       trigger: catalogTrigger,
       requestedBy,
       attachToRunId: runId,
+      progress,
     }));
     timing.translationsMs = translationTimed.ms;
     const translationRun = translationTimed.value;
@@ -395,17 +428,17 @@ export async function refreshShopifyState(
     timing.productPresenceMs = (await measureMs(async () => {
       try {
         await scanAndSaveCatalogPresence(runId);
-        await heartbeatCatalogCheckRun(runId);
+        await settle("productList");
       } catch (error) {
-        warnings.push(error instanceof Error ? error.message : "Catalog presence could not be checked.");
+        await settle("productList", error instanceof Error ? error.message : "Catalog presence could not be checked.");
       }
     })).ms;
     timing.collectionPresenceMs = (await measureMs(async () => {
       try {
         await scanAndSaveCollectionPresence(runId);
-        await heartbeatCatalogCheckRun(runId);
+        await settle("collectionList");
       } catch (error) {
-        warnings.push(error instanceof Error ? error.message : "Collection presence could not be checked.");
+        await settle("collectionList", error instanceof Error ? error.message : "Collection presence could not be checked.");
       }
     })).ms;
 
@@ -421,9 +454,9 @@ export async function refreshShopifyState(
         if (!product.shopifyProductId) continue;
         try {
           await refreshShopifyProductState(product.shopifyProductId);
-          await heartbeatCatalogCheckRun(runId);
+          await settle(product.shopifyProductId);
         } catch (error) {
-          warnings.push(error instanceof Error ? error.message : "Product Shopify refresh failed.");
+          await settle(product.shopifyProductId, error instanceof Error ? error.message : "Product Shopify refresh failed.");
         }
       }
     })).ms;
@@ -439,9 +472,9 @@ export async function refreshShopifyState(
         if (!collection.shopifyCollectionId) continue;
         try {
           await refreshShopifyCollectionState(collection.shopifyCollectionId);
-          await heartbeatCatalogCheckRun(runId);
+          await settle(collection.shopifyCollectionId);
         } catch (error) {
-          warnings.push(error instanceof Error ? error.message : "Collection Shopify refresh failed.");
+          await settle(collection.shopifyCollectionId, error instanceof Error ? error.message : "Collection Shopify refresh failed.");
         }
       }
     })).ms;
@@ -454,9 +487,7 @@ export async function refreshShopifyState(
         source: observation.window === null ? undefined : observation.source,
         warning: observation.window === null ? undefined : observation.warning,
       });
-      if (observation.error) warnings.push(observation.error);
-      if (observation.warning) warnings.push(observation.warning);
-      await heartbeatCatalogCheckRun(runId);
+      await settle("freeShipping", [observation.error, observation.warning].filter(Boolean).join(" ") || undefined);
     }
 
     const translationStatus = translationRun.translationStatus ?? "SUCCEEDED";
@@ -470,11 +501,13 @@ export async function refreshShopifyState(
           : "SUCCEEDED";
     // Audit ~255-266: use status actually written — a lost lease is a no-op
     // finish that must not stamp checkedAt as SUCCEEDED.
+    progress?.finish();
     const finished = await finishCatalogCheckRun(runId, {
       status: intendedStatus,
+      progress: progress?.snapshot(),
       checkedCount,
       differenceCount,
-      error: warnings.length > 0 ? warnings.join(" ") : null,
+      error: warnings.length > 0 ? [...new Set(warnings)].join(" ") : null,
     });
     const runStatus = finished?.status === "SUCCEEDED"
       || finished?.status === "PARTIAL"
@@ -495,6 +528,7 @@ export async function refreshShopifyState(
     const message = error instanceof Error ? error.message : String(error);
     const finished = await finishCatalogCheckRun(runId, {
       status: "FAILED",
+      progress: progress?.snapshot(),
       checkedCount,
       differenceCount,
       error: message,
