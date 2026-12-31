@@ -35,8 +35,8 @@ export function localeTone(locale: AdminProductLocaleSignal): string {
   if (locale.syncStatus === "FAILED") return "failed";
   if (locale.syncStatus === "CONFLICT") return "conflict";
   if (locale.syncStatus === "PENDING") return "pending";
-  if (locale.complete && locale.reviewed) return "ok";
-  if (locale.complete && !locale.reviewed) return "warn";
+  if (locale.complete && locale.reviewed !== false) return "ok";
+  if (locale.complete && locale.reviewed === false) return "warn";
   if (locale.percent >= 60) return "progress";
   if (locale.percent > 0) return "partial";
   return "empty";
@@ -50,7 +50,7 @@ export function localeTooltip(locale: AdminProductLocaleSignal): string {
   if (locale.missing.length > 0) {
     parts.push(`Missing: ${locale.missing.slice(0, 4).join(", ")}${locale.missing.length > 4 ? "…" : ""}`);
   }
-  if (locale.code !== "en") {
+  if (locale.code !== "en" && locale.reviewed !== undefined) {
     parts.push(locale.reviewed ? "Marked reviewed" : "Not reviewed yet");
     if (locale.syncStatus && locale.syncStatus !== "NOT_APPLICABLE") {
       const syncLabel =

@@ -4,6 +4,7 @@ import {
   mergeLocalizedSectionRecord,
   mergeMaterialLexicon,
   normalizePageTranslationContent,
+  pageLocaleReadiness,
   resolvePageLocalizedCopy,
 } from "@/lib/pages/localization";
 import { resolveLexiconMaterials } from "@/lib/content/home-lexicon-section";
@@ -396,6 +397,82 @@ describe("mergeMaterialLexicon", () => {
         { name: "Extra should not appear", description: "X" },
       ],
     )).toEqual([{ name: "Uma", image: "/1.webp", description: "A PT", category: undefined, properties: undefined }]);
+  });
+});
+
+describe("pageLocaleReadiness", () => {
+  const published = { published: true };
+
+  it("returns 0% when nothing is filled in English", () => {
+    expect(pageLocaleReadiness({ slug: "journal", title: "", content: {} }, "pt", published).percent).toBe(0);
+  });
+
+  it("counts none, half, and all translated texts", () => {
+    const page = {
+      slug: "journal",
+      title: "Journal",
+      excerpt: "Hello",
+      content: { eyebrow: "" },
+      translations: [{ locale: "pt", title: "", excerpt: "", content: {} }],
+    };
+    expect(pageLocaleReadiness(page, "pt", published)).toMatchObject({ percent: 0, complete: false });
+
+    const half = {
+      ...page,
+      translations: [{ locale: "pt", title: "Diário", excerpt: "", content: {} }],
+    };
+    expect(pageLocaleReadiness(half, "pt", published).percent).toBe(50);
+
+    const all = {
+      ...page,
+      translations: [{ locale: "pt", title: "Diário", excerpt: "Olá", content: {} }],
+    };
+    expect(pageLocaleReadiness(all, "pt", published)).toMatchObject({ percent: 100, complete: true });
+  });
+
+  it("counts ordered section texts by id", () => {
+    const page = {
+      slug: "faq",
+      title: "FAQ",
+      content: {
+        body: "Intro",
+        serviceSections: [{ id: "ship", label: "Shipping", title: "When", body: "Soon" }],
+      },
+      translations: [{
+        locale: "pt",
+        title: "FAQ",
+        content: {
+          body: "Intro PT",
+          serviceSections: [{ id: "ship", label: "Envio", title: "Quando", body: "" }],
+        },
+      }],
+    };
+    const readiness = pageLocaleReadiness(page, "pt", published);
+    expect(readiness.complete).toBe(false);
+    expect(readiness.missing).toContain("ship:body");
+  });
+
+  it("lets a collections page reach 100% without counting body", () => {
+    const page = {
+      slug: "collections",
+      title: "Collections",
+      excerpt: "Browse",
+      content: {
+        body: "Hidden body",
+        eyebrow: "Synarava",
+        secondaryTitle: "Browse by collection",
+      },
+      translations: [{
+        locale: "pt",
+        title: "Coleções",
+        excerpt: "Explorar",
+        content: {
+          eyebrow: "Synarava",
+          secondaryTitle: "Explorar coleções",
+        },
+      }],
+    };
+    expect(pageLocaleReadiness(page, "pt", published)).toMatchObject({ percent: 100, complete: true });
   });
 });
 

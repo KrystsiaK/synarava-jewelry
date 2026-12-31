@@ -49,6 +49,12 @@ function fieldByName(container: HTMLElement, name: string) {
   return container.querySelector<HTMLInputElement>(`[name="${name}"]`);
 }
 
+function viewSelect(container: HTMLElement, name: string) {
+  const select = container.querySelector<HTMLSelectElement>(`select[name="${name}"]`);
+  if (!select) throw new Error(`missing select ${name}`);
+  return select;
+}
+
 function longTextPreview(label: string | RegExp) {
   const button = screen.getByRole("button", {
     name: typeof label === "string" ? `Edit ${label}` : new RegExp(`Edit ${label.source}`, label.flags),
@@ -98,7 +104,7 @@ describe("PageEditor", () => {
       return { success: "Page saved." };
     });
     const user = userEvent.setup();
-    render(<PageEditor
+    const { container } = render(<PageEditor
       page={makePage({
         slug: "home",
         title: "Home",
@@ -112,8 +118,9 @@ describe("PageEditor", () => {
       ]}
     />);
 
-    expect(screen.getByLabelText("Product 1")).toHaveValue("bird");
-    expect(screen.getByLabelText("Product 4")).toHaveValue("pearl");
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
+    expect(viewSelect(container, "editProductId1")).toHaveValue("bird");
+    expect(viewSelect(container, "editProductId4")).toHaveValue("pearl");
 
     await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
     await user.click((await screen.findAllByRole("button", { name: "Save page" })).at(-1)!);
@@ -131,15 +138,14 @@ describe("PageEditor", () => {
 
   it("keeps Save page in the shared AdminListWorkspace sticky header", () => {
     const { container } = render(<PageEditor page={makePage()} />);
-    const root = container.querySelector('[data-component="AdminListWorkspace"]');
-    const header = container.querySelector('[data-component="AdminPanel.Header"]');
+    const header = container.querySelector(".adm-pe-header");
+    const bar = container.querySelector(".adm-section-tabs__bar");
 
-    expect(root).not.toBeNull();
-    expect(header).toHaveAttribute("data-sticky", "true");
-    expect(header).toHaveClass("adm-panel__header--ruled");
+    expect(header).not.toBeNull();
+    // Shared SaveButtons shows "Save"; the accessible name stays "Save page".
+    expect(header?.querySelector("button[aria-label='Save page']")).not.toBeNull();
+    expect(bar?.querySelector(".adm-locale-workspace-header")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Save page" })).toBeInTheDocument();
-    expect(header?.querySelector('[data-component="AdminIconButton"]')).not.toBeNull();
-    expect(header?.querySelector(".adm-locale-workspace-header--embedded")).not.toBeNull();
   });
 
   it("switches the same Title field's value with the locale tab, keeping shared CTA href untouched", async () => {
@@ -175,7 +181,7 @@ describe("PageEditor", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("");
     await user.type(screen.getByLabelText("Title"), "Título PT");
 
-    await user.click(screen.getByRole("tab", { name: "English" }));
+    await user.click(screen.getByRole("tab", { name: "English, Unsaved changes" }));
     expect(screen.getByLabelText("Title")).toHaveValue("Updated EN Title");
 
     expect(hiddenFieldValue(container, "title")).toBe("Updated EN Title");
@@ -203,12 +209,17 @@ describe("PageEditor", () => {
 
     expect(screen.getByLabelText("Hero headline")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Search summary" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /01 \/ Hero/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /02 \/ Featured collections/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /03 \/ Product showcase/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /04 \/ Material lexicon/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /05 \/ Manifesto/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /06 \/ Final call to action/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hero" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Featured collections" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Product showcase" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Material lexicon" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Manifesto" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Final call to action" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Featured collections" }));
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
+    await user.click(screen.getByRole("button", { name: "Material lexicon" }));
+    await user.click(screen.getByRole("button", { name: "Manifesto" }));
+    await user.click(screen.getByRole("button", { name: "Final call to action" }));
     expect(screen.queryByRole("heading", { name: "Collection-led sections" })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Show hero" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Show featured collections" })).toBeChecked();
@@ -283,13 +294,18 @@ describe("PageEditor", () => {
 
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Collections");
     expect(screen.getByRole("button", { name: "Edit Excerpt" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /01 \/ Page header/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /02 \/ Collections on this page/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /03 \/ Bottom callout/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page header" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collections on this page" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bottom callout" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Collections on this page" }));
+    await user.click(screen.getByRole("button", { name: "Bottom callout" }));
+    await user.click(screen.getByRole("button", { name: "Collection page buttons" }));
+    await user.click(screen.getByRole("button", { name: "Manifesto & story chrome" }));
+    await user.click(screen.getByRole("button", { name: "Products in this collection" }));
     expect(screen.getByRole("textbox", { name: "Eyebrow" })).toHaveValue("Synarava collections");
     expect(screen.getByRole("textbox", { name: "Main heading" })).toHaveValue("Browse by collection");
     expect(longTextPreview("Introduction")).toHaveTextContent("Explore Synarava.");
-    expect(screen.getByRole("combobox", { name: "Collection 1" })).toHaveValue("col-a");
+    expect(container.querySelector('select[name="archiveCollectionIds"]')).toHaveValue("col-a");
     expect(screen.getByRole("button", { name: "Add collection" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Button label" })).toHaveValue("Shop all products");
     expect(screen.getByRole("textbox", { name: "Collection card link label" })).toHaveValue("Explore collection");
@@ -298,7 +314,7 @@ describe("PageEditor", () => {
     expect(screen.getByRole("textbox", { name: "Story eyebrow" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Accent code label" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Scroll cue" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /05 \/ Manifesto & story chrome/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Manifesto & story chrome" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Button href" })).toBeInTheDocument();
     expect(hiddenFieldValue(container, "calloutCtaHref")).toBe("/shop");
     expect(screen.getByRole("tab", { name: "Русский" })).toBeInTheDocument();
@@ -322,6 +338,7 @@ describe("PageEditor", () => {
     const user = userEvent.setup();
     render(<PageEditor page={makePage({ slug: "home", title: "Home" })} />);
 
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
     await user.type(screen.getByRole("textbox", { name: "Showcase title" }), "The Edit");
     await fillLongText(user, "Showcase description", "Four pieces to begin.");
     await user.click(screen.getByRole("tab", { name: "Português" }));
@@ -374,6 +391,7 @@ describe("PageEditor", () => {
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     render(<PageEditor page={makePage({ slug: "home", title: "Home" })} />);
 
+    await user.click(screen.getByRole("button", { name: "Final call to action" }));
     await user.click(screen.getByRole("checkbox", { name: "Include contact email" }));
     await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
 
@@ -389,6 +407,7 @@ describe("PageEditor", () => {
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     render(<PageEditor page={makePage({ slug: "home", title: "Home" })} />);
 
+    await user.click(screen.getByRole("button", { name: "Final call to action" }));
     await user.click(screen.getByRole("checkbox", { name: "Include contact email" }));
     await user.type(screen.getByRole("textbox", { name: /Contact link label/i }), "Write us");
     const email = screen.getByRole("textbox", { name: /Contact email/i });
@@ -435,6 +454,7 @@ describe("PageEditor", () => {
       <PageEditor page={currentPage} productOptions={productOptions} onUpdated={onUpdated} />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
     expect(screen.getByLabelText("Product 1")).toHaveValue("");
 
     await user.selectOptions(screen.getByLabelText("Product 1"), "tortoise");
@@ -452,10 +472,40 @@ describe("PageEditor", () => {
       <PageEditor page={currentPage} productOptions={productOptions} onUpdated={onUpdated} />,
     );
 
-    expect(screen.getByLabelText("Product 1")).toHaveValue("tortoise");
-    expect(screen.getByLabelText("Product 2")).toHaveValue("half-moon");
-    expect(screen.getByLabelText("Product 3")).toHaveValue("bird-alt");
-    expect(screen.getByLabelText("Product 4")).toHaveValue("oak-ring");
+    await waitFor(() => {
+      expect(viewSelect(view.container, "editProductId1")).toHaveValue("tortoise");
+      expect(viewSelect(view.container, "editProductId2")).toHaveValue("half-moon");
+      expect(viewSelect(view.container, "editProductId3")).toHaveValue("bird-alt");
+      expect(viewSelect(view.container, "editProductId4")).toHaveValue("oak-ring");
+    });
+    expect(screen.getByRole("button", { name: "Product showcase" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("keeps an opened home card open after save remounts the sections", async () => {
+    const initial = makePage({ slug: "home", title: "Home", content: {} });
+    const saved = makePage({
+      ...initial,
+      updatedAt: new Date("2026-01-04"),
+      content: {},
+    });
+    mocks.savePageAction.mockResolvedValue({ success: "Page updated.", page: saved });
+    const user = userEvent.setup();
+    let currentPage = initial;
+    const onUpdated = vi.fn((page: SavedPagePayload) => {
+      currentPage = page;
+    });
+    const view = render(<PageEditor page={currentPage} onUpdated={onUpdated} />);
+
+    await user.click(screen.getByRole("button", { name: "Manifesto" }));
+    expect(screen.getByRole("button", { name: "Manifesto" })).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
+    await user.click((await screen.findAllByRole("button", { name: "Save page" })).at(-1)!);
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(saved));
+
+    view.rerender(<PageEditor page={currentPage} onUpdated={onUpdated} />);
+    expect(screen.getByRole("button", { name: "Manifesto" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Hero" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("saves through savePageAction on confirm", async () => {
@@ -573,7 +623,7 @@ describe("PageEditor", () => {
     await user.click(screen.getByRole("tab", { name: "Русский" }));
     expect(screen.getByRole("textbox", { name: "New arrivals heading" })).toHaveValue("Новые поступления");
 
-    await user.click(screen.getByRole("tab", { name: "English" }));
+    await user.click(screen.getByRole("tab", { name: "English, Unsaved changes" }));
     expect(screen.getByRole("textbox", { name: "New arrivals heading" })).toHaveValue("Just in");
     expect(hiddenFieldValue(container, "shopNewTitle")).toBe("Just in");
     expect(hiddenFieldValue(container, "ptShopNewTitle")).toBe("Novidades");
@@ -621,5 +671,44 @@ describe("PageEditor", () => {
 
     await user.click(screen.getByRole("button", { name: "Reload latest version" }));
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("opens Final call to action when the contact email is invalid", async () => {
+    const user = userEvent.setup();
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    render(<PageEditor page={makePage({ slug: "home", title: "Home" })} />);
+
+    await user.click(screen.getByRole("button", { name: "Final call to action" }));
+    await user.click(screen.getByRole("checkbox", { name: "Include contact email" }));
+    await user.type(screen.getByRole("textbox", { name: /Contact link label/i }), "Write us");
+    await user.type(screen.getByRole("textbox", { name: /Contact email/i }), "not-an-email");
+    await user.click(screen.getByRole("button", { name: "Final call to action" }));
+    expect(screen.getByRole("button", { name: "Final call to action" })).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
+
+    expect(screen.getByRole("button", { name: "Final call to action" })).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
+  });
+
+  it("shows the search preview host passed from the server", () => {
+    render(<PageEditor page={makePage()} serpHost="preview.example" />);
+    expect(screen.getByText("preview.example › en › journal")).toBeInTheDocument();
+  });
+
+  it("marks the language tab dirty and clears it after save", async () => {
+    mocks.savePageAction.mockResolvedValue({ success: "Page saved.", page: makePage({ title: "Journal Updated" }) });
+    const user = userEvent.setup();
+    render(<PageEditor page={makePage()} />);
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Journal Updated");
+    expect(screen.getByRole("tab", { name: "English, Unsaved changes" })).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
+    await user.click((await screen.findAllByRole("button", { name: "Save page" })).at(-1)!);
+
+    await waitFor(() => expect(screen.getByRole("tab", { name: "English" })).toBeInTheDocument());
+    expect(screen.queryByRole("tab", { name: "English, Unsaved changes" })).not.toBeInTheDocument();
   });
 });

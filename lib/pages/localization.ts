@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PAGE_FIELD_REGISTRY } from "@/lib/i18n/admin-field-registry";
+import { entityLocaleReadiness } from "@/lib/i18n/admin-localization";
 import type { Locale } from "@/lib/i18n/locales";
 import { hasContent } from "@/lib/i18n/localized-content";
 import { mergeLocalizedLegalSections } from "@/lib/content/legal-sections";
@@ -8,6 +10,7 @@ import {
   SHOP_PAGE_COPY_KEYS,
   type ShopPageCopyKey,
 } from "@/lib/content/shop-page-copy";
+import { PAGE_TRANSLATABLE_LOCALE_FIELDS } from "@/lib/pages/translatable-locale-fields";
 
 const materialSchema = z.object({
   name: z.string().optional(),
@@ -329,5 +332,228 @@ export function resolvePageLocalizedCopy({
     seoTitle,
     seoDescription,
     content,
+  };
+}
+
+const SKIP_BODY_SLUGS = new Set(["collections", "offer", "terms-and-conditions"]);
+const MATERIAL_TEXT_KEYS = ["name", "category", "description", "properties", "imageAlt"] as const;
+const SECTION_TEXT_KEYS = ["label", "title", "body"] as const;
+
+export type LocalizablePage = {
+  slug: string;
+  title: string;
+  excerpt?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  content?: Record<string, unknown> | null;
+  translations?: Array<{
+    locale: string;
+    title: string;
+    excerpt?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    content?: unknown;
+  }>;
+};
+
+function filledText(value: unknown): boolean {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+/** Same rule as missingLocaleFieldKeys, kept local so the page editor can run in the browser. */
+function missingLocaleFieldKeys(
+  source: Record<string, unknown>,
+  target: Record<string, unknown> | null | undefined,
+  keys: readonly string[],
+): string[] {
+  return keys.filter((key) => {
+    if (key === "localizedHandle") return false;
+    if (!filledText(source[key])) return false;
+    return !filledText(target?.[key]);
+  });
+}
+
+function floorPercent(completed: number, total: number) {
+  if (total <= 0) return 0;
+  const percent = Math.floor((completed / total) * 100);
+  return completed === total ? 100 : Math.min(percent, 99);
+}
+
+function englishRegistry(slug: string) {
+  if (!SKIP_BODY_SLUGS.has(slug)) return PAGE_FIELD_REGISTRY;
+  return {
+    ...PAGE_FIELD_REGISTRY,
+    fields: PAGE_FIELD_REGISTRY.fields.filter((field) => field.key !== "body"),
+  };
+}
+
+function pageEnglishRecord(page: LocalizablePage) {
+  const content = page.content ?? {};
+  return {
+    ...content,
+    title: page.title,
+    excerpt: page.excerpt ?? "",
+    seoTitle: page.seoTitle ?? "",
+    seoDescription: page.seoDescription ?? "",
+    localizedHandle: "",
+    body: typeof content.body === "string" ? content.body : "",
+  };
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function sectionList(content: Record<string, unknown>, key: "legalSections" | "serviceSections") {
+  const raw = content[key];
+  if (Array.isArray(raw)) {
+    return raw.flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [];
+      const row = entry as Record<string, unknown>;
+      return [{
+        id: typeof row.id === "string" ? row.id : "",
+        label: typeof row.label === "string" ? row.label : "",
+        title: typeof row.title === "string" ? row.title : "",
+        body: typeof row.body === "string" ? row.body : "",
+      }];
+    });
+  }
+  if (raw && typeof raw === "object") {
+    return Object.entries(raw as Record<string, unknown>).map(([id, value]) => {
+      const row = asRecord(value);
+      return {
+        id,
+        label: typeof row.label === "string" ? row.label : "",
+        title: typeof row.title === "string" ? row.title : "",
+        body: typeof row.body === "string" ? row.body : "",
+      };
+    });
+  }
+  return [];
+}
+
+function materialList(content: Record<string, unknown>) {
+  const raw = content.materialLexicon;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((entry) => asRecord(entry));
+}
+
+function localeCopy(page: LocalizablePage, locale: Locale) {
+  if (locale === "en") {
+    return {
+      title: page.title,
+      excerpt: page.excerpt ?? "",
+      seoTitle: page.seoTitle ?? "",
+      seoDescription: page.seoDescription ?? "",
+      content: page.content ?? {},
+    };
+  }
+  const row = page.translations?.find((translation) => translation.locale === locale);
+  if (row) {
+    return {
+      title: row.title,
+      excerpt: row.excerpt ?? "",
+      seoTitle: row.seoTitle ?? "",
+      seoDescription: row.seoDescription ?? "",
+      content: normalizePageTranslationContent(row.content),
+    };
+  }
+  const legacy = locale === "pt"
+    ? asRecord(asRecord(page.content).translations).pt
+    : undefined;
+  if (legacy && typeof legacy === "object") {
+    const copy = legacy as Record<string, unknown>;
+    return {
+      title: typeof copy.title === "string" ? copy.title : "",
+      excerpt: typeof copy.excerpt === "string" ? copy.excerpt : "",
+      seoTitle: typeof copy.seoTitle === "string" ? copy.seoTitle : "",
+      seoDescription: typeof copy.seoDescription === "string" ? copy.seoDescription : "",
+      content: copy,
+    };
+  }
+  return { title: "", excerpt: "", seoTitle: "", seoDescription: "", content: {} };
+}
+
+function translationKeys(slug: string) {
+  return SKIP_BODY_SLUGS.has(slug)
+    ? PAGE_TRANSLATABLE_LOCALE_FIELDS.filter((key) => key !== "body")
+    : PAGE_TRANSLATABLE_LOCALE_FIELDS;
+}
+
+/** List and editor locale percent. English uses the page field registry; other languages count filled English texts. */
+export function pageLocaleReadiness(
+  page: LocalizablePage,
+  locale: Locale,
+  { published }: { published: boolean },
+) {
+  if (locale === "en") {
+    const completeness = entityLocaleReadiness(englishRegistry(page.slug), pageEnglishRecord(page), { published });
+    const percent = floorPercent(completeness.completed, completeness.total);
+    return {
+      complete: completeness.complete,
+      percent,
+      missing: completeness.missing.map(String),
+    };
+  }
+
+  const english = localeCopy(page, "en");
+  const target = localeCopy(page, locale);
+  const englishFlat: Record<string, unknown> = {
+    title: english.title,
+    excerpt: english.excerpt,
+    seoTitle: english.seoTitle,
+    seoDescription: english.seoDescription,
+    ...asRecord(english.content),
+  };
+  const targetFlat: Record<string, unknown> = {
+    title: target.title,
+    excerpt: target.excerpt,
+    seoTitle: target.seoTitle,
+    seoDescription: target.seoDescription,
+    ...asRecord(target.content),
+  };
+
+  const keys = translationKeys(page.slug);
+  const englishFilled = keys.filter((key) => filledText(englishFlat[key]));
+  const missing = missingLocaleFieldKeys(englishFlat, targetFlat, keys);
+
+  const englishSections = [
+    ...sectionList(asRecord(english.content), "legalSections"),
+    ...sectionList(asRecord(english.content), "serviceSections"),
+  ];
+  const targetSections = new Map(
+    [
+      ...sectionList(asRecord(target.content), "legalSections"),
+      ...sectionList(asRecord(target.content), "serviceSections"),
+    ].map((section) => [section.id, section]),
+  );
+  for (const section of englishSections) {
+    const localized = targetSections.get(section.id);
+    for (const key of SECTION_TEXT_KEYS) {
+      if (!filledText(section[key])) continue;
+      englishFilled.push(`${section.id}:${key}`);
+      if (!filledText(localized?.[key])) missing.push(`${section.id}:${key}`);
+    }
+  }
+
+  const englishMaterials = materialList(asRecord(english.content));
+  const targetMaterials = materialList(asRecord(target.content));
+  englishMaterials.forEach((material, index) => {
+    const localized = targetMaterials[index] ?? {};
+    for (const key of MATERIAL_TEXT_KEYS) {
+      if (!filledText(material[key])) continue;
+      englishFilled.push(`material${index + 1}${key}`);
+      if (!filledText(localized[key])) missing.push(`material${index + 1}${key}`);
+    }
+  });
+
+  const total = englishFilled.length;
+  const completed = total - missing.length;
+  return {
+    complete: total > 0 && missing.length === 0,
+    percent: floorPercent(Math.max(completed, 0), total),
+    missing,
   };
 }

@@ -2,9 +2,11 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { Gem, LayoutGrid, Megaphone, PanelTop, Quote, ShoppingBag } from "lucide-react";
 
 import type { EditablePageContent } from "@/components/admin/pages/page-types";
 import { ImageFileField } from "@/components/admin/shared/image-file-field";
+import { PagePickRow } from "@/components/admin/pages/page-pick-row";
 import {
   AdminCheckboxField,
   AdminCollapsiblePanel,
@@ -14,7 +16,7 @@ import {
   AdminOrderedList,
   AdminRichTextField,
   AdminOrderedListItemActions,
-  AdminSelectField,
+  AdminSectionCard,
   AdminTextField,
   useAdminFieldIds,
 } from "@/components/synarava-cms";
@@ -35,12 +37,15 @@ export type HomeEditProductOption = {
   id: string;
   title: string;
   slug: string;
+  image?: string | null;
+  category?: string;
 };
 
 export type HomeArchiveCollectionOption = {
   id: string;
   title: string;
   slug: string;
+  image?: string | null;
 };
 
 export type MaterialDraft = {
@@ -113,6 +118,22 @@ export type HomePageEditorSectionsProps = {
     "aria-errormessage"?: string | undefined;
     onInput?: () => void;
   };
+  finalCtaForcedOpen?: boolean;
+  sectionOpen: HomeSectionOpenMap;
+  onSectionOpenChange: (section: HomeSectionCardKey, open: boolean) => void;
+};
+
+export type HomeSectionCardKey = "hero" | "archive" | "edit" | "material" | "manifesto" | "finalCta";
+
+export type HomeSectionOpenMap = Record<HomeSectionCardKey, boolean>;
+
+export const INITIAL_HOME_SECTION_OPEN: HomeSectionOpenMap = {
+  hero: true,
+  archive: false,
+  edit: false,
+  material: false,
+  manifesto: false,
+  finalCta: false,
 };
 
 function materialHeaderTitle(material: MaterialDraft, index: number) {
@@ -201,9 +222,17 @@ function HomeLexiconMaterialFields({
   );
 }
 
+function moveId(ids: string[], index: number, direction: -1 | 1) {
+  const nextIndex = index + direction;
+  if (nextIndex < 0 || nextIndex >= ids.length) return ids;
+  const next = [...ids];
+  const [item] = next.splice(index, 1);
+  next.splice(nextIndex, 0, item);
+  return next;
+}
+
 /**
  * Home admin mirrors storefront order: Hero → Archive → Product showcase → Material → Manifesto → Final CTA.
- * One collapsible panel per section; visibility switch lives inside each panel.
  */
 export function HomePageEditorSections({
   content,
@@ -230,99 +259,98 @@ export function HomePageEditorSections({
   contactEmailError,
   contactEmailErrorId,
   contactEmailFieldProps,
+  finalCtaForcedOpen = false,
+  sectionOpen,
+  onSectionOpenChange,
 }: HomePageEditorSectionsProps) {
   const [visibility, setVisibility] = useState(() => resolveHomeSectionVisibility(content));
-  const [finalCtaUserOpen, setFinalCtaUserOpen] = useState(true);
-  // Validation errors force the panel open so the bad fields stay visible.
-  const finalCtaOpen = Boolean(contactEmailError || contactLabelError) || finalCtaUserOpen;
+  const finalCtaOpen = Boolean(contactEmailError || contactLabelError || finalCtaForcedOpen) || sectionOpen.finalCta;
 
   function setSection(key: HomeSectionKey, enabled: boolean) {
     setVisibility((current) => ({ ...current, [key]: enabled }));
   }
 
+  const collectionNames = archiveCollectionIds
+    .map((id) => collectionOptions.find((collection) => collection.id === id)?.title)
+    .filter(Boolean)
+    .join(", ");
+  const productNames = editProductIds
+    .map((id) => productOptions.find((product) => product.id === id)?.title)
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div className="grid gap-4" data-component="HomePageEditorSections">
-      <p className="text-xs leading-5" style={{ color: "var(--adm-muted)" }}>
-        Sections match the home page top to bottom. Edit one block at a time — turn a section off to hide it on the site without deleting its copy.
-      </p>
-
-      <AdminCollapsiblePanel title="01 / Hero" defaultOpen>
-        <div className="grid gap-4">
+      <AdminSectionCard
+        icon={PanelTop}
+        title="Hero"
+        collapsible
+        open={sectionOpen.hero}
+        onOpenChange={(open) => onSectionOpenChange("hero", open)}
+        off={!visibility.hero}
+        summary={draft.title}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[0]}
             checked={visibility.hero}
             onChange={(enabled) => setSection("hero", enabled)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
-            <AdminTextField
-              label="Hero headline"
-              value={draft.title}
-              onChange={(event) => updateField("title", event.target.value)}
-            />
-            <AdminTextField
-              label="Eyebrow"
-              value={draft.eyebrow}
-              onChange={(event) => updateField("eyebrow", event.target.value)}
-            />
-          </div>
+        }
+      >
+        <div className="adm-pe-fields">
+          <AdminTextField
+            label="Hero headline"
+            value={draft.title}
+            onChange={(event) => updateField("title", event.target.value)}
+          />
+          <AdminTextField
+            label="Eyebrow"
+            value={draft.eyebrow}
+            onChange={(event) => updateField("eyebrow", event.target.value)}
+          />
           <AdminRichTextField
             label="Hero description"
             value={draft.body}
             onChange={(value) => updateField("body", value)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
-            <AdminTextField
-              label="CTA label"
-              value={draft.ctaLabel}
-              onChange={(event) => updateField("ctaLabel", event.target.value)}
-            />
-            <AdminHrefField
-              label="CTA href"
-              help={
-                <AdminHelp>
-                  Shared across languages — store locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as
-                  `/shop`; the storefront prefixes the active language.
-                </AdminHelp>
-              }
-              name="ctaHref"
-              locale={activeLocale}
-              defaultValue={content.ctaHref ?? ""}
-              placeholder="/products/…"
-            />
-          </div>
-          <div className="grid gap-2">
-            <div className="flex items-center gap-2">
-              <span className="adm-label">Hero image</span>
+          <AdminTextField
+            label="CTA label"
+            value={draft.ctaLabel}
+            onChange={(event) => updateField("ctaLabel", event.target.value)}
+          />
+          <AdminHrefField
+            label="CTA href"
+            help={
               <AdminHelp>
-                Optional page-specific hero still, shared across languages. When any site video is uploaded under Videos, that film replaces this image on the storefront (the image can still act as the video poster). Uploaded images are converted to optimized WebP.
+                Shared across languages — store locale-free (`/shop`). Typing `/pt/shop` is accepted and saved as
+                `/shop`; the storefront prefixes the active language.
               </AdminHelp>
-            </div>
-            <ImageFileField
-              name="heroImageFile"
-              currentImageUrl={content.heroImage}
-              currentImageAlt={draft.heroImageAlt || "Home hero"}
-              currentImageLabel="Current hero image"
-              previewAspect="video"
-              removeFieldName="removeHeroImage"
-            />
-            <AdminTextField
-              label="Hero image alt text"
-              value={draft.heroImageAlt}
-              onChange={(event) => updateField("heroImageAlt", event.target.value)}
-              help={<AdminHelp>Describes the hero still for screen readers in the active language. The image file itself is shared across languages.</AdminHelp>}
-              placeholder="e.g. Synarava jewelry still life on linen"
-            />
-          </div>
+            }
+            name="ctaHref"
+            locale={activeLocale}
+            defaultValue={content.ctaHref ?? ""}
+            placeholder="/products/…"
+          />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="02 / Featured collections" defaultOpen>
-        <div className="grid gap-4">
+      <AdminSectionCard
+        icon={LayoutGrid}
+        title="Featured collections"
+        collapsible
+        open={sectionOpen.archive}
+        onOpenChange={(open) => onSectionOpenChange("archive", open)}
+        off={!visibility.archive}
+        summary={collectionNames}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[1]}
             checked={visibility.archive}
             onChange={(enabled) => setSection("archive", enabled)}
           />
+        }
+      >
+        <div className="grid gap-4">
           <AdminTextField
             label="Archive background label"
             help={<AdminHelp>Huge background word behind the collection cards (default: RECORDED).</AdminHelp>}
@@ -343,41 +371,55 @@ export function HomePageEditorSections({
             minItems={1}
             createItem={() => ""}
             addLabel="Add collection"
-            renderItem={(collectionId, { index }) => (
-              <AdminSelectField
-                label={`Collection ${index + 1}`}
-                name="archiveCollectionIds"
-                value={collectionId}
-                onChange={(event) =>
-                  setArchiveCollectionIds((current) =>
-                    current.map((id, slot) => (slot === index ? event.target.value : id)),
-                  )
-                }
-              >
-                <option value="">Newest published (default)</option>
-                {collectionOptions.map((collection) => (
-                  <option
-                    key={collection.id}
-                    value={collection.id}
-                    disabled={collection.id !== collectionId && archiveCollectionIds.includes(collection.id)}
-                  >
-                    {collection.title} · /{collection.slug}
-                  </option>
-                ))}
-              </AdminSelectField>
-            )}
+            showItemControls={false}
+            renderItem={(collectionId, controls) => {
+              const collection = collectionOptions.find((item) => item.id === collectionId);
+              return (
+                <PagePickRow
+                  label={`Collection ${controls.index + 1}`}
+                  name="archiveCollectionIds"
+                  value={collectionId}
+                  onChange={(next) =>
+                    setArchiveCollectionIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? next : id)),
+                    )
+                  }
+                  options={collectionOptions}
+                  emptyLabel="Newest published (default)"
+                  disabledIds={archiveCollectionIds}
+                  photo={collection?.image}
+                  title={collection?.title ?? collectionId}
+                  meta={collection ? `/${collection.slug}` : ""}
+                  canMoveUp={controls.canMoveUp}
+                  canMoveDown={controls.canMoveDown}
+                  onMoveUp={controls.moveUp}
+                  onMoveDown={controls.moveDown}
+                  onRemove={controls.remove}
+                />
+              );
+            }}
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="03 / Product showcase" defaultOpen>
-        <div className="grid gap-4">
+      <AdminSectionCard
+        icon={ShoppingBag}
+        title="Product showcase"
+        collapsible
+        open={sectionOpen.edit}
+        onOpenChange={(open) => onSectionOpenChange("edit", open)}
+        off={!visibility.edit}
+        summary={productNames || draft.editSectionTitle}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[2]}
             checked={visibility.edit}
             onChange={(enabled) => setSection("edit", enabled)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
+        }
+      >
+        <div className="grid gap-4">
+          <div className="adm-pe-fields">
             <AdminTextField
               label="Eyebrow"
               help={<AdminHelp>Small red label above the showcase headline.</AdminHelp>}
@@ -413,41 +455,59 @@ export function HomePageEditorSections({
             getKey={(_, index) => `edit-product-${index}`}
             minItems={4}
             maxItems={4}
-            renderItem={(productId, { index }) => (
-              <AdminSelectField
-                label={`Product ${index + 1}`}
-                name={`editProductId${index + 1}`}
-                value={productId}
-                onChange={(event) =>
-                  setEditProductIds((current) =>
-                    current.map((id, slot) => (slot === index ? event.target.value : id)),
-                  )
-                }
-              >
-                <option value="">Choose a product</option>
-                {productOptions.map((product) => (
-                  <option
-                    key={product.id}
-                    value={product.id}
-                    disabled={product.id !== productId && editProductIds.includes(product.id)}
-                  >
-                    {product.title} · /{product.slug}
-                  </option>
-                ))}
-              </AdminSelectField>
-            )}
+            showItemControls={false}
+            renderItem={(productId, controls) => {
+              const product = productOptions.find((item) => item.id === productId);
+              return (
+                <PagePickRow
+                  label={`Product ${controls.index + 1}`}
+                  name={`editProductId${controls.index + 1}`}
+                  value={productId}
+                  onChange={(next) =>
+                    setEditProductIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? next : id)),
+                    )
+                  }
+                  options={productOptions}
+                  emptyLabel="Choose a product"
+                  disabledIds={editProductIds}
+                  photo={product?.image}
+                  title={product?.title ?? productId}
+                  meta={product?.category || (product ? `/${product.slug}` : "")}
+                  canMoveUp={controls.canMoveUp}
+                  canMoveDown={controls.canMoveDown}
+                  onMoveUp={controls.moveUp}
+                  onMoveDown={controls.moveDown}
+                  onRemove={() =>
+                    setEditProductIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? "" : id)),
+                    )
+                  }
+                />
+              );
+            }}
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="04 / Material lexicon" defaultOpen>
-        <div className="grid gap-4">
+      <AdminSectionCard
+        icon={Gem}
+        title="Material lexicon"
+        collapsible
+        open={sectionOpen.material}
+        onOpenChange={(open) => onSectionOpenChange("material", open)}
+        off={!visibility.material}
+        summary={`${draft.materials.length} material${draft.materials.length === 1 ? "" : "s"}`}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[3]}
             checked={visibility.material}
             onChange={(enabled) => setSection("material", enabled)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
+        }
+      >
+        <div className="grid gap-4">
+          <div className="adm-pe-fields">
             <AdminTextField
               label="Material eyebrow"
               value={draft.materialSectionEyebrow}
@@ -487,41 +547,51 @@ export function HomePageEditorSections({
             renderItem={(material, controls) => {
               const rowCaption = lexiconMaterialStorefrontCaption(material);
               return (
-              <AdminCollapsiblePanel
-                title={materialHeaderTitle(material, controls.index)}
-                open={material.panelOpen}
-                onOpenChange={(open) => setMaterialPanelOpen(controls.index, open)}
-                className="adm-ordered-list__collapse"
-                trailing={<AdminOrderedListItemActions controls={controls} />}
-                tone={rowCaption ? "warning" : "default"}
-                caption={rowCaption}
-              >
-                <HomeLexiconMaterialFields
-                  material={material}
-                  index={controls.index}
-                  updateMaterial={updateMaterial}
-                />
-              </AdminCollapsiblePanel>
+                <AdminCollapsiblePanel
+                  title={materialHeaderTitle(material, controls.index)}
+                  open={material.panelOpen}
+                  onOpenChange={(open) => setMaterialPanelOpen(controls.index, open)}
+                  className="adm-ordered-list__collapse"
+                  trailing={<AdminOrderedListItemActions controls={controls} />}
+                  tone={rowCaption ? "warning" : "default"}
+                  caption={rowCaption}
+                >
+                  <HomeLexiconMaterialFields
+                    material={material}
+                    index={controls.index}
+                    updateMaterial={updateMaterial}
+                  />
+                </AdminCollapsiblePanel>
               );
             }}
           />
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel title="05 / Manifesto" defaultOpen>
-        <div className="grid gap-4">
+      <AdminSectionCard
+        icon={Quote}
+        title="Manifesto"
+        collapsible
+        open={sectionOpen.manifesto}
+        onOpenChange={(open) => onSectionOpenChange("manifesto", open)}
+        off={!visibility.manifesto}
+        summary={draft.quote}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[4]}
             checked={visibility.manifesto}
             onChange={(enabled) => setSection("manifesto", enabled)}
           />
+        }
+      >
+        <div className="grid gap-4">
           <AdminRichTextField
             label="Manifesto quote"
             help={<AdminHelp>Leave blank to use the site default quote.</AdminHelp>}
             value={draft.quote}
             onChange={(value) => updateField("quote", value)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="adm-pe-fields">
             <AdminTextField
               label="Manifesto label"
               value={draft.manifestoSectionLabel}
@@ -536,20 +606,26 @@ export function HomePageEditorSections({
             />
           </div>
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
 
-      <AdminCollapsiblePanel
-        title="06 / Final call to action"
+      <AdminSectionCard
+        icon={Megaphone}
+        title="Final call to action"
+        collapsible
         open={finalCtaOpen}
-        onOpenChange={setFinalCtaUserOpen}
-      >
-        <div className="grid gap-4">
+        onOpenChange={(open) => onSectionOpenChange("finalCta", open)}
+        off={!visibility.finalCta}
+        summary={draft.secondaryTitle}
+        switchSlot={
           <HomeSectionVisibilitySwitch
             section={HOME_SECTION_CONTROLS[5]}
             checked={visibility.finalCta}
             onChange={(enabled) => setSection("finalCta", enabled)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
+        }
+      >
+        <div className="grid gap-4">
+          <div className="adm-pe-fields">
             <AdminTextField
               label="Final CTA headline"
               help={<AdminHelp>Leave blank for the site default headline.</AdminHelp>}
@@ -618,34 +694,38 @@ export function HomePageEditorSections({
             getKey={(_, index) => `final-cta-product-${index}`}
             minItems={4}
             maxItems={4}
-            renderItem={(productId, { index }) => (
-              <AdminSelectField
-                label={`Photo ${index + 1}`}
-                name={`finalCtaProductId${index + 1}`}
-                value={productId}
-                onChange={(event) =>
-                  setFinalCtaProductIds((current) =>
-                    current.map((id, slot) => (slot === index ? event.target.value : id)),
-                  )
-                }
-              >
-                <option value="">Choose a product</option>
-                {productOptions.map((product) => (
-                  <option
-                    key={product.id}
-                    value={product.id}
-                    disabled={product.id !== productId && finalCtaProductIds.includes(product.id)}
-                  >
-                    {product.title} · /{product.slug}
-                  </option>
-                ))}
-              </AdminSelectField>
-            )}
+            showItemControls={false}
+            renderItem={(productId, controls) => {
+              const product = productOptions.find((item) => item.id === productId);
+              return (
+                <PagePickRow
+                  label={`Photo ${controls.index + 1}`}
+                  name={`finalCtaProductId${controls.index + 1}`}
+                  value={productId}
+                  onChange={(next) =>
+                    setFinalCtaProductIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? next : id)),
+                    )
+                  }
+                  options={productOptions}
+                  emptyLabel="Choose a product"
+                  disabledIds={finalCtaProductIds}
+                  photo={product?.image}
+                  title={product?.title ?? productId}
+                  meta={product?.category || (product ? `/${product.slug}` : "")}
+                  canMoveUp={controls.canMoveUp}
+                  canMoveDown={controls.canMoveDown}
+                  onMoveUp={() => setFinalCtaProductIds((current) => moveId(current, controls.index, -1))}
+                  onMoveDown={() => setFinalCtaProductIds((current) => moveId(current, controls.index, 1))}
+                  onRemove={() =>
+                    setFinalCtaProductIds((current) =>
+                      current.map((id, slot) => (slot === controls.index ? "" : id)),
+                    )
+                  }
+                />
+              );
+            }}
           />
-          {/*
-            Closing strip inside Final CTA (not the site footer): statement +
-            mailto link rendered by FinalFooter on the storefront.
-          */}
           <AdminTextField
             label="Closing statement"
             help={
@@ -665,7 +745,7 @@ export function HomePageEditorSections({
             label="Include contact email"
           >
             {contactEnabled ? (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="adm-pe-fields">
                 <AdminTextField
                   label="Contact link label"
                   required
@@ -704,7 +784,7 @@ export function HomePageEditorSections({
             ) : null}
           </AdminCheckboxField>
         </div>
-      </AdminCollapsiblePanel>
+      </AdminSectionCard>
     </div>
   );
 }

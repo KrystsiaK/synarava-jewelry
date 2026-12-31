@@ -35,7 +35,7 @@ export function SaveButtons({
   onOpenConfirm: () => void;
   pending: boolean;
   iconOnly?: boolean;
-  noun?: "product" | "collection";
+  noun?: "product" | "collection" | "page";
 }) {
   const checkRunning = useAdminShopifyCheckRunning();
   const blocked = pending || checkRunning;

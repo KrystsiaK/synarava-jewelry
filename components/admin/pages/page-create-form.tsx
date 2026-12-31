@@ -1,8 +1,8 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
-import { HardDriveUpload, RefreshCw } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
+import { FileText, Globe, PanelTop, Quote, Type } from "lucide-react";
 
 import {
   autosavePageDraftAction,
@@ -14,11 +14,11 @@ import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useDraftAutosave } from "@/components/admin/shared/use-draft-autosave";
 import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
 import {
-  AdminAlert,
+  AdminButton,
+  AdminEditorShell,
   AdminHrefField,
-  AdminIconButton,
-  AdminListWorkspace,
   AdminRichTextField,
+  AdminSectionCard,
   AdminSelectField,
   AdminTextField,
 } from "@/components/synarava-cms";
@@ -39,6 +39,7 @@ export function CreatePageForm({
   const [state, setState] = useState<PageActionState>({});
   const [isPending, startTransition] = useTransition();
   const [draftId, setDraftId] = useState("");
+  const [title, setTitle] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const { pushToast } = useAdminToast();
   const tabs: AdminLocaleTab[] = [{ code: SOURCE_LOCALE, label: "English" }, ...translationLocales];
@@ -69,140 +70,132 @@ export function CreatePageForm({
   }
 
   return (
-    <form data-component="CreatePageForm" ref={formRef} action={formAction}>
+    <form data-component="CreatePageForm" ref={formRef} action={formAction} className="grid gap-4 adm-glass adm-pe">
       <input type="hidden" name="pageId" value={draftId} />
 
-      <AdminListWorkspace.Root>
-        <AdminListWorkspace.Header
-          tag="[ PAGE // NEW ]"
-          title="Untitled page"
-          meta={
-            <>
-              New custom pages are published at <code>/{`slug`}</code>. Built-in routes stay
-              protected from deletion.
-            </>
-          }
-          actions={
-            <AdminIconButton
-              type="submit"
-              label={isPending ? "Creating page" : "Create page"}
-              tooltip={
-                isPending
-                  ? "Creating page…"
-                  : "Create the page with the current title, slug, and copy."
-              }
-              disabled={isPending}
-            >
-              {isPending ? (
-                <RefreshCw className="size-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <HardDriveUpload className="size-3.5" strokeWidth={2} aria-hidden="true" />
-              )}
-            </AdminIconButton>
-          }
-        >
+      <AdminEditorShell
+        backHref="/admin/pages"
+        backLabel="Back to pages"
+        noun="page"
+        name={title.trim() || "Untitled page"}
+        icon="pageFileText"
+        workflowState="PUBLISHED"
+        pending={isPending}
+        onSave={() => formRef.current?.requestSubmit()}
+        error={state.error}
+        saveControl={
+          <AdminButton type="submit" variant="primary" busy={isPending} aria-label="Create page">
+            Create page
+          </AdminButton>
+        }
+        locales={
           <AdminLocaleTabs
             embedded
             active={activeLocale}
             onSelect={selectLocale}
             locales={tabs}
           />
-        </AdminListWorkspace.Header>
+        }
+      >
+        <div className="adm-pe-grid">
+          <div className="adm-pe-main">
+            <AdminSectionCard icon={PanelTop} title="Page header" collapsible defaultOpen>
+              <div className="grid gap-4">
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminTextField
+                    label="Title"
+                    name="title"
+                    placeholder="Lookbook"
+                    onChange={(event) => setTitle(event.target.value)}
+                  />
+                </div>
+                <AdminTextField label="Slug" name="slug" placeholder="lookbook" />
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminTextField label="Eyebrow" name="eyebrow" placeholder="Editorial note" />
+                </div>
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminRichTextField
+                    label="Excerpt"
+                    name="excerpt"
+                    placeholder="Short summary for the page intro and metadata."
+                  />
+                </div>
+              </div>
+            </AdminSectionCard>
 
-        <AdminListWorkspace.Body className="grid gap-5">
-      <AdminAlert message={state.error} />
+            <AdminSectionCard icon={FileText} title="Text" collapsible defaultOpen>
+              <div hidden={activeLocale !== SOURCE_LOCALE}>
+                <AdminRichTextField
+                  label="Body"
+                  name="body"
+                  placeholder="Main editorial body copy."
+                />
+              </div>
+              <div hidden={activeLocale !== SOURCE_LOCALE}>
+                <AdminRichTextField
+                  label="Quote"
+                  name="quote"
+                  placeholder="Optional quote or highlighted statement."
+                />
+              </div>
+            </AdminSectionCard>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div hidden={activeLocale !== SOURCE_LOCALE}>
-          <AdminTextField label="Title" name="title" placeholder="Lookbook" />
+            <AdminSectionCard icon={Type} title="Side block" collapsible defaultOpen>
+              <div className="grid gap-4">
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminTextField label="Secondary title" name="secondaryTitle" placeholder="Further reading" />
+                </div>
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminRichTextField
+                    label="Secondary body"
+                    name="secondaryBody"
+                    placeholder="Optional follow-up copy block."
+                  />
+                </div>
+                <div hidden={activeLocale !== SOURCE_LOCALE}>
+                  <AdminTextField label="CTA label" name="ctaLabel" placeholder="Shop all products" />
+                </div>
+                <AdminHrefField
+                  label="CTA href"
+                  name="ctaHref"
+                  locale={activeLocale}
+                  placeholder="/products/…"
+                />
+              </div>
+            </AdminSectionCard>
+
+            {translationLocales.map(({ code, label }) => {
+              const fieldName = (key: string) => adminLocaleFieldName(code, key, SOURCE_LOCALE);
+              return (
+                <div key={code} hidden={activeLocale !== code}>
+                  <AdminSectionCard icon={Quote} title={`${label} page copy`}>
+                    <p className="adm-glass__caption">Optional. Empty fields use the English source.</p>
+                    <div className="grid gap-4">
+                      <AdminTextField label={`Title (${code.toUpperCase()})`} name={fieldName("title")} />
+                      <AdminTextField label={`URL handle (${code.toUpperCase()}, optional)`} name={fieldName("handle")} placeholder="diario" />
+                      <AdminTextField label={`Eyebrow (${code.toUpperCase()})`} name={fieldName("eyebrow")} />
+                      <AdminRichTextField label={`Excerpt (${code.toUpperCase()})`} name={fieldName("excerpt")} />
+                      <AdminRichTextField label={`Body (${code.toUpperCase()})`} name={fieldName("body")} />
+                      <AdminTextField label={`CTA label (${code.toUpperCase()})`} name={fieldName("ctaLabel")} />
+                      <AdminRichTextField label={`Quote (${code.toUpperCase()})`} name={fieldName("quote")} />
+                      <AdminTextField label={`Secondary title (${code.toUpperCase()})`} name={fieldName("secondaryTitle")} />
+                      <AdminRichTextField label={`Secondary body (${code.toUpperCase()})`} name={fieldName("secondaryBody")} />
+                    </div>
+                  </AdminSectionCard>
+                </div>
+              );
+            })}
+          </div>
+          <div className="adm-pe-side">
+            <AdminSectionCard icon={Globe} title="Publishing">
+              <AdminSelectField label="Publishing state" name="workflowState" defaultValue="PUBLISHED">
+                <option value="DRAFT">Draft - hidden</option>
+                <option value="PUBLISHED">Published - visible</option>
+              </AdminSelectField>
+            </AdminSectionCard>
+          </div>
         </div>
-        <AdminTextField label="Slug" name="slug" placeholder="lookbook" />
-        <div hidden={activeLocale !== SOURCE_LOCALE}>
-          <AdminTextField label="Eyebrow" name="eyebrow" placeholder="Editorial note" />
-        </div>
-        <AdminSelectField label="Publishing state" name="workflowState" defaultValue="PUBLISHED">
-          <option value="DRAFT">Draft - hidden</option>
-          <option value="PUBLISHED">Published - visible</option>
-        </AdminSelectField>
-      </div>
-
-      {translationLocales.map(({ code, label }) => {
-        const fieldName = (key: string) => adminLocaleFieldName(code, key, SOURCE_LOCALE);
-        return (
-          <section
-            key={code}
-            role="tabpanel"
-            aria-label={`${label} page copy`}
-            hidden={activeLocale !== code}
-            className="grid gap-4 border border-[var(--adm-border)] bg-[var(--adm-bg-soft)] p-4"
-          >
-            <div>
-              <p className="adm-section-tag">[ {code.toUpperCase()} — {label.toUpperCase()} ]</p>
-              <p className="mt-2 text-xs" style={{ color: "var(--adm-muted)" }}>Optional. Empty fields use the English source.</p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <AdminTextField label={`Title (${code.toUpperCase()})`} name={fieldName("title")} />
-              <AdminTextField label={`URL handle (${code.toUpperCase()}, optional)`} name={fieldName("handle")} placeholder="diario" />
-              <AdminTextField label={`Eyebrow (${code.toUpperCase()})`} name={fieldName("eyebrow")} />
-            </div>
-            <AdminRichTextField label={`Excerpt (${code.toUpperCase()})`} name={fieldName("excerpt")} />
-            <AdminRichTextField label={`Body (${code.toUpperCase()})`} name={fieldName("body")} />
-            <div className="grid gap-4">
-              <AdminTextField label={`CTA label (${code.toUpperCase()})`} name={fieldName("ctaLabel")} />
-              <AdminRichTextField label={`Quote (${code.toUpperCase()})`} name={fieldName("quote")} />
-              <AdminTextField label={`Secondary title (${code.toUpperCase()})`} name={fieldName("secondaryTitle")} />
-              <AdminRichTextField label={`Secondary body (${code.toUpperCase()})`} name={fieldName("secondaryBody")} />
-            </div>
-          </section>
-        );
-      })}
-
-      <div hidden={activeLocale !== SOURCE_LOCALE}>
-        <AdminRichTextField
-          label="Excerpt"
-          name="excerpt"
-          placeholder="Short summary for the page intro and metadata."
-        />
-      </div>
-
-      <div hidden={activeLocale !== SOURCE_LOCALE}>
-        <AdminRichTextField
-          label="Body"
-          name="body"
-          placeholder="Main editorial body copy."
-        />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <div hidden={activeLocale !== SOURCE_LOCALE}>
-          <AdminTextField label="CTA label" name="ctaLabel" placeholder="Shop all products" />
-        </div>
-        <AdminHrefField
-          label="CTA href"
-          name="ctaHref"
-          locale={activeLocale}
-          placeholder="/products/…"
-        />
-      </div>
-
-      <div hidden={activeLocale !== SOURCE_LOCALE}>
-        <AdminRichTextField
-          label="Quote"
-          name="quote"
-          placeholder="Optional quote or highlighted statement."
-        />
-      </div>
-
-      <div className="grid gap-4" hidden={activeLocale !== SOURCE_LOCALE}>
-        <AdminTextField label="Secondary title" name="secondaryTitle" placeholder="Further reading" />
-        <AdminRichTextField
-          label="Secondary body"
-          name="secondaryBody"
-          placeholder="Optional follow-up copy block."
-        />
-      </div>
-        </AdminListWorkspace.Body>
-      </AdminListWorkspace.Root>
+      </AdminEditorShell>
     </form>
   );
 }

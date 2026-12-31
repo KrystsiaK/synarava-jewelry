@@ -67,10 +67,11 @@ describe("PageEditRoute", () => {
     mocks.savePageAction.mockResolvedValue({ success: "Page updated.", page: saved });
 
     const user = userEvent.setup();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <PageEditRoute page={initial} productOptions={productOptions} translationLocales={[]} />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
     expect(screen.getByLabelText("Product 1")).toHaveValue("");
 
     await user.selectOptions(screen.getByLabelText("Product 1"), "tortoise");
@@ -89,10 +90,10 @@ describe("PageEditRoute", () => {
       <PageEditRoute page={initial} productOptions={productOptions} translationLocales={[]} />,
     );
 
-    expect(screen.getByLabelText("Product 1")).toHaveValue("tortoise");
-    expect(screen.getByLabelText("Product 2")).toHaveValue("half-moon");
-    expect(screen.getByLabelText("Product 3")).toHaveValue("bird-alt");
-    expect(screen.getByLabelText("Product 4")).toHaveValue("oak-ring");
+    expect(container.querySelector('select[name="editProductId1"]')).toHaveValue("tortoise");
+    expect(container.querySelector('select[name="editProductId2"]')).toHaveValue("half-moon");
+    expect(container.querySelector('select[name="editProductId3"]')).toHaveValue("bird-alt");
+    expect(container.querySelector('select[name="editProductId4"]')).toHaveValue("oak-ring");
   });
 
   it("keeps product showcase filled after a full remount with a stale server page", async () => {
@@ -108,6 +109,7 @@ describe("PageEditRoute", () => {
       <PageEditRoute page={initial} productOptions={productOptions} translationLocales={[]} />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Product showcase" }));
     await user.selectOptions(screen.getByLabelText("Product 1"), "tortoise");
     await user.selectOptions(screen.getByLabelText("Product 2"), "half-moon");
     await user.selectOptions(screen.getByLabelText("Product 3"), "bird-alt");
@@ -119,11 +121,11 @@ describe("PageEditRoute", () => {
 
     // router.refresh() can remount the client route with a stale RSC payload.
     unmount();
-    render(<PageEditRoute page={initial} productOptions={productOptions} translationLocales={[]} />);
+    const remounted = render(<PageEditRoute page={initial} productOptions={productOptions} translationLocales={[]} />);
 
-    expect(screen.getByLabelText("Product 1")).toHaveValue("tortoise");
-    expect(screen.getByLabelText("Product 2")).toHaveValue("half-moon");
-    expect(screen.getByLabelText("Product 3")).toHaveValue("bird-alt");
-    expect(screen.getByLabelText("Product 4")).toHaveValue("oak-ring");
+    expect(remounted.container.querySelector('select[name="editProductId1"]')).toHaveValue("tortoise");
+    expect(remounted.container.querySelector('select[name="editProductId2"]')).toHaveValue("half-moon");
+    expect(remounted.container.querySelector('select[name="editProductId3"]')).toHaveValue("bird-alt");
+    expect(remounted.container.querySelector('select[name="editProductId4"]')).toHaveValue("oak-ring");
   });
 });

@@ -57,4 +57,11 @@ describe("pageActionCopy", () => {
     expect(pageActionCopy({ page, action: "publish" }).tone).toBe("default");
     expect(pageActionCopy({ page, action: "draft" }).title).toContain("Journal");
   });
+
+  it("asks to delete a page permanently in English", () => {
+    const copy = pageActionCopy({ page: makePage({ title: "Journal" }), action: "delete" });
+    expect(copy.title).toBe("Delete page");
+    expect(copy.confirmLabel).toBe("Delete permanently");
+    expect(copy.description).toContain("cannot be undone");
+  });
 });
