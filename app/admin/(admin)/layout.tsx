@@ -90,7 +90,7 @@ export default async function AdminLayout({
             pendingReviewsCount={pendingReviewsCount}
             footer={
               <div className="grid gap-3">
-                <div className="sm:hidden">
+                <div className="lg:hidden">
                   <AdminThemeToggle />
                 </div>
                 <AdminMenuFooter logout={<LogoutForm />} />
@@ -104,12 +104,12 @@ export default async function AdminLayout({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden sm:block">
+          <div className="hidden lg:block">
             <AdminThemeToggle />
           </div>
           <AdminShopifySyncSignal initialRun={latestReconcileRun} connected={shopifyConnected} />
           <span className="adm-online-dot" />
-          <span className="adm-brand-kicker hidden sm:inline">
+          <span className="adm-brand-kicker hidden lg:inline">
             Live CMS
           </span>
         </div>

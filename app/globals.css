@@ -2493,6 +2493,7 @@ html[data-theme="dark"] :is(.adm-sidebar, .adm-menu-drawer) { --adm-nav-shadow: 
 }
 
 .adm-topbar.adm-band {
+  flex-wrap: nowrap;
   align-items: center;
   padding-block: 0;
   padding-inline: var(--adm-inset-x);
@@ -2952,6 +2953,10 @@ html[data-theme="dark"] .ephemeral-toast {
   to { transform: rotate(360deg); }
 }
 
+.adm-sync-signal__link { min-width: 0; }
+.adm-sync-signal__label { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.adm-sync-signal__refresh { flex: none; }
+
 @media (max-width: 40rem) {
   .adm-sync-signal__label {
     position: absolute;
@@ -2966,6 +2971,7 @@ html[data-theme="dark"] .ephemeral-toast {
   }
 
   .adm-sync-signal__link {
+    min-width: 2.75rem;
     padding: 0;
   }
 }

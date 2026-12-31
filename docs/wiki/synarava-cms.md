@@ -356,7 +356,7 @@ import { AdminNavTree, buildAdminNavItems } from "@/components/synarava-cms";
 - **Current place:** white pill and gradient icon. With a child page open, the parent keeps the gradient icon and the child gets the pill.
 - **Signals:** an orange outlined count with the conflict icon on the section that owns the divergence (Catalog, Collections, Pages, Shared). An orange dot marks a child, or a section without a known count. Reviews shows pending reviews as a grey "3 new". Translations has no hub badge — languages + export/import only; the topbar shows the total from `lib/sync`. Muted child count when Pages is collapsed and has no conflicts.
 - **Colours:** topbar, rail and phone drawer take the shared pearl/dark tokens on every admin page.
-- **Footer:** `AdminMenuFooter` (shell only, `components/admin/shared/admin-primitives.tsx`; View site, Log out) stays pinned on the rail and in the drawer. The drawer adds the theme switch below 640px.
+- **Footer:** `AdminMenuFooter` (shell only, `components/admin/shared/admin-primitives.tsx`; View site, Log out) stays pinned on the rail and in the drawer. The drawer adds the theme switch below 1024px, where the topbar has no room for it.
 - **Truncation:** long labels ellipsize; tooltip on long titles.
 - **Focus:** the standard admin focus ring, drawn inside the row.
 - Story: `synarava-cms/AdminNavTree`.
