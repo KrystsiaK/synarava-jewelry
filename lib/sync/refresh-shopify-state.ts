@@ -398,7 +398,11 @@ export async function refreshShopifyState(
       progress?.fail(key, error);
     }
     progress?.done(key);
-    await heartbeatCatalogCheckRun(runId, progress?.snapshot());
+    try {
+      await heartbeatCatalogCheckRun(runId, progress?.snapshot());
+    } catch (heartbeatError) {
+      warnings.push(heartbeatError instanceof Error ? heartbeatError.message : "Shopify check progress could not be saved.");
+    }
   };
   try {
     await heartbeatCatalogCheckRun(runId, progress?.snapshot());
@@ -503,7 +507,7 @@ export async function refreshShopifyState(
       progress: progress?.snapshot(),
       checkedCount,
       differenceCount,
-      error: warnings.length > 0 ? warnings.join(" ") : null,
+      error: warnings.length > 0 ? [...new Set(warnings)].join(" ") : null,
     });
     const runStatus = finished?.status === "SUCCEEDED"
       || finished?.status === "PARTIAL"

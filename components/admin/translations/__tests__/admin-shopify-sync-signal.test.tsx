@@ -62,6 +62,10 @@ describe("AdminShopifySyncSignal counter", () => {
   it("shows Check failed, not a count, when the check broke off or no item explains the failure", () => {
     expect(signalState(run({ status: "FAILED", progress: progress(6, 2), error: "timed out" }), true, null).kind).toBe("failed");
     expect(signalState(run({ status: "PARTIAL", progress: progress(10, 0), error: "x" }), true, null).kind).toBe("failed");
+    const nothingChecked = progress(10, 8);
+    nothingChecked.groups.PRODUCT.checked = 0;
+    nothingChecked.groups.COLLECTION = { checked: 0, failed: 2, total: 2 };
+    expect(signalState(run({ status: "PARTIAL", progress: nothingChecked, error: "401" }), true, null).kind).toBe("failed");
     expect(signalState(run({ status: "PARTIAL", progress: progress(10, 2) }), true, "network down").kind).toBe("failed");
   });
 });

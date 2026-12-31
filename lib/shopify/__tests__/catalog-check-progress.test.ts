@@ -56,4 +56,15 @@ describe("catalog check progress", () => {
     expect(sumReconcileProgress(snapshot)).toEqual({ checked: 6, failed: 1, total: 7 });
     expect(snapshot.steps).toEqual({ done: 9, total: 9 });
   });
+
+  it("lists at most 50 failed items but counts all of them", () => {
+    const progress = createCatalogCheckProgress({
+      products: Array.from({ length: 60 }, (_, i) => ({ id: `p${i}`, name: `Ring ${i}`, shopifyProductId: `gid://${i}` })),
+      collections: [], pages: [], bindings: [],
+    });
+    for (let i = 0; i < 60; i += 1) progress.fail(`gid://${i}`, "401");
+    const snapshot = progress.snapshot();
+    expect(snapshot.groups.PRODUCT.failed).toBe(60);
+    expect(snapshot.failed).toHaveLength(50);
+  });
 });

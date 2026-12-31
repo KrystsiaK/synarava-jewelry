@@ -50,9 +50,9 @@ export function signalState(
   const progress = run?.progress ?? null;
   const counter = progress ? sumReconcileProgress(progress) : null;
   // Every item was visited and some failed: say how many. A check that broke
-  // off, or failed as a whole, has no honest count and stays "Check failed".
+  // off, or in which nothing succeeded, stays "Check failed".
   if (
-    !requestError && progress && counter && counter.failed > 0
+    !requestError && progress && counter && counter.failed > 0 && counter.checked > 0
     && progress.steps.done === progress.steps.total
     && (run?.status === "PARTIAL" || run?.status === "FAILED")
   ) {
@@ -109,7 +109,7 @@ export function AdminShopifySyncSignal({
   connected?: boolean;
 }) {
   const router = useRouter();
-  const { setCheckRunning } = useAdminShopifyCheckControls();
+  const { checkRunning, setCheckRunning } = useAdminShopifyCheckControls();
   const [run, setRun] = useState(initialRun);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [autoChecking, setAutoChecking] = useState(connected);
@@ -128,9 +128,10 @@ export function AdminShopifySyncSignal({
   const serverChecking = Boolean(run && isActiveRunStatus(run.status));
   // Do not OR context checkRunning here — that would latch true forever when we publish it.
   const isChecking = connected && !requestError && (clientChecking || serverChecking);
+  // The provider also resets the flag on a server refresh, so compare with its value.
   useEffect(() => {
-    setCheckRunning(isChecking);
-  }, [isChecking, setCheckRunning]);
+    if (checkRunning !== isChecking) setCheckRunning(isChecking);
+  }, [checkRunning, isChecking, setCheckRunning]);
 
   // Between the click and the first answer `run` is still the previous one:
   // its numbers must not appear as the progress of the new check.

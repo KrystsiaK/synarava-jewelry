@@ -4,6 +4,8 @@ import type { ReconcileEntityType, ReconcileProgress } from "@/lib/shopify/recon
 type Item = { type: ReconcileEntityType; label: string; href: string; left: number; reasons: Map<string, string[]> };
 
 const MAX_REASON_LENGTH = 400;
+/** The list travels with every admin page; the counts stay complete. */
+const MAX_FAILED_LISTED = 50;
 
 /** Shop-wide checks that belong to no single product, collection or page. */
 export const SHOP_CHECKS = {
@@ -82,7 +84,7 @@ export function createCatalogCheckProgress(source: {
         group.total += 1;
         if (item.reasons.size > 0) {
           group.failed += 1;
-          failed.push({
+          if (failed.length < MAX_FAILED_LISTED) failed.push({
             label: item.label,
             reason: [...item.reasons]
               .map(([reason, locales]) => (locales.length > 0 ? `${reason} (${locales.join(", ")})` : reason))

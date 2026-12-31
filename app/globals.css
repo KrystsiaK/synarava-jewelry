@@ -2860,6 +2860,7 @@ html[data-theme="dark"] .adm-check-panel { box-shadow: 0 24px 60px -12px #000, i
 .adm-check-panel__groups li > i > i { background: var(--pe-good); }
 .adm-check-panel__groups li > i > [data-failed] { background: #d3203e; }
 .adm-check-panel h3 { margin-top: 16px; color: var(--adm-muted); font-size: 12px; font-weight: 600; }
+.adm-check-panel__more { padding-top: 8px; color: var(--adm-muted); font-size: 13px; }
 .adm-check-panel__failed li + li { border-top: 1px solid var(--adm-border); }
 .adm-check-panel__failed a { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; color: var(--adm-muted); }
 .adm-check-panel__failed svg { flex: none; }

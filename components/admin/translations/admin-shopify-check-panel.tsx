@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AdminIcon, type AdminIconName } from "@/components/admin/shared/admin-icons";
+import { sumReconcileProgress } from "@/lib/shopify/catalog-check-progress";
 import type { ReconcileEntityType, ReconcileProgress } from "@/lib/shopify/reconciliation-types";
 
 const GROUPS: ReadonlyArray<{ type: ReconcileEntityType; label: string; icon: AdminIconName }> = [
@@ -29,6 +30,7 @@ export function AdminShopifyCheckPanel({
   onCheck: () => void;
   onNavigate: () => void;
 }) {
+  const unlisted = progress ? sumReconcileProgress(progress).failed - progress.failed.length : 0;
   return (
     <>
       <div className="adm-check-panel__head">
@@ -77,6 +79,7 @@ export function AdminShopifyCheckPanel({
               </li>
             ))}
           </ul>
+          {unlisted > 0 ? <p className="adm-check-panel__more">and {unlisted} more</p> : null}
         </>
       ) : null}
     </>

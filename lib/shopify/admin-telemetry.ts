@@ -68,7 +68,8 @@ export function isExplicitThrottledError(
   errors: Array<{ message?: string; extensions?: { code?: unknown } }> | undefined,
   extensions: unknown,
 ): boolean {
-  if (errors?.some((error) => {
+  // A refused request (401/403) carries `errors` as plain text, not a list.
+  if (Array.isArray(errors) && errors.some((error) => {
     const code = error.extensions?.code;
     if (typeof code === "string" && code.toUpperCase() === "THROTTLED") return true;
     return typeof error.message === "string" && /^throttled\.?$/i.test(error.message.trim());
