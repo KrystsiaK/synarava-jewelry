@@ -7971,6 +7971,11 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
   .adm-glass.adm-pe .adm-pe-sticky-save-spacer { display: none; }
   .adm-glass.adm-pe .adm-pe-sticky-save { align-self: flex-end; width: max-content; margin-left: 0; }
 }
+/* Tablet: Save shares the row under the language tabs instead of adding a third one. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .adm-glass.adm-pe .adm-section-tabs__bar:has(> .adm-pe-sticky-save) { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .adm-glass.adm-pe .adm-section-tabs__bar > .adm-pe-sticky-save { margin-left: auto; }
+}
 @media (max-width: 767px) {
   .adm-glass.adm-pe .adm-pe-sticky-save,
   .adm-glass.adm-pe .adm-pe-sticky-save .adm-btn-primary { width: 100%; align-self: stretch; }
