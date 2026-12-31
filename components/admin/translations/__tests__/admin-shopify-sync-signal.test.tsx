@@ -4,7 +4,7 @@ import {
   signalState,
   syncSignalDetail,
 } from "@/components/admin/translations/admin-shopify-sync-signal";
-import type { ReconcileRunSummary } from "@/lib/shopify/reconciliation-run";
+import type { ReconcileProgress, ReconcileRunSummary } from "@/lib/shopify/reconciliation-types";
 import { shopRegistryLocalesMissingWarning } from "@/lib/shopify/shop-locale-write-gate";
 
 function run(overrides: Partial<ReconcileRunSummary> = {}): ReconcileRunSummary {
@@ -23,10 +23,47 @@ function run(overrides: Partial<ReconcileRunSummary> = {}): ReconcileRunSummary 
   };
 }
 
+function progress(done: number, failed: number): ReconcileProgress {
+  const none = { checked: 0, failed: 0, total: 0 };
+  return {
+    steps: { done, total: 10 },
+    groups: {
+      PRODUCT: { checked: 5, failed, total: 8 },
+      COLLECTION: { checked: 1, failed: 0, total: 2 },
+      PAGE: none,
+      STOREFRONT_COPY: none,
+    },
+    failed: [],
+  };
+}
+
 const languagesWarning = shopRegistryLocalesMissingWarning({
   shopDomain: "example.myshopify.com",
   shopLocales: ["en", "ru"],
   missingRegistryLocales: ["pt-PT"],
+});
+
+describe("AdminShopifySyncSignal counter", () => {
+  it("counts checked items and failures while the check runs", () => {
+    expect(signalState(run({ status: "RUNNING", progress: progress(6, 2) }), true, null)).toEqual({
+      kind: "checking",
+      label: "Checking 6 of 10, 2 failed",
+      counter: { checked: 6, failed: 2, total: 10 },
+    });
+  });
+
+  it("keeps the numbers after a check that reached its end with failures", () => {
+    expect(signalState(run({ status: "PARTIAL", progress: progress(10, 2), error: "x" }), true, null)).toMatchObject({
+      kind: "partial",
+      label: "Checked 6 of 10, 2 failed",
+    });
+  });
+
+  it("shows Check failed, not a count, when the check broke off or no item explains the failure", () => {
+    expect(signalState(run({ status: "FAILED", progress: progress(6, 2), error: "timed out" }), true, null).kind).toBe("failed");
+    expect(signalState(run({ status: "PARTIAL", progress: progress(10, 0), error: "x" }), true, null).kind).toBe("failed");
+    expect(signalState(run({ status: "PARTIAL", progress: progress(10, 2) }), true, "network down").kind).toBe("failed");
+  });
 });
 
 describe("AdminShopifySyncSignal state priority", () => {

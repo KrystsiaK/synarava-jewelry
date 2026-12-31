@@ -4,7 +4,9 @@ import type { Icon, IconWeight } from "@phosphor-icons/react";
 import {
   Archive,
   ArrowCounterClockwise,
+  ArrowRight,
   ArrowSquareOut,
+  ArrowsClockwise,
   ArrowsLeftRight,
   CaretDown,
   CaretUp,
@@ -22,6 +24,7 @@ import {
   Layout,
   MagnifyingGlass,
   Megaphone,
+  Plugs,
   Plus,
   Question,
   ShoppingBagOpen,
@@ -36,6 +39,7 @@ import {
   UserCircle,
   UserGear,
   Warning,
+  WarningCircle,
   X,
 } from "@phosphor-icons/react";
 
@@ -57,6 +61,10 @@ const ADMIN_ICONS = {
   checkCircle: { Icon: CheckCircle, weight: "fill" },
   clock: { Icon: Clock, weight: "fill" },
   warning: { Icon: Warning, weight: "fill" },
+  warningCircle: { Icon: WarningCircle, weight: "fill" },
+  plugs: { Icon: Plugs, weight: "fill" },
+  arrowsClockwise: { Icon: ArrowsClockwise, weight: "bold" },
+  arrowRight: { Icon: ArrowRight, weight: "bold" },
   arrowCounterClockwise: { Icon: ArrowCounterClockwise, weight: "bold" },
   arrowsLeftRight: { Icon: ArrowsLeftRight, weight: "bold" },
   magnifyingGlass: { Icon: MagnifyingGlass, weight: "bold" },

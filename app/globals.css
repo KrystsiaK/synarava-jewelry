@@ -2375,13 +2375,11 @@ html[data-theme="light"] .admin-terminal {
     linear-gradient(135deg, #f2f1ee 0%, #f7f6f3 52%, #eceae5 100%);
 }
 
-html[data-theme="light"] .adm-menu-btn,
 html[data-theme="light"] .adm-btn-ghost,
 html[data-theme="light"] .adm-btn-secondary {
   background: rgba(33, 29, 25, 0.025);
 }
 
-html[data-theme="light"] .adm-topbar-issue-link,
 html[data-theme="light"] .adm-btn-danger {
   color: var(--adm-danger);
 }
@@ -2390,7 +2388,6 @@ html[data-theme="light"] .adm-field-warning {
   color: var(--adm-warning);
 }
 
-html[data-theme="light"] .adm-topbar-issue-link:hover,
 html[data-theme="light"] .adm-btn-danger:hover {
   color: #742724;
 }
@@ -2413,25 +2410,6 @@ html[data-theme="light"] .adm-progress-bar {
 
 html[data-theme="light"] .adm-workflow-btn--off:hover {
   background: rgba(33, 29, 25, 0.025);
-}
-
-.admin-theme-toggle > div {
-  border: 1px solid var(--adm-border);
-  background: color-mix(in srgb, var(--adm-panel) 72%, transparent);
-}
-
-.admin-theme-toggle button[aria-pressed="true"] {
-  background: var(--adm-ink);
-  color: var(--adm-bg);
-}
-
-.admin-theme-toggle button:not([aria-pressed="true"]) {
-  color: var(--adm-muted);
-}
-
-.admin-theme-toggle button:not([aria-pressed="true"]):hover {
-  background: var(--adm-accent-soft);
-  color: var(--adm-accent);
 }
 
 .admin-shell,
@@ -2461,7 +2439,10 @@ html[data-theme="light"] .adm-workflow-btn--off:hover {
 /* Colours come from the shared admin tokens under "Product editor", on every admin page. */
 .adm-topbar,
 .adm-sidebar,
-.adm-menu-drawer {
+.adm-menu-drawer,
+.adm-check-panel {
+  --adm-warm: linear-gradient(135deg, #ff9a3d, #f4432f 55%, #d81b60);
+  --adm-check-red: #c81e3a;
   --adm-nav-row: 36px;
   --adm-nav-size: 14px;
   --adm-nav-child-size: 13.5px;
@@ -2472,7 +2453,7 @@ html[data-theme="light"] .adm-workflow-btn--off:hover {
   color: var(--adm-text);
   font-family: var(--font-sans), sans-serif;
 }
-html[data-theme="dark"] :is(.adm-sidebar, .adm-menu-drawer) { --adm-nav-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); --adm-nav-hover: #19191b; --adm-nav-count: #2a2a2e; }
+html[data-theme="dark"] :is(.adm-topbar, .adm-sidebar, .adm-menu-drawer, .adm-check-panel) { --adm-check-red: #ff6b7d; --adm-nav-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); --adm-nav-hover: #19191b; --adm-nav-count: #2a2a2e; }
 
 /* Hard height budget: topbar chrome must never grow or paint into content.
    Secondary copy belongs in title/aria or a portaled popover — not in-flow
@@ -2548,33 +2529,8 @@ html[data-theme="dark"] :is(.adm-sidebar, .adm-menu-drawer) { --adm-nav-shadow: 
   }
 }
 
-.adm-menu-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.45rem;
-  height: 2.45rem;
-  color: var(--adm-text);
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--adm-border);
-  border-radius: 8px;
-  cursor: pointer;
-  transition:
-    background 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.adm-menu-btn:hover {
-  color: var(--adm-accent);
-  background: var(--adm-accent-soft);
-  border-color: var(--adm-border-strong);
-}
-
-.adm-menu-btn:active {
-  transform: scale(0.98);
-}
+.adm-menu-btn { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; background: var(--adm-panel); box-shadow: var(--adm-nav-shadow); color: var(--adm-ink); cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.adm-menu-btn:active { transform: scale(0.97); }
 
 .adm-mobile-menu-trigger {
   display: none;
@@ -2797,7 +2753,6 @@ html[data-theme="dark"] .ephemeral-toast {
   align-items: stretch;
 }
 
-.adm-brand-kicker,
 .adm-section-tag {
   font-size: 0.62rem;
   letter-spacing: 0.16em;
@@ -2805,197 +2760,132 @@ html[data-theme="dark"] .ephemeral-toast {
   color: var(--adm-subtle);
 }
 
+/* Admin topbar: the S fills its box (the file has wide empty margins) and takes the menu's gradient. */
 .adm-brand-mark {
-  --brand-mark-size: 1.65rem;
-  margin: -0.2rem 0;
-  background:
-    radial-gradient(circle at 74% 14%, #f4efe7 0 2%, #d8b66a 14%, transparent 32%),
-    conic-gradient(from 224deg at 48% 48%, #8b8175 0deg, #d8b66a 38%, #f4efe7 56%, #b8aea1 74%, #d8b66a 88%, #8b8175 100%);
-  filter: drop-shadow(0 1px 1px rgba(244, 239, 231, 0.18)) drop-shadow(0 5px 10px rgba(216, 182, 106, 0.18));
+  -webkit-mask-size: 166%;
+  mask-size: 166%;
+  -webkit-mask-position: 50% 27%;
+  mask-position: 50% 27%;
+  background: var(--adm-warm);
+  filter: none;
 }
+.adm-brand-mark::before { content: none; }
+.adm-topbar__title { color: var(--adm-ink); font-size: 15px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
 
-.adm-topbar-issue-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  min-height: 2rem;
-  padding: 0.38rem 0.62rem;
-  border: 1px solid rgba(185, 74, 72, 0.38);
-  border-radius: 999px;
-  background: var(--adm-danger-soft);
-  color: #f0b0aa;
-  font-size: 0.68rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration: none;
-  font-variant-numeric: tabular-nums;
-  transition:
-    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    background 160ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.adm-topbar-issue-link:hover {
-  border-color: var(--adm-danger);
-  color: #ffd0ca;
-  background: rgba(185, 74, 72, 0.18);
-}
-
-.adm-topbar-issue-dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: var(--adm-danger);
-  box-shadow: 0 0 0 3px rgba(185, 74, 72, 0.14);
-}
-
-.adm-topbar-issue-total {
-  color: var(--adm-muted);
-  font-weight: 700;
-}
-
+/* Shopify check in the topbar: one capsule. The main button covers all of it, the refresh button sits on top. */
 .adm-sync-signal {
-  --adm-sync-color: var(--adm-accent);
-  display: inline-flex;
-  align-items: stretch;
+  --sync-tone: var(--adm-muted);
+  position: relative;
+  display: flex;
   min-width: 0;
-  max-width: min(22rem, 46vw);
-  height: 2.75rem;
-  max-height: 100%;
-  border: 1px solid color-mix(in srgb, var(--adm-sync-color) 38%, var(--adm-border));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--adm-sync-color) 8%, transparent);
-  color: color-mix(in srgb, var(--adm-sync-color) 84%, var(--adm-ink));
-  overflow: hidden;
-  transition:
-    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    background 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  height: 40px;
+  border-radius: 12px;
+  background: var(--adm-panel);
+  box-shadow: var(--adm-nav-shadow);
+  color: var(--adm-ink);
 }
-
-.adm-sync-signal[data-state="current"] {
-  --adm-sync-color: var(--adm-success);
-}
-
-.adm-sync-signal[data-state="languages-missing"] {
-  --adm-sync-color: var(--adm-warning);
-}
-
-.adm-sync-signal[data-state="failed"],
-.adm-sync-signal[data-state="disconnected"],
-.adm-sync-signal[data-state="unavailable"] {
-  --adm-sync-color: var(--adm-danger);
-}
-
-.adm-sync-signal__link,
-.adm-sync-signal__refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  color: inherit;
-}
+.adm-sync-signal[data-state="current"] { --sync-tone: var(--pe-good); }
+.adm-sync-signal[data-state="languages-missing"] { --sync-tone: var(--adm-warning); }
+.adm-sync-signal:is([data-state="failed"], [data-state="disconnected"]) { --sync-tone: var(--adm-check-red); }
 
 .adm-sync-signal__link {
-  gap: 0.48rem;
-  padding: 0 0.72rem;
-  font-size: 0.68rem;
-  font-weight: 780;
-  line-height: 1;
-  letter-spacing: 0.035em;
-  text-decoration: none;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 0 14px;
+  border-radius: inherit;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
-}
-
-.adm-sync-signal__refresh {
-  border: 0;
-  border-left: 1px solid color-mix(in srgb, var(--adm-sync-color) 30%, var(--adm-border));
-  background: transparent;
   cursor: pointer;
-  transition: background 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-
-.adm-sync-signal__link:hover,
-.adm-sync-signal__refresh:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--adm-sync-color) 13%, transparent);
+.adm-sync-signal:has(.adm-sync-signal__refresh) .adm-sync-signal__link { padding-right: 54px; }
+.adm-sync-signal__icon { display: grid; flex: none; place-items: center; margin-left: -3px; color: var(--sync-tone); }
+.adm-sync-signal[data-state="checking"] .adm-sync-signal__icon { width: 24px; height: 24px; margin-left: -6px; border-radius: 8px; background: var(--adm-warm); color: #fff; }
+.adm-sync-signal[data-state="checking"] .adm-sync-signal__icon svg { animation: adm-sync-rotate 1.4s linear infinite; }
+.adm-sync-signal__label { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.adm-sync-signal[data-state="failed"] .adm-sync-signal__label { color: var(--sync-tone); }
+:is(.adm-sync-signal__label, .adm-check-panel__groups) em { color: var(--adm-muted); font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
+:is(.adm-sync-signal__label, .adm-check-panel__groups) em strong { color: var(--adm-ink); font-weight: 650; }
+.adm-sync-signal__failed { display: inline-flex; flex: none; height: 22px; align-items: center; padding: 0 8px; border-radius: 99px; background: #d3203e; color: #fff; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.adm-sync-signal__progress { position: absolute; inset: auto 0 0; height: 3px; background: var(--adm-warm); transform-origin: left; transition: transform 600ms cubic-bezier(0.23, 1, 0.32, 1); }
+.adm-sync-signal__refresh { position: absolute; inset: 0 0 0 auto; display: grid; width: 41px; place-items: center; border-left: 1px solid var(--adm-border); border-radius: 0 12px 12px 0; color: var(--adm-muted); cursor: pointer; }
+.adm-sync-signal__refresh svg { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.adm-sync-signal__refresh:active svg { transform: scale(0.88); }
+@media (hover: hover) and (pointer: fine) {
+  .adm-sync-signal__link:hover, .adm-sync-signal__refresh:hover { background: var(--adm-nav-hover); }
+  .adm-sync-signal__refresh:hover { color: var(--adm-ink); }
 }
-
-.adm-sync-signal__refresh:disabled {
-  cursor: wait;
-  opacity: 0.58;
-}
-
-.adm-sync-signal__dot {
-  width: 0.46rem;
-  height: 0.46rem;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--adm-sync-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-sync-color) 14%, transparent);
-}
-
-.adm-sync-signal[data-state="checking"] .adm-sync-signal__dot {
-  animation: adm-sync-breathe 1.4s ease-in-out infinite;
-}
-
-.adm-sync-signal[data-state="checking"] .adm-sync-signal__refresh svg {
-  animation: adm-sync-rotate 900ms linear infinite;
-}
-
-@keyframes adm-sync-breathe {
-  50% { opacity: 0.42; transform: scale(0.78); }
-}
+.adm-sync-signal :is(button):focus-visible { outline-offset: -2px; }
 
 @keyframes adm-sync-rotate {
   to { transform: rotate(360deg); }
 }
 
-.adm-sync-signal__link { min-width: 0; }
-.adm-sync-signal__label { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
-.adm-sync-signal__refresh { flex: none; }
+/* Details of the check. Portaled to <body>, so it takes the admin tokens listed under "Product editor". */
+.adm-check-panel {
+  /* Above the sticky page headers and the topbar, below the phone menu and modals. */
+  --popover-layer: 130;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 18px;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px -18px rgba(20, 22, 28, 0.35), 0 0 0 1px rgba(20, 22, 28, 0.06);
+  color: var(--adm-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  transition: opacity 160ms ease-out, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: top right;
+
+  @starting-style { opacity: 0; transform: scale(0.97); }
+}
+html[data-theme] body .adm-check-panel { background: var(--adm-panel); }
+html[data-theme="dark"] .adm-check-panel { box-shadow: 0 24px 60px -12px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.09); }
+.adm-check-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-check-panel h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.adm-check-panel__head p { margin-top: 2px; color: var(--adm-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.adm-check-panel__again { display: flex; height: 40px; flex: none; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; background: var(--adm-field); font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.adm-check-panel__again:active { transform: scale(0.97); }
+.adm-check-panel__again:disabled { opacity: 0.5; cursor: default; transform: none; }
+.adm-check-panel__detail { margin-top: 14px; color: var(--adm-check-red); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.adm-check-panel__groups { margin-top: 12px; }
+.adm-check-panel__groups > li { position: relative; display: flex; height: 42px; align-items: center; gap: 10px; font-weight: 500; }
+.adm-check-panel__groups svg { flex: none; color: var(--adm-muted); }
+.adm-check-panel__groups span { flex: 1; }
+.adm-check-panel__groups em { min-width: 62px; text-align: right; }
+.adm-check-panel__groups li > i { position: absolute; inset: auto 0 1px 27px; display: flex; height: 2px; overflow: hidden; border-radius: 2px; background: var(--adm-nav-count); }
+.adm-check-panel__groups li > i > i { background: var(--pe-good); }
+.adm-check-panel__groups li > i > [data-failed] { background: #d3203e; }
+.adm-check-panel h3 { margin-top: 16px; color: var(--adm-muted); font-size: 12px; font-weight: 600; }
+.adm-check-panel__failed li + li { border-top: 1px solid var(--adm-border); }
+.adm-check-panel__failed a { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; color: var(--adm-muted); }
+.adm-check-panel__failed svg { flex: none; }
+.adm-check-panel__failed :is(strong, small) { display: block; overflow-wrap: anywhere; }
+.adm-check-panel__failed strong { color: var(--adm-ink); font-weight: 600; }
+.adm-check-panel__failed small { color: var(--adm-check-red); font-size: 13px; line-height: 1.4; }
+
+/* Theme switch in the admin: a quiet capsule. The shared component's red icons stay on the storefront. */
+.admin-theme-toggle > div { gap: 0; padding: 4px; border-radius: 12px; background: var(--adm-nav-count); backdrop-filter: none; }
+.admin-theme-toggle button { min-width: 44px; min-height: 40px; padding: 0; border-radius: 9px; color: var(--adm-muted); }
+.admin-theme-toggle button svg { width: 18px; height: 18px; color: inherit; }
+.admin-theme-toggle button[aria-pressed="true"] { background: var(--adm-panel-elevated); box-shadow: 0 1px 3px rgba(20, 22, 28, 0.15); color: var(--adm-ink); }
+.admin-theme-toggle button:not([aria-pressed="true"]):hover { background: transparent; color: var(--adm-ink); }
+html[data-theme="dark"] .admin-theme-toggle > div { background: var(--adm-nav-hover); }
+.adm-topbar .admin-theme-toggle button { min-width: 36px; min-height: 32px; }
 
 @media (max-width: 40rem) {
-  .adm-sync-signal__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .adm-sync-signal__link {
-    min-width: 2.75rem;
-    padding: 0;
-  }
+  .adm-topbar__title, .adm-sync-signal__refresh { display: none; }
+  .adm-sync-signal[data-state] .adm-sync-signal__link { padding-right: 14px; }
+  .adm-sync-signal__verb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .adm-check-panel { width: calc(100vw - 24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .adm-sync-signal[data-state="checking"] .adm-sync-signal__dot,
-  .adm-sync-signal[data-state="checking"] .adm-sync-signal__refresh svg {
-    animation: none;
-  }
-}
-
-@media (max-width: 40rem) {
-  .adm-topbar-issue-total {
-    display: none;
-  }
-}
-
-.adm-online-dot {
-  display: inline-block;
-  width: 0.44rem;
-  height: 0.44rem;
-  border-radius: 999px;
-  background: var(--adm-success);
-  box-shadow: 0 0 0 4px rgba(184, 201, 138, 0.1);
+  .adm-sync-signal[data-state="checking"] .adm-sync-signal__icon svg { animation: none; }
+  .adm-sync-signal__progress, .adm-check-panel, .adm-check-panel__again { transition: none; }
 }
 
 .adm-sync-overview {
@@ -5313,7 +5203,7 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
 .adm-nav-item[data-within="true"] { font-weight: 650; }
 .adm-nav-item--child[data-active="true"] { font-weight: 600; }
 .adm-nav-icon { display: grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 9px; color: var(--adm-muted); }
-.adm-nav-item:is([data-active="true"], [data-within="true"]) .adm-nav-icon { background: linear-gradient(135deg, #ff9a3d, #f4432f 55%, #d81b60); box-shadow: 0 5px 12px -5px rgba(224, 48, 74, 0.6); color: #fff; }
+.adm-nav-item:is([data-active="true"], [data-within="true"]) .adm-nav-icon { background: var(--adm-warm); box-shadow: 0 5px 12px -5px rgba(224, 48, 74, 0.6); color: #fff; }
 .adm-nav-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-nav-badge { display: inline-flex; height: 22px; flex: none; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: var(--adm-nav-count); color: var(--adm-ink); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: pre; }
 .adm-nav-badge[data-kind="sync"] { background: var(--adm-panel); box-shadow: inset 0 0 0 1.5px var(--adm-conflict); }
@@ -7833,7 +7723,7 @@ html[data-theme="dark"] {
 
 /* ── Product editor ─────────────────────────────────────────────── */
 /* English is a flat page with icons in its tab colour. Tokens are set once here, so all nine tabs follow. */
-html :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, .adm-menu-drawer) {
+html :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, .adm-menu-drawer, .adm-check-panel) {
   --pe-page: #f5f6f8;
   --pe-card: rgba(255, 255, 255, 0.8);
   --pe-card-edge: rgba(255, 255, 255, 0.75);
@@ -7862,7 +7752,7 @@ html :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, 
   --pe-icon-shadow: var(--adm-locale-en);
   background: var(--pe-page);
 }
-html[data-theme="dark"] :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, .adm-menu-drawer) {
+html[data-theme="dark"] :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, .adm-menu-drawer, .adm-check-panel) {
   --pe-page: #0b0a0a;
   --pe-card: rgba(32, 30, 32, 0.74);
   --pe-card-edge: rgba(255, 255, 255, 0.09);

@@ -8,12 +8,25 @@ export type ReconcileScope = {
   bindingId?: string;
 };
 
+export type ReconcileEntityType = "PRODUCT" | "COLLECTION" | "PAGE" | "STOREFRONT_COPY";
+
+/** What the top bar shows while the full catalog check runs and after it. */
+export type ReconcileProgress = {
+  /** Every separate request group; drives the progress line, which must keep moving. */
+  steps: { done: number; total: number };
+  /** An item counts once all of its checks are done. `checked` excludes `failed`. */
+  groups: Record<ReconcileEntityType, { checked: number; failed: number; total: number }>;
+  failed: Array<{ label: string; reason: string; href: string }>;
+};
+
 export type ReconcileRunSummary = {
   id: string;
   trigger: ReconcileTrigger;
   status: ReconcileRunStatus;
   checkedCount: number;
   differenceCount: number;
+  /** Only the full catalog check reports it; absent on scoped and older runs. */
+  progress?: ReconcileProgress | null;
   error: string | null;
   startedAt: string | null;
   completedAt: string | null;

@@ -39,6 +39,21 @@ export function formatAdminDateTime(value: Date | string | number): string {
   return dateTimeFormatter.format(asDate(value));
 }
 
+/**
+ * "09:42" today, "30 Sept, 09:42" on another day, in the viewer's own time zone:
+ * it is read against the clock on the wall. Browser only — never server-render it.
+ */
+export function formatAdminLocalTime(value: Date | string | number, now: Date = new Date()): string {
+  const date = asDate(value);
+  const sameDay = date.toDateString() === now.toDateString();
+  return new Intl.DateTimeFormat(ADMIN_DATE_LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    ...(sameDay ? {} : { day: "numeric", month: "short" }),
+  }).format(date);
+}
+
 /** "30 Sept 2026" — date only. */
 export function formatAdminDate(value: Date | string | number): string {
   return dateFormatter.format(asDate(value));

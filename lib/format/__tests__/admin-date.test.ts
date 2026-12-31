@@ -5,6 +5,7 @@ import {
   ADMIN_DATE_TIME_ZONE,
   formatAdminDate,
   formatAdminDateTime,
+  formatAdminLocalTime,
 } from "@/lib/format/admin-date";
 
 describe("formatAdminDateTime / formatAdminDate", () => {
@@ -43,5 +44,13 @@ describe("formatAdminDateTime / formatAdminDate", () => {
 
   it("accepts epoch millis", () => {
     expect(formatAdminDateTime(Date.UTC(2026, 8, 30, 23, 11, 0))).toBe("30 Sept 2026, 23:11");
+  });
+});
+
+describe("formatAdminLocalTime", () => {
+  it("shows only the time today and adds the day otherwise, in the viewer's time zone", () => {
+    const now = new Date(2026, 11, 31, 12, 0);
+    expect(formatAdminLocalTime(new Date(2026, 11, 31, 9, 42), now)).toBe("09:42");
+    expect(formatAdminLocalTime(new Date(2026, 11, 30, 9, 42), now)).toBe("30 Dec, 09:42");
   });
 });
