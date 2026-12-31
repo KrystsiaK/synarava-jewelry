@@ -1623,7 +1623,7 @@ a.adm-catalog-card__conflicts {
 
 @media (min-width: 768px) {
   .adm-catalog__cards:has(.adm-catalog-card--page) {
-    grid-template-columns: 60px minmax(0, 1fr) max-content 104px 180px;
+    grid-template-columns: calc(60px + 24px) minmax(0, 1fr) max-content 104px 180px;
     column-gap: 16px;
   }
 
@@ -1647,7 +1647,7 @@ a.adm-catalog-card__conflicts {
 
 @media (min-width: 768px) and (max-width: 1439px) {
   .adm-catalog__cards:has(.adm-catalog-card--page) {
-    grid-template-columns: 60px minmax(0, 1fr) 104px 180px;
+    grid-template-columns: calc(60px + 24px) minmax(0, 1fr) 104px 180px;
   }
 
   .adm-catalog-card--page {

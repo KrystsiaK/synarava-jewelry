@@ -56,4 +56,38 @@ test.describe("Admin pages CRUD", () => {
     // echoes the slug and stays mounted after the row is gone.
     await expect(page.locator('[data-component="PagesCms"]').getByText(testPage.slug)).toHaveCount(0);
   });
+
+  test("keeps Save inside the viewport after scrolling a page editor to the bottom", async ({ page, runId }) => {
+    const testPage = await createTestPage(runId);
+
+    for (const viewport of [
+      { width: 390, height: 780 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/admin/pages/${testPage.slug}`);
+      await expect(page.getByRole("heading", { name: testPage.title }).first()).toBeVisible();
+
+      const content = page.locator(".admin-content");
+      await content.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+
+      const saves = page.getByRole("button", { name: "Save page" });
+      await expect.poll(async () => {
+        const count = await saves.count();
+        for (let index = 0; index < count; index += 1) {
+          const box = await saves.nth(index).boundingBox();
+          if (!box) continue;
+          const inside =
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y + box.height <= viewport.height;
+          if (inside) return true;
+        }
+        return false;
+      }).toBe(true);
+    }
+  });
 });

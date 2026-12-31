@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
@@ -51,6 +51,25 @@ export function AdminEditorShell({
   saveControl?: ReactNode;
   children: ReactNode;
 }) {
+  const headerSaveRef = useRef<HTMLDivElement>(null);
+  const [headerSaveOutOfView, setHeaderSaveOutOfView] = useState(false);
+  const saveButton = saveControl ?? <SaveButtons noun={noun} onOpenConfirm={onSave} pending={pending} />;
+  const stickySave = isValidElement(saveButton) ? cloneElement(saveButton as ReactElement) : saveButton;
+
+  useEffect(() => {
+    const node = headerSaveRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const root = node.closest(".admin-content");
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeaderSaveOutOfView(!entry?.isIntersecting);
+      },
+      { root: root instanceof Element ? root : null, threshold: 0 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <>
       <div className="adm-pe-header">
@@ -81,7 +100,14 @@ export function AdminEditorShell({
         </div>
         <div className="adm-pe-actions">
           {status}
-          {saveControl ?? <SaveButtons noun={noun} onOpenConfirm={onSave} pending={pending} />}
+          <div
+            ref={headerSaveRef}
+            className="adm-pe-header-save"
+            inert={headerSaveOutOfView || undefined}
+            aria-hidden={headerSaveOutOfView || undefined}
+          >
+            {saveButton}
+          </div>
           {actions}
         </div>
       </div>
@@ -93,7 +119,12 @@ export function AdminEditorShell({
         <div className="adm-section-tabs__bar">
           {locales}
           {aside ? <div className="adm-pe-bar-aside">{aside}</div> : null}
-          {dirty ? (
+          {headerSaveOutOfView ? (
+            <>
+              <span className="adm-pe-sticky-save-spacer" aria-hidden="true" />
+              <div className="adm-pe-sticky-save">{stickySave}</div>
+            </>
+          ) : dirty ? (
             <AdminButton
               className="adm-pe-quick-save"
               variant="primary"

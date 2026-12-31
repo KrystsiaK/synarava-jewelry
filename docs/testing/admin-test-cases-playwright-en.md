@@ -277,6 +277,7 @@ and SYNC-16 asserts that state is handled gracefully.
 | PAGE-10 | Publish → Draft → Archive updates `status`/`visibility` each step | positive | P2 | **action** | |
 | PAGE-11 | Slug auto-generates from the title | positive | P2 | ✔ unit | `slug.test.ts`. |
 | PAGE-12 | Hero image upload then removal round-trips | edge | P3 | **E2E** | |
+| PAGE-13 | After scrolling a page editor to the bottom, Save stays inside the viewport at 390 and 1440 | positive | P1 | **E2E** | `e2e/admin-pages.spec.ts`. |
 
 ## 12. Videos (`e2e/admin-videos.spec.ts`)
 
