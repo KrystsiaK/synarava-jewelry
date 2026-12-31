@@ -18,8 +18,10 @@ import {
   projectRemoteTranslationWithMetadata,
 } from "@/lib/shopify/translation-reconciliation";
 import { fetchResourceTranslationState } from "@/lib/shopify/translations";
+import type { CatalogCheckProgress } from "@/lib/shopify/catalog-check-progress";
 import type {
   ReconcileDifferenceView,
+  ReconcileProgress,
   ReconcileRunStatus,
   ReconcileRunSummary,
   ReconcileScope,
@@ -108,6 +110,7 @@ async function runById(client: Prisma.TransactionClient | typeof db, id: string)
       "status"::text AS "status",
       "checkedCount",
       "differenceCount",
+      "progress",
       "error",
       "startedAt",
       "completedAt",
@@ -164,6 +167,7 @@ export async function getLatestReconcileRun(): Promise<ReconcileRunSummary | nul
       "status"::text AS "status",
       "checkedCount",
       "differenceCount",
+      "progress",
       "error",
       "startedAt",
       "completedAt",
@@ -276,11 +280,16 @@ function isRunPastLease(
   return nowMs - anchor.getTime() > CATALOG_CHECK_LEASE_MS;
 }
 
-/** Heartbeat so long catalog refreshes do not trip the 10-minute lease. */
-export async function heartbeatCatalogCheckRun(id: string): Promise<void> {
+/** Null keeps the stored value. */
+function progressValue(progress: ReconcileProgress | undefined) {
+  return Prisma.sql`COALESCE(CAST(${progress ? JSON.stringify(progress) : null} AS JSONB), "progress")`;
+}
+
+/** Heartbeat so long catalog refreshes do not trip the 10-minute lease; also saves the live counter. */
+export async function heartbeatCatalogCheckRun(id: string, progress?: ReconcileProgress): Promise<void> {
   await db.$executeRaw(Prisma.sql`
     UPDATE "ShopifyReconcileRun"
-    SET "updatedAt" = CURRENT_TIMESTAMP
+    SET "progress" = ${progressValue(progress)}, "updatedAt" = CURRENT_TIMESTAMP
     WHERE "id" = ${id}
       AND "status" IN ('QUEUED', 'RUNNING')
   `);
@@ -433,6 +442,7 @@ export async function finishCatalogCheckRun(
     checkedCount: number;
     differenceCount: number;
     error?: string | null;
+    progress?: ReconcileProgress;
   },
 ) {
   return finishRun(id, result);
@@ -517,7 +527,7 @@ async function persistDifferences({
 
 async function finishRun(
   id: string,
-  result: { status: Exclude<ReconcileRunStatus, "QUEUED" | "RUNNING">; checkedCount: number; differenceCount: number; error?: string | null },
+  result: { status: Exclude<ReconcileRunStatus, "QUEUED" | "RUNNING">; checkedCount: number; differenceCount: number; error?: string | null; progress?: ReconcileProgress },
 ) {
   // Only finish an still-active row — a superseded/expired run must not be rewritten.
   await db.$executeRaw(Prisma.sql`
@@ -527,6 +537,7 @@ async function finishRun(
       "checkedCount" = ${result.checkedCount},
       "differenceCount" = ${result.differenceCount},
       "error" = ${result.error ?? null},
+      "progress" = ${progressValue(result.progress)},
       "completedAt" = CURRENT_TIMESTAMP,
       "updatedAt" = CURRENT_TIMESTAMP
     WHERE "id" = ${id}
@@ -569,6 +580,7 @@ export async function runTranslationReconciliation(input: {
   requestedBy?: string | null;
   scope?: ReconcileScope;
   attachToRunId: string;
+  progress?: CatalogCheckProgress;
 }): Promise<AttachedTranslationReconciliationResult>;
 /** Standalone translation check: creates/reuses and finishes its own run. */
 export async function runTranslationReconciliation(input: {
@@ -587,11 +599,14 @@ export async function runTranslationReconciliation({
    * presence + commerce refresh, not only the translation loop.
    */
   attachToRunId,
+  /** Full catalog check only: told when every language of a binding was checked. */
+  progress,
 }: {
   trigger: ReconcileTrigger;
   requestedBy?: string | null;
   scope?: ReconcileScope;
   attachToRunId?: string;
+  progress?: CatalogCheckProgress;
 }): Promise<AttachedTranslationReconciliationResult | OwnedTranslationReconciliationResult> {
   let runId: string;
   if (attachToRunId) {
@@ -670,6 +685,7 @@ export async function runTranslationReconciliation({
     let differenceCount = 0;
     const failures: string[] = [];
 
+    const localesLeft = new Map(bindings.map((binding) => [binding.id, locales.length]));
     const tasks = bindings.flatMap((binding) => locales.map((locale) => ({ binding, locale })));
     await runWithConcurrency(tasks, TRANSLATION_RECONCILE_CONCURRENCY, async ({ binding, locale }) => {
       try {
@@ -700,9 +716,14 @@ export async function runTranslationReconciliation({
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         failures.push(`${binding.entityId} (${locale}): ${message}`);
+        progress?.fail(binding.id, message, locale);
+      } finally {
+        const left = (localesLeft.get(binding.id) ?? 1) - 1;
+        localesLeft.set(binding.id, left);
+        if (left === 0) progress?.done(binding.id);
       }
       // Heartbeat so long translation loops keep the lease.
-      await heartbeatCatalogCheckRun(runId);
+      await heartbeatCatalogCheckRun(runId, progress?.snapshot());
     });
 
     const failureError = failures.length > 0

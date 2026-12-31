@@ -82,7 +82,7 @@ export default async function AdminLayout({
 
       {/* Identity rail */}
       <AdminSmartTopbar>
-        <div className="min-w-0 flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
           <AdminMobileMenu
             pages={navPages}
             syncCounts={syncCounts}
@@ -90,28 +90,22 @@ export default async function AdminLayout({
             pendingReviewsCount={pendingReviewsCount}
             footer={
               <div className="grid gap-3">
-                <div className="sm:hidden">
+                <div className="lg:hidden">
                   <AdminThemeToggle />
                 </div>
                 <AdminMenuFooter logout={<LogoutForm />} />
               </div>
             }
           />
-          <BrandMark alt="" size={32} tone="dark" className="adm-brand-mark" />
-          <span className="adm-brand-kicker truncate">
-            Admin console
-          </span>
+          <BrandMark alt="" size={38} className="adm-brand-mark" />
+          <span className="adm-topbar__title">Synarava admin</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden sm:block">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AdminShopifySyncSignal initialRun={latestReconcileRun} connected={shopifyConnected} />
+          <div className="hidden lg:block">
             <AdminThemeToggle />
           </div>
-          <AdminShopifySyncSignal initialRun={latestReconcileRun} connected={shopifyConnected} />
-          <span className="adm-online-dot" />
-          <span className="adm-brand-kicker hidden sm:inline">
-            Live CMS
-          </span>
         </div>
       </AdminSmartTopbar>
 

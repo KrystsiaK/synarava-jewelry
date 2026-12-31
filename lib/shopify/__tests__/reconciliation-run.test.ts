@@ -101,6 +101,28 @@ beforeEach(() => {
 });
 
 describe("runTranslationReconciliation", () => {
+  it("tells the counter about a binding after its last language, with the language that failed", async () => {
+    mocks.findMany.mockResolvedValue([{ id: "b1", entityId: "p1", shopifyResourceId: "gid://1" }]);
+    mocks.loadReconcileSubject.mockResolvedValue({ registry: { fields: [] }, local: {}, rootEntityType: "PRODUCT", rootEntityId: "p1", label: "Ring" });
+    mocks.fetchResourceTranslationState.mockImplementation(async (_id: string, locale: string) => {
+      if (locale === "ru") throw new Error("throttled");
+      return { translatableContent: [], translations: [] };
+    });
+    mocks.projectRemoteTranslationWithMetadata.mockReturnValue({ values: {}, metadata: {} });
+    mocks.planReconcile.mockReturnValue({ differences: [] });
+    const progress = { fail: vi.fn(), done: vi.fn(), finish: vi.fn(), snapshot: vi.fn() };
+
+    // Attached: the caller owns the run, so the create/read answers queued above stay unused.
+    mocks.queryRaw.mockReset().mockResolvedValueOnce([runRow()]);
+    mocks.executeRaw.mockReset();
+
+    await runTranslationReconciliation({ trigger: "MANUAL", attachToRunId: "run-1", progress });
+    mocks.fetchResourceTranslationState.mockReset();
+
+    expect(progress.fail.mock.calls).toEqual([["b1", "throttled", "ru"]]);
+    expect(progress.done.mock.calls).toEqual([["b1"]]);
+  });
+
   it("closes the run as FAILED instead of throwing when a step outside the per-binding loop breaks", async () => {
     mocks.findMany.mockRejectedValue(new Error("connection to database lost"));
     mocks.queryRaw.mockResolvedValueOnce([runRow({ status: "FAILED", error: "connection to database lost" })]); // runById after finishRun

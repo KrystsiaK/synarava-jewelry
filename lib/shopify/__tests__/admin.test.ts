@@ -127,6 +127,17 @@ describe("Shopify Admin authentication", () => {
     });
   });
 
+  it("names the HTTP status when Shopify refuses the token with a plain-text errors field", async () => {
+    mockedEnv.SHOPIFY_CLIENT_ID = undefined;
+    mockedEnv.SHOPIFY_CLIENT_SECRET = undefined;
+    mockedEnv.SHOPIFY_ADMIN_ACCESS_TOKEN = "static-token";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ errors: "[API] Invalid API key or access token" }, { status: 401 }));
+
+    const { shopifyAdminRequest } = await import("@/lib/shopify/admin");
+    await expect(shopifyAdminRequest("query Shop { shop { name } }")).rejects.toThrow(/401/);
+  });
+
   it("reports translation scopes and whether Portuguese is published", async () => {
     mockedEnv.SHOPIFY_CLIENT_ID = undefined;
     mockedEnv.SHOPIFY_CLIENT_SECRET = undefined;

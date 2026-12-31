@@ -23,7 +23,7 @@ describe("AdminShopifySyncSignal source guard", () => {
     expect(source).toMatch(/poll failure/i);
   });
 
-  it("keeps error detail in title/aria only — never in-flow under the chip", () => {
+  it("keeps error detail in title/aria and the portaled panel — never in-flow under the chip", () => {
     const source = signalSource();
     expect(source).not.toContain("adm-sync-signal__detail");
     expect(source).not.toContain("adm-sync-signal-stack");

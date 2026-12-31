@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   ]),
   findManyCollections: vi.fn(),
   findManyProducts: vi.fn(),
+  findManyPages: vi.fn(async () => []),
   siteSettingFindUnique: vi.fn(async () => null),
   refreshFreeShippingThresholdShopifyState: vi.fn(async () => ({
     window: { freeShippingMinSubtotal: null },
@@ -89,7 +90,8 @@ vi.mock("@/lib/db", () => ({
     collection: { findMany: mocks.findManyCollections },
     product: { findMany: mocks.findManyProducts },
     siteSetting: { findUnique: mocks.siteSettingFindUnique },
-    shopifyTranslationBinding: { count: vi.fn(async () => 0) },
+    page: { findMany: mocks.findManyPages },
+    shopifyTranslationBinding: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) },
   },
 }));
 vi.mock("@/lib/shopify/free-shipping-threshold", () => ({
@@ -153,6 +155,7 @@ describe("top-bar full catalog waterfall", () => {
       trigger: "MANUAL",
       requestedBy: "admin",
       attachToRunId: "run-1",
+      progress: expect.objectContaining({ snapshot: expect.any(Function) }),
     });
     expect(mocks.scanAndSaveCatalogPresence).toHaveBeenCalledOnce();
     expect(mocks.scanAndSaveCollectionPresence).toHaveBeenCalledOnce();
@@ -160,6 +163,27 @@ describe("top-bar full catalog waterfall", () => {
     expect(mocks.refreshShopifyCollectionState).toHaveBeenCalledWith("gid://shopify/Collection/1");
     expect(mocks.finishCatalogCheckRun).toHaveBeenCalled();
     expect(result.ok).toBe(true);
+  });
+
+  it("saves how many items were checked and which one failed", async () => {
+    mocks.findManyProducts.mockResolvedValue([
+      { shopifyProductId: "gid://shopify/Product/1", id: "prod-1", name: "Ring" },
+      { shopifyProductId: "gid://shopify/Product/2", id: "prod-2", name: "Charm" },
+    ]);
+    mocks.refreshShopifyProductState.mockImplementation(async (id: string) => {
+      if (id.endsWith("/2")) throw new Error("Shopify product was not found.");
+    });
+
+    await refreshShopifyState({ kind: "catalog" }, "admin", { trigger: "MANUAL" });
+    mocks.refreshShopifyProductState.mockReset();
+
+    expect(mocks.finishCatalogCheckRun).toHaveBeenCalledWith("run-1", expect.objectContaining({
+      status: "PARTIAL",
+      progress: expect.objectContaining({
+        groups: expect.objectContaining({ PRODUCT: { checked: 1, failed: 1, total: 2 } }),
+        failed: [{ label: "Charm", reason: "Shopify product was not found.", href: "/admin/products/prod-2" }],
+      }),
+    }));
   });
 
   it("AUTO trigger is forwarded to the translation reconcile run", async () => {
@@ -172,6 +196,7 @@ describe("top-bar full catalog waterfall", () => {
       trigger: "AUTO",
       requestedBy: "admin",
       attachToRunId: "run-1",
+      progress: expect.objectContaining({ snapshot: expect.any(Function) }),
     });
   });
 

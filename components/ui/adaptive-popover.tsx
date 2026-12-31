@@ -39,7 +39,7 @@ export type AdaptivePopoverProps = {
   open: boolean;
   placement?: PopoverPlacement;
   renderTrigger: (props: AdaptivePopoverTriggerProps) => ReactNode;
-  role?: "listbox" | "menu";
+  role?: "dialog" | "listbox" | "menu";
   viewportPadding?: number;
 };
 
@@ -197,7 +197,7 @@ export function AdaptivePopover({
     top: position?.top ?? 0,
     visibility: position ? "visible" : "hidden",
     width: position?.width,
-    zIndex: 70,
+    zIndex: "var(--popover-layer, 70)",
   };
 
   return (
