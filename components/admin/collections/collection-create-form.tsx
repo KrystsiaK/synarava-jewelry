@@ -2,7 +2,6 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useRef, useState, useTransition } from "react";
-import { HardDriveUpload, RefreshCw } from "lucide-react";
 
 import {
   autosaveCollectionDraftAction,
@@ -10,14 +9,13 @@ import {
   type CollectionActionState,
 } from "@/app/admin/actions/collections";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
-import { useAdminShopifyCheckRunning } from "@/components/admin/translations/admin-shopify-check-context";
-import { AdminAlert, AdminHelp, AdminIconButton, AdminListWorkspace } from "@/components/synarava-cms";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { submitFormAfterConfirmClose } from "@/components/admin/shared/submit-after-confirm";
 import { useCollectionFormValidation } from "@/components/admin/collections/use-collection-form-validation";
 import { useDraftAutosave } from "@/components/admin/shared/use-draft-autosave";
 import { slugify } from "@/lib/text/slug";
-import { CollectionFields, CollectionLocaleProvider, CollectionLocaleTabs } from "@/components/admin/collections/collection-fields";
+import { CollectionEditorShell } from "@/components/admin/collections/collection-editor-shell";
+import { CollectionFields, CollectionLocaleProvider } from "@/components/admin/collections/collection-fields";
 import {
   emptyCollectionDraft,
   generateCollectionCode,
@@ -46,8 +44,6 @@ export function CreateCollectionForm({
   const translationLocaleCodes = translationLocales.map((locale) => locale.code);
   const [draft, setDraft] = useState<CollectionDraft>(() => emptyCollectionDraft(translationLocaleCodes));
   const { pushToast } = useAdminToast();
-  const checkRunning = useAdminShopifyCheckRunning();
-  const saveBlocked = isPending || checkRunning;
 
   useDraftAutosave({
     formRef,
@@ -109,62 +105,33 @@ export function CreateCollectionForm({
         translationLocales={translationLocales}
         fieldErrors={validation.fieldErrors}
       >
-        <form ref={formRef} action={formAction} noValidate>
+        <form ref={formRef} action={formAction} noValidate className="grid gap-4 adm-glass adm-pe">
           <input type="hidden" name="collectionId" value={draftId} />
-          <AdminListWorkspace.Root>
-            <AdminListWorkspace.Header
-              tag="[ NEW COLLECTION ]"
-              title={
-                <span className="adm-label-row">
-                  Create collection
-                  <AdminHelp label="Collection fields guidance">
-                    Name and summary feed the collection card and hero. The collection eyebrow and numbering are generated automatically from sort order. Hero image replaces current media only when a file is selected. Manifesto and symbolism defaults shape the public collection story. State controls draft versus published visibility.
-                  </AdminHelp>
-                </span>
-              }
-              actions={
-                <AdminIconButton
-                  label={isPending ? "Saving collection" : checkRunning ? "Save paused" : "Save collection"}
-                  tooltip={
-                    isPending
-                      ? "Saving collection…"
-                      : checkRunning
-                        ? "Shopify check in progress. Save is paused until it finishes."
-                        : "Save collection locally. Fields marked with * are required."
-                  }
-                  disabled={saveBlocked}
-                  onClick={() => validation.requestConfirm(() => setConfirmOpen(true))}
-                >
-                  {isPending ? (
-                    <RefreshCw className="size-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-                  ) : (
-                    <HardDriveUpload className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                  )}
-                </AdminIconButton>
-              }
-            >
-              <CollectionLocaleTabs embedded />
-            </AdminListWorkspace.Header>
-            <AdminListWorkspace.Body className="grid gap-4">
-              <AdminAlert message={state.error} />
-              <CollectionFields
-                draft={draft}
-                onChange={(key, value) => {
-                  if (key === "slug") setSlugLocked(Boolean(String(value).trim()));
-                  if (key === "code") setCodeLocked(Boolean(String(value).trim()));
-                  updateDraft(key, value);
-                }}
-                onChangeTranslation={(locale, key, value) => setDraft((current) => ({
-                  ...current,
-                  translations: { ...current.translations, [locale]: { ...current.translations[locale], [key]: value } },
-                }))}
-                fieldErrors={validation.fieldErrors}
-                onFieldEdit={validation.clearFieldError}
-                fileInputKey={fileInputKey}
-                translationLocales={translationLocales}
-              />
-            </AdminListWorkspace.Body>
-          </AdminListWorkspace.Root>
+          <CollectionEditorShell
+            name={draft.name.trim() || "New collection"}
+            slug={draft.slug}
+            workflowState={draft.workflowState}
+            pending={isPending}
+            onSave={() => validation.requestConfirm(() => setConfirmOpen(true))}
+            error={state.fieldErrors ? undefined : state.error}
+          >
+            <CollectionFields
+              draft={draft}
+              onChange={(key, value) => {
+                if (key === "slug") setSlugLocked(Boolean(String(value).trim()));
+                if (key === "code") setCodeLocked(Boolean(String(value).trim()));
+                updateDraft(key, value);
+              }}
+              onChangeTranslation={(locale, key, value) => setDraft((current) => ({
+                ...current,
+                translations: { ...current.translations, [locale]: { ...current.translations[locale], [key]: value } },
+              }))}
+              fieldErrors={validation.fieldErrors}
+              onFieldEdit={validation.clearFieldError}
+              fileInputKey={fileInputKey}
+              translationLocales={translationLocales}
+            />
+          </CollectionEditorShell>
         </form>
       </CollectionLocaleProvider>
       <AdminConfirmModal

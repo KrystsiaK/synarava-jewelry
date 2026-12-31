@@ -4,11 +4,10 @@ import {
   collectionActionCopy,
   collectionStatusLabel,
   collectionToDraft,
+  dirtyCollectionLocales,
   emptyCollectionDraft,
-  fieldClass,
   generateCollectionCode,
   normalizeCollections,
-  submitLabel,
   workflowStateFromCollection,
 } from "@/components/admin/collections/collection-helpers";
 import type { AdminCollection } from "@/components/admin/collections/collection-types";
@@ -143,15 +142,16 @@ describe("collectionToDraft", () => {
   });
 });
 
-describe("fieldClass / submitLabel", () => {
-  it("adds the error modifier only when a message is present", () => {
-    expect(fieldClass()).toBe("adm-field");
-    expect(fieldClass("Required")).toBe("adm-field adm-field--error");
-  });
+describe("dirtyCollectionLocales", () => {
+  it("names only the language that changed and counts shared fields as English", () => {
+    const saved = collectionToDraft(makeCollection(), ["pt", "ru"]);
+    expect([...dirtyCollectionLocales(structuredClone(saved), saved)]).toEqual([]);
 
-  it("swaps in the pending label while pending", () => {
-    expect(submitLabel("Save", false, "Saving...")).toBe("Save");
-    expect(submitLabel("Save", true, "Saving...")).toBe("Saving...");
+    const translated = structuredClone(saved);
+    translated.translations.pt.name = "Rituais";
+    expect([...dirtyCollectionLocales(translated, saved)]).toEqual(["pt"]);
+
+    expect([...dirtyCollectionLocales({ ...saved, slug: "other" }, saved)]).toEqual(["en"]);
   });
 });
 

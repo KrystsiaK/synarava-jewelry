@@ -601,7 +601,7 @@ describe("EditProductForm", () => {
     expect(screen.queryByText("Save changes first")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Back to products" }));
-    expect(screen.queryByRole("heading", { name: "Unsaved product changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Unsaved changes" })).not.toBeInTheDocument();
   });
 
   it("marks a section dirty when a named field changes, and clears when reverted", async () => {
@@ -765,7 +765,7 @@ describe("EditProductForm", () => {
 
     // Alt is not a FormData field — blur-save alone must clear leave-guard dirty.
     await user.click(screen.getByRole("link", { name: "Back to products" }));
-    expect(screen.queryByRole("heading", { name: "Unsaved product changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Unsaved changes" })).not.toBeInTheDocument();
 
     await user.click(screen.getAllByRole("button", { name: "Save product" })[0]);
     await user.click(await screen.findByRole("button", { name: "Yes, save changes" }));

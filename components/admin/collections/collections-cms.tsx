@@ -1,17 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition, type MouseEvent } from "react";
 import Link from "next/link";
-import {
-  Archive,
-  ChevronDown,
-  ChevronUp,
-  FilePenLine,
-  Info,
-  RotateCcw,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import {
   deleteCollectionAction,
@@ -20,7 +11,7 @@ import {
   type CollectionActionState,
 } from "@/app/admin/actions/collections";
 import { AdminConfirmModal } from "@/components/admin/shared/admin-confirm-modal";
-import { AdminRecordDates, AdminRecordMetaModal } from "@/components/admin/shared/admin-record-meta";
+import { AdminRecordMetaModal } from "@/components/admin/shared/admin-record-meta";
 import { BulkTranslateMissingControl } from "@/components/admin/shared/bulk-translate-missing-control";
 import { useAdminToast } from "@/components/admin/shared/admin-toast";
 import { useSyncedState } from "@/components/admin/shared/use-synced-state";
@@ -28,25 +19,29 @@ import type { CollectionConflictViewScope } from "@/components/admin/collections
 import { CollectionConflictWorkspace } from "@/components/admin/collections/collection-conflict-adapter";
 import {
   collectionActionCopy,
+  collectionLocaleSignals,
   collectionStatusLabel,
   normalizeCollections,
 } from "@/components/admin/collections/collection-helpers";
 import type { AdminCollection, CollectionRowAction } from "@/components/admin/collections/collection-types";
+import { sizedImage } from "@/components/admin/products/product-helpers";
 import {
-  AdminAlert,
-  AdminEntityList,
-  AdminHelp,
-  AdminIconButton,
-  AdminListWorkspace,
-  AdminStatusBadge,
-  CatalogConflictStatus,
-  CatalogConflictRowBadges,
-} from "@/components/synarava-cms";
+  catalogConflictCheckedAt,
+  catalogConflictStatusText,
+  productConflictCount,
+  productConflictTooltip,
+  ProductListDates,
+  ProductListSignals,
+} from "@/components/admin/products/product-list-signals";
+import { AdminAlert, AdminIcon, AdminIconButton, AdminPanel, CatalogRowActions } from "@/components/synarava-cms";
 import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
 
 const initialState: CollectionActionState = {};
-const COLLECTION_GRID = "xl:grid-cols-[minmax(0,1.6fr)_5.5rem_5rem_9rem]";
-const ENTITY_NOUN = { singular: "collection", plural: "collections" } as const;
+const STATUS_FILTERS = ["ALL", "PUBLISHED", "DRAFT", "ARCHIVED"] as const;
+
+function sentenceCase(value: string) {
+  return value.charAt(0) + value.slice(1).toLowerCase();
+}
 
 export function CollectionsCms({
   collections,
@@ -68,6 +63,8 @@ export function CollectionsCms({
   const [conflictViewScope, setConflictViewScope] = useState<CollectionConflictViewScope>({ kind: "catalog" });
   const [focusedConflictCollectionId, setFocusedConflictCollectionId] = useState<string | null>(null);
   const modalCopy = rowAction ? collectionActionCopy(rowAction) : null;
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("ALL");
+  const router = useRouter();
   const { pushToast } = useAdminToast();
   const [conflictSignals, setConflictSignals] = useSyncedState(initialConflictSignals);
   const closeConflictList = useCallback(() => {
@@ -140,156 +137,174 @@ export function CollectionsCms({
     });
   }
 
+  const conflictCount = conflictSignals.totalCount;
+  const conflictStatus = [catalogConflictStatusText(conflictSignals), catalogConflictCheckedAt(conflictSignals)]
+    .filter(Boolean)
+    .join(" · ");
+  const visibleItems = statusFilter === "ALL"
+    ? items
+    : items.filter((collection) => collectionStatusLabel(collection) === statusFilter);
+
+  function onCardActivate(event: MouseEvent<HTMLElement>, collectionId: string) {
+    if ((event.target as HTMLElement).closest("a, button, input, select, textarea, label")) return;
+    router.push(`/admin/collections/${collectionId}`);
+  }
+
   return (
-    <div data-component="CollectionsCms" className="grid gap-6">
-      <CatalogConflictStatus
-        signals={conflictSignals}
-        onShow={() => showConflicts()}
-        entityNoun={ENTITY_NOUN}
-      />
-
-      <AdminListWorkspace.Root>
-        <AdminListWorkspace.Header
-          tag="[ CURRENT COLLECTIONS ]"
-          title="Collections table"
-          actions={
-            <>
-              <CatalogConflictStatus
-                signals={conflictSignals}
-                onShow={() => showConflicts()}
-                compact
-                entityNoun={ENTITY_NOUN}
-              />
-              <Link href="/admin/collections/new" className="adm-btn-primary">
-                New collection
-              </Link>
-              <AdminHelp label="Collection editing guidance" align="end">
-                New collection opens the create route. Details opens record history. Draft, Publish, and Archive change site visibility. Delete removes the record. Show conflicts resolves Shopify editorial copy the same way as Products.
-              </AdminHelp>
-            </>
-          }
-        >
-          <div className="adm-inset-x pb-3">
-            <BulkTranslateMissingControl entityType="COLLECTION" locales={translationLocales} />
+    <section data-component="CollectionsCms" className="adm-catalog">
+      <AdminPanel.Root className="adm-catalog__panel">
+        <AdminPanel.Header sticky stickyBand="list-workspace" className="adm-catalog__header">
+          <div className="adm-catalog__title-row" data-sticky-band="catalog-title">
+            <div className="min-w-0">
+              <h1 className="adm-glass__title">Collections</h1>
+              <p className="adm-glass__caption">
+                {items.length} collection{items.length === 1 ? "" : "s"} in the order shown on the site
+              </p>
+              <p className="adm-catalog__conflict-status adm-catalog__conflict-status--phone" role="status">
+                {conflictStatus}
+              </p>
+            </div>
+            <Link href="/admin/collections/new" className="adm-btn-primary">
+              New collection
+            </Link>
           </div>
-        </AdminListWorkspace.Header>
-        <AdminListWorkspace.Body>
-        <AdminAlert message={rowState.error} />
 
-        <AdminEntityList.Root>
-          <AdminEntityList.Header
-            gridClassName={COLLECTION_GRID}
-            columns={[
-              { key: "collection", label: "Collection" },
-              { key: "status", label: "Status" },
-              { key: "order", label: "Order" },
-              { key: "actions", label: "Actions", align: "end" },
-            ]}
-          />
-          {items.length > 0 ? (
-            items.map((collection, index) => {
-              const status = collectionStatusLabel(collection);
-              const conflict = conflictSignals.products[collection.id];
+          <div className="adm-catalog__tabs-row">
+            <div className="adm-catalog__status-strip">
+              <div className="adm-catalog__tabs" role="tablist" aria-label="Collection status">
+                {STATUS_FILTERS.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    role="tab"
+                    data-status={status}
+                    aria-selected={statusFilter === status}
+                    className="adm-catalog__tab"
+                    onClick={() => setStatusFilter(status)}
+                  >
+                    {sentenceCase(status)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="adm-catalog__conflicts" onClick={() => showConflicts()}>
+                {conflictCount ? <span className="adm-catalog__conflicts-dot" aria-hidden="true" /> : null}
+                Conflicts{conflictCount != null ? ` ${conflictCount}` : ""}
+              </button>
+            </div>
+            <p className="adm-catalog__conflict-status adm-catalog__conflict-status--desktop" role="status">
+              {conflictStatus}
+            </p>
+          </div>
+        </AdminPanel.Header>
 
-              return (
-                <AdminEntityList.Row key={collection.id} gridClassName={COLLECTION_GRID}>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
-                      {collection.name}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs" style={{ color: "var(--adm-muted)" }}>
-                      /{collection.slug}
-                    </p>
-                    <AdminRecordDates record={collection} />
-                    {conflict ? (
-                      <CatalogConflictRowBadges
-                        productName={collection.name}
-                        signal={conflict}
-                        onShow={() => showConflicts(collection.id)}
+        <AdminPanel.Body className="adm-catalog__body">
+          <BulkTranslateMissingControl entityType="COLLECTION" locales={translationLocales} />
+          <AdminAlert message={rowState.error} />
+
+          <div className="adm-catalog__cards">
+            {visibleItems.length > 0 ? (
+              visibleItems.map((collection, index) => {
+                const status = collectionStatusLabel(collection);
+                const conflict = conflictSignals.products[collection.id];
+                const productCount = collection._count?.products ?? 0;
+                // The server moves within the full list, so arrows wait for the unfiltered one.
+                const orderLocked = isPending || statusFilter !== "ALL";
+
+                return (
+                  <article
+                    key={collection.id}
+                    className="adm-catalog-card adm-catalog-card--order adm-catalog-card--collection"
+                    tabIndex={0}
+                    onClick={(event) => onCardActivate(event, collection.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && event.target === event.currentTarget) {
+                        router.push(`/admin/collections/${collection.id}`);
+                      }
+                    }}
+                  >
+                    <div className="adm-catalog-card__order">
+                      <AdminIconButton
+                        label={`Move ${collection.name} up`}
+                        disabled={orderLocked || index === 0}
+                        onClick={() => moveCollection(collection, "up")}
+                      >
+                        <AdminIcon name="caretUp" />
+                      </AdminIconButton>
+                      <AdminIconButton
+                        label={`Move ${collection.name} down`}
+                        disabled={orderLocked || index === visibleItems.length - 1}
+                        onClick={() => moveCollection(collection, "down")}
+                      >
+                        <AdminIcon name="caretDown" />
+                      </AdminIconButton>
+                    </div>
+
+                    {collection.heroImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        className="adm-catalog-card__photo"
+                        src={sizedImage(collection.heroImageUrl, 264)}
+                        alt={collection.name}
+                        loading="lazy"
                       />
-                    ) : null}
-                  </div>
-                  <AdminStatusBadge status={status} />
-                  <div className="flex shrink-0 flex-nowrap items-center gap-1">
-                    <AdminIconButton
-                      label={`Move ${collection.name} up`}
-                      disabled={isPending || index === 0}
-                      onClick={() => moveCollection(collection, "up")}
-                    >
-                      <ChevronUp className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                    <AdminIconButton
-                      label={`Move ${collection.name} down`}
-                      disabled={isPending || index === items.length - 1}
-                      onClick={() => moveCollection(collection, "down")}
-                    >
-                      <ChevronDown className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                  </div>
-                  <div className="flex shrink-0 flex-nowrap items-center justify-start gap-1 xl:justify-end">
-                    <AdminIconButton
-                      label="Details"
-                      tooltip="Record details and version history"
-                      tone="primary"
-                      onClick={() => setEditingCollection(collection)}
-                    >
-                      <Info className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                    {status === "PUBLISHED" ? (
-                      <AdminIconButton
-                        label="Draft"
-                        tooltip="Move to draft — hide from the public site"
-                        onClick={() => setRowAction({ collection, action: "draft" })}
-                      >
-                        <FilePenLine className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
                     ) : (
-                      <AdminIconButton
-                        label="Publish"
-                        tooltip="Publish to the public site"
-                        onClick={() => setRowAction({ collection, action: "publish" })}
-                        disabled={status === "ARCHIVED"}
-                      >
-                        <Upload className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
+                      <span className="adm-catalog-card__photo adm-catalog-card__photo--empty" aria-label="No photo" />
                     )}
-                    {status === "ARCHIVED" ? (
-                      <AdminIconButton
-                        label="Restore"
-                        tooltip="Restore from archive to draft"
-                        onClick={() => setRowAction({ collection, action: "draft" })}
-                      >
-                        <RotateCcw className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    ) : (
-                      <AdminIconButton
-                        label="Archive"
-                        tooltip="Archive — hide from the site but keep the record"
-                        onClick={() => setRowAction({ collection, action: "archive" })}
-                      >
-                        <Archive className="size-3.5" aria-hidden="true" />
-                      </AdminIconButton>
-                    )}
-                    <AdminIconButton
-                      label="Delete"
-                      tooltip="Permanently delete this collection"
-                      tone="danger"
-                      onClick={() => setRowAction({ collection, action: "delete" })}
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                    </AdminIconButton>
-                  </div>
-                </AdminEntityList.Row>
-              );
-            })
-          ) : (
-            <AdminEntityList.Empty>
-              No collections yet. Create your first collection using New collection.
-            </AdminEntityList.Empty>
-          )}
-        </AdminEntityList.Root>
-        </AdminListWorkspace.Body>
-      </AdminListWorkspace.Root>
+
+                    <div className="adm-catalog-card__copy">
+                      <div className="adm-catalog-card__title-row">
+                        <Link href={`/admin/collections/${collection.id}`} className="adm-catalog-card__title">
+                          {collection.name}
+                        </Link>
+                      </div>
+                      <p className="adm-catalog-card__meta">
+                        <span className="adm-catalog-card__slug">/{collection.slug}</span>
+                      </p>
+                      <ProductListDates product={collection} live={status === "PUBLISHED"} />
+                    </div>
+
+                    <ProductListSignals product={{ locales: collectionLocaleSignals(collection, translationLocales) }} />
+
+                    <div className="adm-catalog-card__footer">
+                      <div className="adm-catalog-card__commerce">
+                        <span className="adm-catalog-card__price">
+                          {productCount} product{productCount === 1 ? "" : "s"}
+                        </span>
+                        <span className="adm-catalog-card__status" data-role="workflow-status" data-status={status}>
+                          {sentenceCase(status)}
+                        </span>
+                        {conflict ? (
+                          <button
+                            type="button"
+                            className="adm-catalog-card__conflicts"
+                            title={productConflictTooltip(conflict)}
+                            onClick={() => showConflicts(collection.id)}
+                          >
+                            <AdminIcon name="arrowsLeftRight" size={14} />
+                            {productConflictCount(conflict)} conflict{productConflictCount(conflict) === 1 ? "" : "s"}
+                          </button>
+                        ) : null}
+                      </div>
+                      <CatalogRowActions
+                        noun="collection"
+                        status={status}
+                        onDetails={() => setEditingCollection(collection)}
+                        onAction={(action) => setRowAction({ collection, action })}
+                      />
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <p className="adm-glass__caption">
+                {items.length > 0
+                  ? `No ${statusFilter.toLowerCase()} collections.`
+                  : "No collections yet. Create your first one with New collection."}
+              </p>
+            )}
+          </div>
+        </AdminPanel.Body>
+      </AdminPanel.Root>
 
       {modalCopy ? (
         <AdminConfirmModal
@@ -329,6 +344,6 @@ export function CollectionsCms({
         viewScope={conflictViewScope}
         onToast={(message, tone) => pushToast({ message, tone })}
       />
-    </div>
+    </section>
   );
 }

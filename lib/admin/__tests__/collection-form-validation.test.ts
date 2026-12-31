@@ -21,7 +21,7 @@ describe("validateCollectionInput", () => {
 
   it("requires a hero only when no file and no kept image are present", () => {
     expect(validateCollectionInput({ ...filled, hasHeroImage: false })).toEqual({
-      heroImageFile: "Hero image is required.",
+      heroImageFile: "Main photo is required.",
     });
   });
 });
@@ -59,7 +59,7 @@ describe("validateCollectionFormData", () => {
     formData.set("existingHeroImageUrl", "https://cdn.example.com/hero.jpg");
     formData.set("removeHeroImage", "1");
     expect(validateCollectionFormData(formData)).toEqual({
-      heroImageFile: "Hero image is required.",
+      heroImageFile: "Main photo is required.",
     });
   });
 });

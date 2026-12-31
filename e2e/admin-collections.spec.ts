@@ -1,7 +1,18 @@
+import type { Page } from "@playwright/test";
+
 import { hasAdminCredentials } from "./support/auth";
 import { createTestCollection, testDataPrefix } from "./support/factories";
 import { expect, test } from "./support/fixtures";
 import { validPngFixture } from "./support/media";
+
+/** Long copy opens in a dialog: the page shows only a preview with an Edit button. */
+async function fillLongText(page: Page, label: string, value: string) {
+  await page.getByRole("button", { name: `Edit ${label}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator(".adm-rich-text-editor__surface").fill(value);
+  await dialog.getByRole("button", { name: "Apply changes" }).click();
+  await expect(dialog).toHaveCount(0);
+}
 
 // Runs in the "chromium-admin" project (see playwright.config.ts), which
 // starts every test already authenticated via the storage state produced by
@@ -17,16 +28,14 @@ test.describe("Admin collections CRUD", () => {
     const fixture = validPngFixture();
 
     await page.goto("/admin/collections/new");
-    // Name/Collection summary/Manifesto/Search summary are controlled
-    // locale-switching fields with no `name` attribute of their own (see
-    // collection-fields.tsx) — a hidden readonly mirror carries that name
-    // for submission instead. Target the real, visible field by its label.
-    await page.getByLabel(/^Name\*/).fill(name);
+    // Name is a controlled locale-switching field with no `name` attribute
+    // (see collection-fields.tsx); a hidden mirror carries it. Target the label.
+    await page.getByRole("textbox", { name: /^Name/ }).fill(name);
     await page.locator('input[name="slug"]').fill(`${prefix}-collection-create`);
     await page.locator('input[name="code"]').fill("E2E-COL");
-    await page.getByLabel("Collection summary").fill("E2E collection summary.");
-    await page.getByLabel("Manifesto").fill("E2E collection manifesto.");
-    await page.getByLabel("Search summary").fill("E2E search summary.");
+    await fillLongText(page, "Collection summary", "E2E collection summary.");
+    await fillLongText(page, "Manifesto", "E2E collection manifesto.");
+    await fillLongText(page, "Search summary", "E2E search summary.");
     // The draft-autosave (700ms debounce, see use-draft-autosave.ts) can still
     // have a flush in flight or queued right after the fields above are
     // filled. Submitting while one is pending races it: the create below can
@@ -51,19 +60,16 @@ test.describe("Admin collections CRUD", () => {
     const collection = await createTestCollection(runId, { status: "DRAFT" });
 
     await page.goto("/admin/collections");
-    const row = page
-      .locator("div")
-      .filter({ hasText: collection.slug })
-      .filter({ has: page.getByRole("button", { name: "Details" }) })
-      .last();
+    const row = page.locator(".adm-catalog-card").filter({ hasText: collection.slug });
+    const status = row.locator('[data-role="workflow-status"]');
 
     await row.getByRole("button", { name: "Publish" }).click();
     await page.getByRole("button", { name: "Publish collection" }).click();
-    await expect(row.locator(".adm-badge-published")).toHaveText("PUBLISHED");
+    await expect(status).toHaveText("Published");
 
     await row.getByRole("button", { name: "Archive" }).click();
     await page.getByRole("button", { name: "Archive collection" }).click();
-    await expect(row.locator(".adm-badge-draft")).toHaveText("ARCHIVED");
+    await expect(status).toHaveText("Archived");
 
     await row.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Delete permanently" }).click();

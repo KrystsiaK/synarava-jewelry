@@ -1,3 +1,6 @@
+import type { AdminProductLocaleSignal } from "@/lib/admin/list-products-shared";
+import { collectionLocaleReadiness, findCollectionTranslation } from "@/lib/collections/localization";
+import type { Locale } from "@/lib/i18n/locales";
 import type { AdminCollection, CollectionDraft, CollectionLocaleDraft, CollectionRowAction } from "@/components/admin/collections/collection-types";
 
 function emptyCollectionLocaleDraft(): CollectionLocaleDraft {
@@ -67,6 +70,22 @@ export function workflowStateFromCollection(
 export function collectionStatusLabel(collection: AdminCollection) {
   if (collection.status === "ARCHIVED") return "ARCHIVED";
   return collection.status === "ACTIVE" && collection.visibility === "PUBLIC" ? "PUBLISHED" : "DRAFT";
+}
+
+/** English plus every translation language, with the same readiness the product list shows. */
+export function collectionLocaleSignals(
+  collection: AdminCollection,
+  translationLocales: readonly { code: string; label: string }[],
+): AdminProductLocaleSignal[] {
+  const published = collectionStatusLabel(collection) === "PUBLISHED";
+  return [{ code: "en", label: "English" }, ...translationLocales].map(({ code, label }) => ({
+    code,
+    label,
+    ...collectionLocaleReadiness(collection, code as Locale, { published }),
+    syncStatus: code === "en"
+      ? null
+      : findCollectionTranslation(collection, code as Locale)?.syncStatus ?? "NOT_APPLICABLE",
+  }));
 }
 
 export function collectionActionCopy(target: CollectionRowAction) {
@@ -154,8 +173,13 @@ export function collectionToDraft(collection: AdminCollection, translationLocale
   };
 }
 
-export { fieldClass } from "@/components/admin/shared/admin-field-shell";
-
-export function submitLabel(base: string, pending: boolean, pendingLabel: string) {
-  return pending ? pendingLabel : base;
+/** Languages whose text differs from the saved one. Shared fields (slug, code, site state) count as English. */
+export function dirtyCollectionLocales(draft: CollectionDraft, saved: CollectionDraft): Set<string> {
+  const { translations, ...source } = draft;
+  const { translations: savedTranslations, ...savedSource } = saved;
+  const differs = (left: unknown, right: unknown) => JSON.stringify(left) !== JSON.stringify(right);
+  return new Set([
+    ...(differs(source, savedSource) ? ["en"] : []),
+    ...Object.keys(translations).filter((locale) => differs(translations[locale], savedTranslations[locale])),
+  ]);
 }

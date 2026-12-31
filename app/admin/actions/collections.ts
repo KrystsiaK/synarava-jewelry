@@ -91,6 +91,8 @@ export type SavedCollectionPayload = {
   status: "DRAFT" | "ACTIVE" | "ARCHIVED";
   visibility: "PRIVATE" | "UNLISTED" | "PUBLIC";
   shopifyCollectionId: string | null;
+  publishedAt?: Date | null;
+  _count?: { products: number };
   syncStatus?: "UNLINKED" | "PENDING" | "SYNCED" | "CONFLICT" | "FAILED";
   translations: SavedCollectionTranslationPayload[];
 };
@@ -121,6 +123,8 @@ const savedCollectionSelect = {
   status: true,
   visibility: true,
   shopifyCollectionId: true,
+  publishedAt: true,
+  _count: { select: { products: true } },
   syncStatus: true,
   translations: {
     select: {

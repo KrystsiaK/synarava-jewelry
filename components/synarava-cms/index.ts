@@ -139,6 +139,11 @@ export {
 } from "@/components/admin/shared/admin-icons";
 
 export {
+  CatalogRowActions,
+  type CatalogRowAction,
+} from "@/components/admin/shared/catalog-row-actions";
+
+export {
   AdminSortChips,
   type AdminSortChipOption,
   type AdminSortChipsProps,

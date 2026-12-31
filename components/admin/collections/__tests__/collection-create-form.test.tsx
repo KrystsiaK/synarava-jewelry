@@ -48,8 +48,9 @@ describe("CreateCollectionForm", () => {
     const user = userEvent.setup();
     const { container } = render(<CreateCollectionForm />);
 
-    expect(screen.getByRole("heading", { name: "Create collection" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "New collection" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /^Name/ }), "Lava Heritage");
+    expect(screen.getByRole("heading", { name: "Lava Heritage" })).toBeInTheDocument();
 
     expect(container.querySelector('input[name="slug"]')).toHaveValue("lava-heritage");
     expect(container.querySelector('input[name="code"]')).not.toHaveValue("");
