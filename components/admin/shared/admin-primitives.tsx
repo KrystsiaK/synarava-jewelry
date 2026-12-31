@@ -9,6 +9,7 @@ import {
   type AdminNavPageRef,
   type AdminNavSyncCounts,
 } from "@/components/admin/shared/admin-nav-config";
+import { AdminIcon } from "@/components/admin/shared/admin-icons";
 import { AdminNavTree } from "@/components/admin/shared/admin-nav-tree";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -98,6 +99,19 @@ export function AdminNav({
   );
 }
 
+/** Pinned under the menu, on the desktop rail and in the phone drawer. */
+export function AdminMenuFooter({ logout }: { logout: ReactNode }) {
+  return (
+    <div className="adm-menu-footer">
+      <a href="/shop" target="_blank" rel="noopener noreferrer" className="adm-menu-footer__action">
+        <AdminIcon name="arrowSquareOut" size={17} />
+        View site
+      </a>
+      {logout}
+    </div>
+  );
+}
+
 export function AdminMobileMenu({
   footer,
   pages = [],
@@ -171,41 +185,30 @@ export function AdminMobileMenu({
             aria-label="Admin navigation"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div
-              className="adm-band mb-5 items-start justify-between gap-4 border-b"
-              style={{ borderColor: "var(--adm-border)" }}
-            >
-              <div>
-                <p className="adm-section-tag">Workspace</p>
-                <p className="adm-title-sm mt-1.5">Synarava</p>
-              </div>
+            <div className="adm-menu-drawer__header">
+              <p>Menu</p>
               <button
                 type="button"
-                className="adm-menu-btn"
+                className="adm-menu-drawer__close"
                 aria-label="Close admin menu"
                 onClick={() => setOpen(false)}
               >
-                <X size={18} strokeWidth={1.8} />
+                <AdminIcon name="x" size={18} />
               </button>
             </div>
 
-            <AdminNav
-              pages={pages}
-              syncCount={syncCount}
-              syncCounts={syncCounts}
-              syncNavHrefs={syncNavHrefs}
-              pendingReviewsCount={pendingReviewsCount}
-              onNavigate={() => setOpen(false)}
-            />
+            <div className="admin-sidebar-scroll">
+              <AdminNav
+                pages={pages}
+                syncCount={syncCount}
+                syncCounts={syncCounts}
+                syncNavHrefs={syncNavHrefs}
+                pendingReviewsCount={pendingReviewsCount}
+                onNavigate={() => setOpen(false)}
+              />
+            </div>
 
-            {footer ? (
-              <div
-                className="adm-band mt-auto border-t"
-                style={{ borderColor: "var(--adm-border)" }}
-              >
-                {footer}
-              </div>
-            ) : null}
+            {footer ? <div className="admin-sidebar-footer">{footer}</div> : null}
           </aside>
         </div>,
         portalTarget,

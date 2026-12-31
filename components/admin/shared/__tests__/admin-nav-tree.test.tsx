@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,8 +45,9 @@ describe("AdminNavTree", () => {
     );
     expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute("data-active", "true");
     expect(
-      screen.getByRole("link", { name: "Page 2" }).querySelector("[data-attention='true']"),
+      screen.getByRole("link", { name: "Page 2" }).querySelector("[data-signal='sync']"),
     ).not.toBeNull();
+    expect(screen.getByRole("link", { name: /^Pages/ })).toHaveAttribute("data-within", "true");
 
     await user.click(screen.getByRole("button", { name: "Expand Shared" }));
     expect(screen.getByRole("link", { name: /^Header$/ })).toBeInTheDocument();
@@ -82,25 +83,59 @@ describe("AdminNavTree", () => {
     });
   });
 
-  it("shows amber conflict badges on Catalog", () => {
+  it("shows the conflict count on Catalog and pending reviews on Reviews", () => {
     render(
       <AdminNavTree
         items={buildAdminNavItems({
           pages: [],
           syncCounts: { products: 7, collections: 0, pages: 0, settings: 0, total: 7 },
+          pendingReviewsCount: 3,
         })}
         syncNavHrefs={["/admin/products"]}
       />,
     );
 
     const catalog = screen.getByRole("link", { name: /Catalog/ });
-    const syncMarker = catalog.querySelector("[data-signal='sync']");
-    expect(syncMarker).not.toBeNull();
-    expect(syncMarker).toHaveAttribute("title", "Shopify conflicts");
     expect(
-      screen.getByLabelText("7 Shopify conflicts in Catalog"),
-    ).toBeInTheDocument();
+      within(catalog).getByLabelText("7 Shopify conflicts in Catalog"),
+    ).toHaveTextContent("7");
+    expect(screen.getByLabelText("3 pending reviews")).toHaveTextContent("3 new");
     expect(screen.queryByLabelText("7 Shopify conflicts to review")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Translations/ }).querySelector("[data-signal]")).toBeNull();
+  });
+
+  it("marks a section with a conflict but no count", () => {
+    render(<AdminNavTree items={buildAdminNavItems()} syncNavHrefs={["/admin/products"]} />);
+    expect(screen.getByRole("link", { name: "Catalog" }).querySelector("[data-signal='sync']")).not.toBeNull();
+  });
+
+  it("closes the drawer and marks the section when a hash link leaves for another page", async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    const items = buildAdminNavItems();
+    const { rerender } = render(<AdminNavTree items={items} onNavigate={onNavigate} />);
+    await user.click(screen.getByRole("button", { name: "Expand Shared" }));
+    const footer = screen.getByRole("link", { name: "Footer" });
+    footer.addEventListener("click", (event) => event.preventDefault());
+    await user.click(footer);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+
+    // Next renders the new pathname first and moves the URL afterwards, without a hashchange event.
+    pathnameState.value = "/admin/shared";
+    rerender(<AdminNavTree items={items} onNavigate={onNavigate} />);
+    window.history.replaceState(null, "", "/admin/shared#shared-footer");
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Footer" })).toHaveAttribute("data-active", "true");
+    });
+  });
+
+  it("lists the menu in named groups", () => {
+    render(<AdminNavTree items={buildAdminNavItems()} />);
+    const shop = screen.getByRole("list", { name: "Shop" });
+    expect(within(shop).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Catalog", "Collections", "Reviews", "Marketing",
+    ]);
+    expect(screen.getByRole("list", { name: "Site" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "System" })).toBeInTheDocument();
   });
 });

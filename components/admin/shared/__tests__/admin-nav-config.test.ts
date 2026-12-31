@@ -80,9 +80,9 @@ describe("admin-nav-config", () => {
     ]);
     expect(shared?.children?.[0]?.href).toBe(adminSharedHref(ADMIN_SHARED_ANNOUNCEMENT_BAR_ID));
     expect(shared?.badge).toEqual({ kind: "sync", count: 1 });
-    expect(commerce).toMatchObject({ href: "/admin/commerce", label: "Cart & account", code: "BAG" });
+    expect(commerce).toMatchObject({ href: "/admin/commerce", label: "Cart & account" });
     const customerAccount = items.find((item) => item.id === "customer-account");
-    expect(customerAccount).toMatchObject({ href: "/admin/customer-account", label: "Customer account", code: "CUS" });
+    expect(customerAccount).toMatchObject({ href: "/admin/customer-account", label: "Customer account" });
     expect(customerAccount?.children?.map((child) => child.label)).toEqual([
       "Frame",
       "Overview",
@@ -100,18 +100,23 @@ describe("admin-nav-config", () => {
     expect(collections?.badge).toEqual({ kind: "sync", count: 1 });
     expect(problems).toBeUndefined();
     const reviews = items.find((item) => item.id === "reviews");
-    expect(reviews).toMatchObject({ href: "/admin/reviews", label: "Reviews", code: "REV" });
+    expect(reviews).toMatchObject({ href: "/admin/reviews", label: "Reviews" });
     expect(reviews?.badge).toBeUndefined();
     expect(items.find((item) => item.id === "marketing")).toMatchObject({
       href: "/admin/marketing",
       label: "Marketing",
-      code: "MKT",
     });
     expect(translations).toMatchObject({ label: "Translations" });
     expect(translations?.badge).toBeUndefined();
     expect(infrastructure).toMatchObject({ href: "/admin/infrastructure", label: "Infrastructure" });
-    expect(help).toMatchObject({ href: "/admin/help", label: "Help", code: "HELP" });
+    expect(help).toMatchObject({ href: "/admin/help", label: "Help" });
     expect(items.at(-1)?.id).toBe("help");
+  });
+
+  it("keeps each group together, so its heading shows once", () => {
+    const groups = buildAdminNavItems().map((item) => item.group);
+    const headings = groups.filter((group, index) => group !== groups[index - 1]);
+    expect(headings).toEqual(["Shop", "Site", "System"]);
   });
 
   it("does not put a hub badge on Translations when only syncCount total is passed", () => {
