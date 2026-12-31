@@ -244,7 +244,7 @@ and SYNC-16 asserts that state is handled gracefully.
 | ID | Scenario | Type | Prio | Layer | Notes |
 |----|----------|------|------|-------|-------|
 | COL-01 | Create with all required fields lands at `sortOrder=1`, shifting others | positive | P1 | **E2E** | |
-| COL-02 | Missing hero image fails with a field error on that field | negative | P1 | **action** | `fieldErrors.heroImageFile = "Hero image is required."` |
+| COL-02 | Missing hero image fails with a field error on that field | negative | P1 | **action** | `fieldErrors.heroImageFile = "Main photo is required."` |
 | COL-03 | Empty summary / manifesto / search summary each fail on their own field | negative | P2 | **action** | Test each independently; validation is per-field, not pass/fail. |
 | COL-04 | Publishing a Draft collection makes it public | positive | P1 | **E2E** | |
 | COL-05 | Moving a non-first collection up swaps and resequences `sortOrder` | positive | P2 | **E2E** | |
@@ -255,7 +255,7 @@ and SYNC-16 asserts that state is handled gracefully.
 | COL-10 | Filling one field autosaves a Draft collection | positive | P3 | **E2E** | `autosaveCollectionDraftAction`; same debounce caveat as PROD-C36. |
 | COL-11 | Collection code auto-generates from the name and is deterministic | positive | P2 | ✔ unit | `collection-helpers.test.ts`. |
 | COL-12 | *(retired)* Primary-nav storefront navigation | — | — | — | Removed with the department model (September 2026). |
-| COL-13 | Edit form uses the Site state dropdown; Delete and Save are header icons | positive | P2 | **render** | `AdminSelectField` at `#field-workflowState`; sticky header has Delete and Save icon buttons; no text Open page and no bottom action bar. |
+| COL-13 | Edit form uses the Site state dropdown; Save and Delete sit in the page header | positive | P2 | **render** | `AdminSelectField` at `#field-workflowState`; header has Save and a Delete icon; the sticky language bar shows a second Save while there are unsaved changes; no text Open page and no bottom action bar. |
 | COL-14 | Drafting a collection drafts ACTIVE/UNLISTED member products locally | positive | P1 | **unit** / **action** | `draftMemberProductsLocally`; no Shopify `syncStatus` change. |
 | COL-15 | Product Collection select keeps draft collections labeled `(Draft)` | positive | P2 | ✔ unit | `collection-select-options.test.ts`; archived only when currently assigned. |
 | COL-16 | Publishing/Unlisting a product while marketing collection is Draft is blocked | negative | P1 | ✔ unit / **action** | `liveProductRequiresPublishedCollectionMessage` + `saveProductAction` / row Publish. |
@@ -353,7 +353,7 @@ modified. Already covered by two tests in `products.test.ts`.
 ### 17.2 COL-09 — removing a collection's hero image → **always blocked**
 
 `validateCollectionInput` sets
-`fieldErrors.heroImageFile = "Hero image is required."` whenever
+`fieldErrors.heroImageFile = "Main photo is required."` whenever
 `hasHeroImage` is false, with **no dependence on `workflowState`**. So
 removing the hero image and saving fails in Draft exactly as it does in
 Published. This differs from products, where the image requirement applies

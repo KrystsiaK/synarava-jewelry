@@ -40,6 +40,7 @@ import {
   AdminPanel,
   AdminSelectControl,
   AdminTextControl,
+  CatalogRowActions,
 } from "@/components/synarava-cms";
 import { sizedImage,
   centsToPrice,
@@ -700,7 +701,7 @@ export function ProductsCms({
                         ) : null}
                       </div>
                       <ProductListMetaLine product={product} />
-                      <ProductListDates product={product} />
+                      <ProductListDates product={product} live={status === "PUBLISHED"} />
                     </div>
 
                     <ProductListSignals product={product} />
@@ -728,58 +729,12 @@ export function ProductsCms({
                         ) : null}
                       </div>
 
-                      <div className="adm-catalog-card__actions">
-                        <AdminIconButton
-                          label="Details"
-                          tooltip="Record details and version history"
-                          onClick={() => setEditingProduct(product)}
-                        >
-                          <AdminIcon name="info" />
-                        </AdminIconButton>
-                        {status === "PUBLISHED" ? (
-                          <AdminIconButton
-                            label="Draft"
-                            tooltip="Move to draft — hide from the public storefront"
-                            onClick={() => setRowAction({ product, action: "draft" })}
-                          >
-                            <AdminIcon name="eyeSlash" />
-                          </AdminIconButton>
-                        ) : (
-                          <AdminIconButton
-                            label="Publish"
-                            tooltip="Publish to the public storefront"
-                            onClick={() => setRowAction({ product, action: "publish" })}
-                            disabled={status === "ARCHIVED"}
-                          >
-                            <AdminIcon name="eye" />
-                          </AdminIconButton>
-                        )}
-                        {status === "ARCHIVED" ? (
-                          <AdminIconButton
-                            label="Restore"
-                            tooltip="Restore from archive to draft"
-                            onClick={() => setRowAction({ product, action: "draft" })}
-                          >
-                            <AdminIcon name="arrowCounterClockwise" />
-                          </AdminIconButton>
-                        ) : (
-                          <AdminIconButton
-                            label="Archive"
-                            tooltip="Archive — hide from the site but keep the record"
-                            onClick={() => setRowAction({ product, action: "archive" })}
-                          >
-                            <AdminIcon name="archive" />
-                          </AdminIconButton>
-                        )}
-                        <AdminIconButton
-                          label="Delete"
-                          tooltip="Permanently delete this product"
-                          tone="danger"
-                          onClick={() => setRowAction({ product, action: "delete" })}
-                        >
-                          <AdminIcon name="trash" />
-                        </AdminIconButton>
-                      </div>
+                      <CatalogRowActions
+                        noun="product"
+                        status={status}
+                        onDetails={() => setEditingProduct(product)}
+                        onAction={(action) => setRowAction({ product, action })}
+                      />
                     </div>
                   </article>
                 );

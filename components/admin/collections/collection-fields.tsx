@@ -1,26 +1,26 @@
 "use client";
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
-import { createContext, use, useEffect, type ReactNode } from "react";
+import { createContext, use, useEffect, type ChangeEvent, type ReactNode } from "react";
+
+import { BookOpen, Gem, Globe2, Image as ImageIcon, Languages, LayoutGrid, PanelTop, Search } from "lucide-react";
 
 import type { CollectionFieldName } from "@/lib/admin/collection-form-validation";
 import { AdminFieldError } from "@/components/admin/shared/admin-form-validation";
 import { localeOfFirstError } from "@/components/admin/shared/admin-locale-panel";
 import { ImageFileField } from "@/components/admin/shared/image-file-field";
-import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleStatus, type AdminLocaleTab } from "@/components/admin/shared/admin-locale-workspace";
+import { AdminLocaleTabs, useAdminActiveLocale, type AdminLocaleTab, type AdminLocaleTabsProps } from "@/components/admin/shared/admin-locale-workspace";
 import { adminLocaleFieldName } from "@/lib/i18n/admin-locale-fields";
 import type { AdminTranslationLocale } from "@/lib/i18n/admin-translation-locales";
-import { fieldClass } from "@/components/admin/collections/collection-helpers";
 import type { CollectionDraft, CollectionLocaleDraft } from "@/components/admin/collections/collection-types";
 import { DEFAULT_COLLECTION_STORY_TITLE } from "@/lib/collections/story-copy";
 import {
   AdminCheckboxControl,
-  AdminHelp,
   AdminRichTextField,
+  AdminSectionCard,
   AdminSelectField,
   AdminSerpPreview,
   AdminTextField,
-  FieldLabel,
 } from "@/components/synarava-cms";
 import { localePath } from "@/lib/i18n/routing";
 import {
@@ -29,8 +29,6 @@ import {
   seoDescriptionWarning,
   seoTitleWarning,
 } from "@/lib/seo/serp-preview";
-
-export { FieldLabel } from "@/components/synarava-cms";
 
 const SOURCE_LOCALE = "en";
 const DEFAULT_TRANSLATION_LOCALES: AdminTranslationLocale[] = [{ code: "pt", label: "Português" }];
@@ -50,9 +48,6 @@ type CollectionLocaleContextValue = {
   isEn: boolean;
   active: CollectionLocaleDraft | null;
   activeLabel: string;
-  ptStatus?: AdminLocaleStatus;
-  conflictLocales?: ReadonlySet<string>;
-  conflictHint?: string;
 };
 
 const CollectionLocaleContext = createContext<CollectionLocaleContextValue | null>(null);
@@ -67,19 +62,18 @@ export function CollectionLocaleProvider({
   draft,
   translationLocales = DEFAULT_TRANSLATION_LOCALES,
   fieldErrors,
-  conflictLocales,
-  conflictHint,
+  recordId = "new",
   children,
 }: {
   draft: CollectionDraft;
   translationLocales?: AdminTranslationLocale[];
   fieldErrors?: Partial<Record<CollectionFieldName, string>>;
-  conflictLocales?: ReadonlySet<string>;
-  conflictHint?: string;
+  /** Scopes the remembered language tab to one record. */
+  recordId?: string;
   children: ReactNode;
 }) {
   const tabs: AdminLocaleTab[] = [{ code: SOURCE_LOCALE, label: "English" }, ...translationLocales];
-  const [locale, selectLocale] = useAdminActiveLocale(`collection:${draft.slug || "new"}`, tabs);
+  const [locale, selectLocale] = useAdminActiveLocale(`collection:${recordId}`, tabs);
   const isEn = locale === SOURCE_LOCALE;
 
   useEffect(() => {
@@ -102,9 +96,6 @@ export function CollectionLocaleProvider({
         isEn,
         active,
         activeLabel,
-        ptStatus: active?.syncStatus as AdminLocaleStatus | undefined,
-        conflictLocales,
-        conflictHint,
       }}
     >
       {children}
@@ -112,65 +103,17 @@ export function CollectionLocaleProvider({
   );
 }
 
-export function CollectionLocaleTabs({
-  embedded = false,
-  trailing,
-}: {
-  embedded?: boolean;
-  trailing?: ReactNode;
-}) {
-  const { locale, selectLocale, tabs, ptStatus, conflictLocales, conflictHint } = useCollectionLocale();
-  return (
-    <AdminLocaleTabs
-      embedded={embedded}
-      active={locale}
-      onSelect={selectLocale}
-      locales={tabs}
-      ptStatus={ptStatus}
-      conflictLocales={conflictLocales}
-      conflictHint={conflictHint}
-      trailing={trailing}
-    />
-  );
+export function CollectionLocaleTabs(
+  props: Pick<AdminLocaleTabsProps, "progress" | "dirtyLocales" | "conflictLocales" | "conflictHint" | "trailing">,
+) {
+  const { locale, selectLocale, tabs } = useCollectionLocale();
+  return <AdminLocaleTabs embedded active={locale} onSelect={selectLocale} locales={tabs} {...props} />;
 }
 
 /** Active locale context for conflict indicator counts (same slice rules as products). */
 export function useCollectionLocaleConflictChrome() {
   const { locale, activeLabel, tabs } = useCollectionLocale();
   return { locale, activeLabel, tabs };
-}
-
-export function FieldError({ message }: { message?: string }) {
-  return <AdminFieldError message={message} />;
-}
-
-export function WorkflowStateField({
-  value,
-  onChange,
-  error,
-}: {
-  value: CollectionDraft["workflowState"];
-  onChange: (value: CollectionDraft["workflowState"]) => void;
-  error?: string;
-}) {
-  return (
-    <AdminSelectField
-      label="Site state"
-      owner="Synarava"
-      name="workflowState"
-      required
-      unitId="field-workflowState"
-      validationName="workflowState"
-      help="Draft hides the collection and moves its live member products to Draft locally. Shopify commerce status is not pushed. Published shows the collection; it does not auto-publish products."
-      value={value}
-      onChange={(event) => onChange(event.target.value as CollectionDraft["workflowState"])}
-      error={error}
-      className="md:max-w-xs"
-    >
-      <option value="DRAFT">Draft — hidden</option>
-      <option value="PUBLISHED">Published — visible</option>
-    </AdminSelectField>
-  );
 }
 
 // One physical field per concept (Name, Subtitle, Collection summary, ...),
@@ -224,16 +167,18 @@ function HiddenLocaleFields({ draft, translationLocales }: { draft: CollectionDr
   );
 }
 
+type CopyKey = Exclude<keyof CollectionLocaleDraft & keyof CollectionDraft, "translations">;
+
 export function CollectionFields({
   draft,
   onChange,
   onChangeTranslation,
   fieldErrors,
   onFieldEdit,
+  onImageEdit,
   currentHeroImageUrl,
   currentHeroImageLabel,
   fileInputKey,
-  entityId,
   translationLocales = DEFAULT_TRANSLATION_LOCALES,
 }: {
   draft: CollectionDraft;
@@ -242,346 +187,302 @@ export function CollectionFields({
   fieldErrors?: Partial<Record<CollectionFieldName, string>>;
   /** Clears that field's error as soon as the operator edits it. */
   onFieldEdit?: (name: CollectionFieldName) => void;
+  /** The photo lives in a file input, outside the draft: true while a new file or a removal waits for Save. */
+  onImageEdit?: (changed: boolean) => void;
   currentHeroImageUrl?: string | null;
   currentHeroImageLabel?: string;
   fileInputKey?: string | number;
-  /** Existing persisted collection only — omit when creating a new one. */
-  entityId?: string;
   /** Every non-English locale to render a tab for. Defaults to Portuguese only, matching every editor's behavior before the registry drove this. */
   translationLocales?: AdminTranslationLocale[];
 }) {
   const { locale, isEn, active, activeLabel } = useCollectionLocale();
 
-  function updateActiveTranslation<K extends keyof CollectionLocaleDraft>(key: K, value: CollectionLocaleDraft[K]) {
-    onChangeTranslation(locale, key, value);
+  /** Value and setter of one text for the open language. `required` is an English-only rule. */
+  function copy(key: CopyKey, placeholder: string, required?: CollectionFieldName) {
+    return {
+      value: active ? active[key] : draft[key],
+      placeholder: isEn ? placeholder : "Empty: visitors see the English text",
+      onValue(value: string) {
+        if (!isEn) return onChangeTranslation(locale, key, value);
+        onChange(key, value);
+        if (required) onFieldEdit?.(required);
+      },
+      ...(required
+        ? { required: isEn, unitId: `field-${key}`, validationName: key, error: isEn ? fieldErrors?.[required] : undefined }
+        : {}),
+    };
+  }
+
+  function text(key: CopyKey, placeholder: string, required?: CollectionFieldName) {
+    const { onValue, ...props } = copy(key, placeholder, required);
+    return { ...props, onChange: (event: ChangeEvent<HTMLInputElement>) => onValue(event.target.value) };
+  }
+
+  function rich(key: CopyKey, placeholder: string, required?: CollectionFieldName) {
+    const { onValue, ...props } = copy(key, placeholder, required);
+    return { ...props, onChange: onValue, className: "adm-pe-wide" };
   }
 
   return (
-    <>
+    <div className="adm-pe-grid">
       <HiddenLocaleFields draft={draft} translationLocales={translationLocales} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <AdminTextField
-          label="Name"
+      <div className="adm-pe-main">
+        <AdminSectionCard
+          icon={LayoutGrid}
+          title="Collection"
           owner="Shopify"
-          required={isEn}
-          unitId="field-name"
-          validationName="name"
-          value={isEn ? draft.name : active!.name}
-          onChange={(e) => {
-            if (isEn) {
-              onChange("name", e.target.value);
-              onFieldEdit?.("name");
-            } else {
-              updateActiveTranslation("name", e.target.value);
-            }
-          }}
-          error={isEn ? fieldErrors?.name : undefined}
-          placeholder={isEn ? "Earth Rituals" : "Optional — shows the English name until filled in."}
-        />
-        <AdminTextField
-          label="Subtitle"
+          help="Name, address and summary, as Shopify stores them. The summary shows on the collection card and at the top of its page. Save keeps changes here; Shopify changes only when you push."
+        >
+          <div className="adm-pe-fields">
+            <AdminTextField label="Name" owner="Shopify" {...text("name", "Earth Rituals", "name")} />
+            <div hidden={!isEn}>
+              <AdminTextField
+                label="Slug"
+                owner="Shopify"
+                name="slug"
+                required
+                unitId="field-slug"
+                validationName="slug"
+                help="The address of the page. Follows the name until you edit it. Keep it short and lowercase."
+                value={draft.slug}
+                onChange={(event) => {
+                  onChange("slug", event.target.value);
+                  onFieldEdit?.("slug");
+                }}
+                error={fieldErrors?.slug}
+                placeholder="earth-rituals"
+              />
+            </div>
+            {active ? (
+              <AdminTextField
+                label={`URL handle (${activeLabel})`}
+                owner="Shopify"
+                help="The address of the page in this language. Empty uses the English one."
+                value={active.localizedHandle}
+                onChange={(event) => onChangeTranslation(locale, "localizedHandle", event.target.value)}
+                placeholder={draft.slug}
+              />
+            ) : null}
+            <AdminRichTextField
+              label="Summary"
+              dialogLabel="Collection summary"
+              owner="Shopify"
+              {...rich("description", "Shown on the collection card and at the top of its page.", "description")}
+            />
+          </div>
+        </AdminSectionCard>
+
+        <AdminSectionCard
+          icon={PanelTop}
+          title="Top of the page"
           owner="Synarava"
-          value={isEn ? draft.subtitle : active!.subtitle}
-          onChange={(e) => (isEn ? onChange("subtitle", e.target.value) : updateActiveTranslation("subtitle", e.target.value))}
-          placeholder={isEn ? "A short editorial line" : "Optional — shows the English subtitle until filled in."}
-        />
-        <div hidden={isEn}>
-          <AdminTextField
-            label={`URL handle (${activeLabel}, optional)`}
-            value={active?.localizedHandle ?? ""}
-            onChange={(e) => updateActiveTranslation("localizedHandle", e.target.value)}
-            placeholder={draft.slug}
-          />
-        </div>
+          help="Everything around the summary at the top of the collection page."
+        >
+          <div className="adm-pe-fields">
+            <AdminTextField label="Subtitle" owner="Synarava" {...text("subtitle", "A short line under the name")} />
+            <AdminTextField
+              label="Button text"
+              owner="Synarava"
+              unitId="field-ctaLabel"
+              help="The main button under the summary. Empty uses the button text from the Collections page in this language."
+              {...text("ctaLabel", "Shop products")}
+              placeholder={isEn ? "Shop products" : "Empty: the usual button text"}
+            />
+            <AdminRichTextField
+              label="Manifesto"
+              owner="Synarava"
+              {...rich("manifesto", "The large line on the collection page.", "manifesto")}
+            />
+          </div>
+        </AdminSectionCard>
 
-        <AdminTextField
-          label="Slug"
-          owner="Shopify"
-          name="slug"
-          required
-          unitId="field-slug"
-          validationName="slug"
-          help="Auto-generated from the collection name until you edit it manually. Keep it short, lowercase, and URL-friendly."
-          value={draft.slug}
-          onChange={(e) => {
-            onChange("slug", e.target.value);
-            onFieldEdit?.("slug");
-          }}
-          error={fieldErrors?.slug}
-          placeholder="earth-rituals"
-        />
-
-        <AdminTextField
-          label="Accent code"
+        <AdminSectionCard
+          icon={BookOpen}
+          title="Story"
           owner="Synarava"
-          name="code"
-          required
-          unitId="field-code"
-          validationName="code"
-          help="Short collection code used in site views and admin references."
-          value={draft.code}
-          onChange={(e) => {
-            onChange("code", e.target.value);
-            onFieldEdit?.("code");
-          }}
-          error={fieldErrors?.code}
-          placeholder="COL-01"
-        />
+          help="The first text block, beside the collection photo. It is not copied from the summary."
+        >
+          <div className="adm-pe-fields">
+            <AdminTextField
+              className="adm-pe-wide"
+              label="Heading"
+              owner="Synarava"
+              {...text("storyTitle", DEFAULT_COLLECTION_STORY_TITLE)}
+            />
+            <AdminRichTextField
+              label="Paragraph"
+              dialogLabel="Story paragraph"
+              owner="Synarava"
+              {...rich("storyBody", "Leave empty to hide the paragraph.")}
+            />
+          </div>
+        </AdminSectionCard>
 
-        <WorkflowStateField
-          value={draft.workflowState}
-          onChange={(value) => {
-            onChange("workflowState", value);
-            onFieldEdit?.("workflowState");
-          }}
-          error={fieldErrors?.workflowState}
-        />
+        <AdminSectionCard
+          icon={Gem}
+          title="Symbolism"
+          owner="Synarava"
+          help="The second text block. It shows on the page only when all four fields are filled."
+        >
+          <div className="adm-pe-fields">
+            <AdminTextField label="Label" owner="Synarava" {...text("symbolismLabel", "Symbolic Language")} />
+            <AdminTextField label="Title" owner="Synarava" {...text("symbolismTitle", "Wood, Lava, Embroidery")} />
+            <AdminRichTextField
+              label="First paragraph"
+              dialogLabel="Symbolism, first paragraph"
+              owner="Synarava"
+              {...rich("symbolismBody", "What the materials and forms mean.")}
+            />
+            <AdminRichTextField
+              label="Second paragraph"
+              dialogLabel="Symbolism, second paragraph"
+              owner="Synarava"
+              {...rich("symbolismBody2", "How the pieces are worn or combined.")}
+            />
+          </div>
+        </AdminSectionCard>
+
+        <AdminSectionCard
+          icon={Search}
+          title="Search"
+          owner={isEn ? undefined : "Synarava"}
+          help="SEO title and description are what Google shows. The search summary helps the search on our own site."
+        >
+          <div className="adm-pe-fields">
+            {isEn ? (
+              <>
+                <AdminTextField
+                  className="adm-pe-wide"
+                  label="SEO title"
+                  owner="Shopify"
+                  value={draft.seoTitle}
+                  warning={seoTitleWarning(draft.seoTitle)}
+                  onChange={(event) => onChange("seoTitle", event.target.value)}
+                  placeholder="Empty: the collection name"
+                />
+                <AdminRichTextField
+                  className="adm-pe-wide"
+                  label="SEO description"
+                  owner="Shopify"
+                  value={draft.seoDescription}
+                  warning={seoDescriptionWarning(draft.seoDescription)}
+                  onChange={(value) => onChange("seoDescription", value)}
+                  placeholder="Empty: the search summary"
+                />
+              </>
+            ) : null}
+            <AdminRichTextField
+              label="Search summary"
+              owner="Synarava"
+              {...rich("searchSummary", "One or two sentences about what is inside.", "searchSummary")}
+            />
+          </div>
+          {isEn ? (
+            <AdminSerpPreview
+              headerless
+              title={resolveSerpTitle(draft.seoTitle, draft.name)}
+              description={resolveSerpDescription(draft.seoDescription, draft.searchSummary, draft.description)}
+              path={localePath("en", `/collections/${draft.slug.trim() || "slug"}`)}
+            />
+          ) : null}
+        </AdminSectionCard>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {/*
-          Tall media composite: do NOT wrap in `.adm-field-unit`.
-          Absolute error band is for single-line controls; here it paints over the path.
-          Mirror ProductMediaManager — issue copy stays in normal flow under the label.
-        */}
-        <section
-          id="field-heroImageUrl"
-          data-component="CollectionHeroField"
-          data-validation-for="heroImageFile"
-          className="grid gap-2"
-        >
-          <FieldLabel
-            required
-            help="Upload a hero image for new collections. When editing, leave the field empty to keep the current media."
+      <div className="adm-pe-side">
+        {active ? (
+          <AdminSectionCard icon={Languages} title="Translation">
+            <AdminCheckboxControl
+              checked={active.reviewed}
+              onChange={(event) => onChangeTranslation(locale, "reviewed", event.target.checked)}
+              label={`${activeLabel} translation reviewed`}
+            />
+            <p className="adm-glass__caption">
+              Empty fields show the English text. Publishing never waits for a translation.
+            </p>
+            <p className="adm-glass__caption">
+              Shopify: {active.syncStatus === "NOT_APPLICABLE" ? "local only" : active.syncStatus.toLowerCase()}
+            </p>
+            {active.syncError ? <p className="text-xs text-[var(--adm-danger)]">{active.syncError}</p> : null}
+          </AdminSectionCard>
+        ) : null}
+
+        <AdminSectionCard icon={ImageIcon} title="Main photo" owner="Synarava">
+          {/* Tall media: the error stays in the flow under the photo, not in the one-line field band. */}
+          <div
+            id="field-heroImageUrl"
+            data-component="CollectionHeroField"
+            data-validation-for="heroImageFile"
+            className="grid gap-2"
           >
-            Hero image
-          </FieldLabel>
-          <ImageFileField
-            key={fileInputKey}
-            name="heroImageFile"
-            className={fieldClass(fieldErrors?.heroImageFile)}
-            aria-invalid={Boolean(fieldErrors?.heroImageFile)}
-            currentImageUrl={currentHeroImageUrl}
-            currentImageAlt={currentHeroImageLabel ?? "Collection hero image"}
-            currentImageLabel="Current hero image"
-            previewAspect="video"
-            removeFieldName="removeHeroImage"
-            removeLabel="Remove"
-            onFileChange={(file) => {
-              if (file && file.size > 0) onFieldEdit?.("heroImageFile");
-            }}
-            onRemoveChange={(removing) => {
-              if (!removing && currentHeroImageUrl) onFieldEdit?.("heroImageFile");
-            }}
-          />
+            <ImageFileField
+              key={fileInputKey}
+              name="heroImageFile"
+              aria-invalid={Boolean(fieldErrors?.heroImageFile)}
+              currentImageUrl={currentHeroImageUrl}
+              currentImageAlt={currentHeroImageLabel ?? "Collection photo"}
+              currentImageLabel="Main photo"
+              previewAspect="photo"
+              removeFieldName="removeHeroImage"
+              onFileChange={(file) => {
+                if (file && file.size > 0) onFieldEdit?.("heroImageFile");
+                onImageEdit?.(Boolean(file));
+              }}
+              onRemoveChange={(removing) => {
+                if (!removing && currentHeroImageUrl) onFieldEdit?.("heroImageFile");
+                onImageEdit?.(removing);
+              }}
+            />
+            <AdminFieldError message={fieldErrors?.heroImageFile} />
+          </div>
           <AdminTextField
-            label="Hero image alt text"
+            label="Photo description"
             owner="Synarava"
             unitId="field-heroImageAlt"
             validationName="heroImageAlt"
-            help="Describes the hero photo for screen readers on this language. Blank falls back to the English alt, then the collection name."
-            value={isEn ? draft.heroImageAlt : active!.heroImageAlt}
-            onChange={(e) => (isEn ? onChange("heroImageAlt", e.target.value) : updateActiveTranslation("heroImageAlt", e.target.value))}
-            placeholder={isEn ? "e.g. Freshwater pearls on linen" : "Optional — uses English alt until filled in."}
+            help="Read aloud to people who cannot see the photo. Empty uses the English description, then the collection name."
+            {...text("heroImageAlt", "e.g. Freshwater pearls on linen")}
+            placeholder={isEn ? "e.g. Freshwater pearls on linen" : "Empty: the English description"}
           />
-          <FieldError message={fieldErrors?.heroImageFile} />
-        </section>
-      </div>
+        </AdminSectionCard>
 
-      <AdminRichTextField
-        label="Collection summary"
-        owner="Shopify"
-        required={isEn}
-        unitId="field-description"
-        validationName="description"
-        value={isEn ? draft.description : active!.description}
-        onChange={(value) => {
-          if (isEn) {
-            onChange("description", value);
-            onFieldEdit?.("description");
-          } else {
-            updateActiveTranslation("description", value);
-          }
-        }}
-        error={isEn ? fieldErrors?.description : undefined}
-        placeholder={isEn ? "This text appears on the collection card and collection hero." : "Optional — shows the English summary until filled in."}
-      />
-
-      <AdminTextField
-        label="Hero CTA label"
-        owner="Synarava"
-        unitId="field-ctaLabel"
-        help="Primary button under the collection hero summary. Empty uses the Collections page shop-button chrome for this locale, then the site dictionary."
-        value={isEn ? draft.ctaLabel : active!.ctaLabel}
-        onChange={(e) => (isEn ? onChange("ctaLabel", e.target.value) : updateActiveTranslation("ctaLabel", e.target.value))}
-        placeholder={isEn ? "Shop products" : "Optional — uses Collections page / dictionary for this locale when empty."}
-      />
-
-      <div className="grid gap-4 md:grid-cols-2" hidden={!isEn}>
-        <AdminTextField
-          label="SEO title"
-          owner="Shopify"
-          value={draft.seoTitle}
-          warning={seoTitleWarning(draft.seoTitle)}
-          onChange={(event) => onChange("seoTitle", event.target.value)}
-          placeholder="Search result title"
-        />
-        <AdminRichTextField
-          label="SEO description"
-          owner="Shopify"
-          value={draft.seoDescription}
-          warning={seoDescriptionWarning(draft.seoDescription)}
-          onChange={(value) => onChange("seoDescription", value)}
-          placeholder="Search result description"
-        />
-      </div>
-      <div hidden={!isEn}>
-        <AdminSerpPreview
-          title={resolveSerpTitle(draft.seoTitle, draft.name)}
-          description={resolveSerpDescription(
-            draft.seoDescription,
-            draft.searchSummary,
-            draft.description,
-          )}
-          path={localePath("en", `/collections/${draft.slug.trim() || "slug"}`)}
-        />
-      </div>
-
-      <AdminRichTextField
-        label="Manifesto"
-        owner="Synarava"
-        required={isEn}
-        unitId="field-manifesto"
-        validationName="manifesto"
-        value={isEn ? draft.manifesto : active!.manifesto}
-        onChange={(value) => {
-          if (isEn) {
-            onChange("manifesto", value);
-            onFieldEdit?.("manifesto");
-          } else {
-            updateActiveTranslation("manifesto", value);
-          }
-        }}
-        error={isEn ? fieldErrors?.manifesto : undefined}
-        placeholder={isEn ? "This text powers the manifesto strip on the collection page." : "Optional — shows the English manifesto until filled in."}
-      />
-
-      <AdminRichTextField
-        label="Search summary"
-        owner="Synarava"
-        required={isEn}
-        unitId="field-searchSummary"
-        validationName="searchSummary"
-        value={isEn ? draft.searchSummary : active!.searchSummary}
-        onChange={(value) => {
-          if (isEn) {
-            onChange("searchSummary", value);
-            onFieldEdit?.("searchSummary");
-          } else {
-            updateActiveTranslation("searchSummary", value);
-          }
-        }}
-        error={isEn ? fieldErrors?.searchSummary : undefined}
-        placeholder={isEn ? "Short search/discovery helper text." : "Optional — shows the English summary until filled in."}
-      />
-
-      {/* First text block beside the collection image. Independent of the header summary. */}
-      <div
-        className="grid gap-4 pt-4"
-        style={{ borderTop: "1px solid var(--adm-border)" }}
-      >
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-section-tag">[ STORY BLOCK ]</span>
-            <AdminHelp>
-              First text block beside the collection image. The heading and paragraph are edited here and are not copied from the header summary.
-              {isEn ? "" : ` Optional — leave blank to show the English text to ${activeLabel} visitors.`}
-            </AdminHelp>
-          </p>
-        </div>
-        <AdminTextField
-          label="Story heading"
-          owner="Synarava"
-          value={isEn ? draft.storyTitle : active!.storyTitle}
-          onChange={(e) => (isEn ? onChange("storyTitle", e.target.value) : updateActiveTranslation("storyTitle", e.target.value))}
-          placeholder={isEn ? DEFAULT_COLLECTION_STORY_TITLE : "Optional — shows the English heading until filled in."}
-        />
-        <AdminRichTextField
-          label="Story paragraph"
-          owner="Synarava"
-          value={isEn ? draft.storyBody : active!.storyBody}
-          onChange={(value) => (isEn ? onChange("storyBody", value) : updateActiveTranslation("storyBody", value))}
-          placeholder={isEn ? "Paragraph under the story heading. Leave empty to hide it." : "Optional — shows the English paragraph until filled in."}
-        />
-      </div>
-
-      {/* Second text block — shared layout, value switches with the locale tab */}
-      <div
-        className="grid gap-4 pt-4"
-        style={{ borderTop: "1px solid var(--adm-border)" }}
-      >
-        <div>
-          <p className="adm-label-row">
-            <span className="adm-section-tag">[ DEFAULT PRODUCT SYMBOLISM ]</span>
-            <AdminHelp>
-              Second text block on the collection page: eyebrow, title, and the two paragraphs.
-              Shown on the collection page when all four fields are filled.
-              {isEn ? "" : ` Optional — leave blank to show the English text to ${activeLabel} visitors.`}
-            </AdminHelp>
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
+        <AdminSectionCard icon={Globe2} title="Publishing" owner="Synarava">
+          <AdminSelectField
+            label="Site state"
+            owner="Synarava"
+            name="workflowState"
+            required
+            unitId="field-workflowState"
+            validationName="workflowState"
+            help="Draft hides the collection and moves its live products to Draft on our site; Shopify is not changed. Published shows the collection but does not publish its products."
+            value={draft.workflowState}
+            onChange={(event) => {
+              onChange("workflowState", event.target.value as CollectionDraft["workflowState"]);
+              onFieldEdit?.("workflowState");
+            }}
+            error={fieldErrors?.workflowState}
+          >
+            <option value="DRAFT">Draft — hidden</option>
+            <option value="PUBLISHED">Published — visible</option>
+          </AdminSelectField>
           <AdminTextField
-            label="Symbolism label"
-            value={isEn ? draft.symbolismLabel : active!.symbolismLabel}
-            onChange={(e) => (isEn ? onChange("symbolismLabel", e.target.value) : updateActiveTranslation("symbolismLabel", e.target.value))}
-            placeholder={isEn ? "Symbolic Language" : undefined}
+            label="Accent code"
+            owner="Synarava"
+            name="code"
+            required
+            unitId="field-code"
+            validationName="code"
+            help="Short code shown on the site next to the collection."
+            value={draft.code}
+            onChange={(event) => {
+              onChange("code", event.target.value);
+              onFieldEdit?.("code");
+            }}
+            error={fieldErrors?.code}
+            placeholder="COL-01"
           />
-          <AdminTextField
-            label="Symbolism title"
-            value={isEn ? draft.symbolismTitle : active!.symbolismTitle}
-            onChange={(e) => (isEn ? onChange("symbolismTitle", e.target.value) : updateActiveTranslation("symbolismTitle", e.target.value))}
-            placeholder={isEn ? "Wood, Lava, Embroidery" : undefined}
-          />
-        </div>
-
-        <AdminRichTextField
-          label="Symbolism body"
-          value={isEn ? draft.symbolismBody : active!.symbolismBody}
-          onChange={(value) => (isEn ? onChange("symbolismBody", value) : updateActiveTranslation("symbolismBody", value))}
-        />
-
-        <AdminRichTextField
-          label="Symbolism secondary body"
-          value={isEn ? draft.symbolismBody2 : active!.symbolismBody2}
-          onChange={(value) => (isEn ? onChange("symbolismBody2", value) : updateActiveTranslation("symbolismBody2", value))}
-        />
+        </AdminSectionCard>
       </div>
-
-      {/* Translation-only status — no English counterpart, so this stays locale-gated */}
-      <div
-        hidden={isEn}
-        className="grid gap-4 border border-[var(--adm-border)] bg-[var(--adm-bg-soft)] p-4"
-      >
-        <div>
-          <p className="adm-section-tag">[ {locale.toUpperCase()} — {activeLabel.toUpperCase()} ]</p>
-          <p className="mt-2 text-xs text-[var(--adm-muted)]">
-            Optional — publishing never blocks on this. Whatever is left blank here shows the English
-            text to {activeLabel} visitors instead, until it&apos;s filled in.
-          </p>
-          {active?.syncError ? (
-            <p className="mt-2 text-xs text-[var(--adm-danger)]">{active.syncError}</p>
-          ) : null}
-        </div>
-
-        <AdminCheckboxControl
-          checked={active?.reviewed ?? false}
-          onChange={(e) => updateActiveTranslation("reviewed", e.target.checked)}
-          label={`${activeLabel} translation reviewed`}
-        />
-      </div>
-    </>
+    </div>
   );
 }

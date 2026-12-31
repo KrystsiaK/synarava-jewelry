@@ -3,7 +3,7 @@ export const COLLECTION_FIELD_MESSAGES = {
   slug: "Slug is required.",
   code: "Collection code is required.",
   workflowState: "Choose Draft or Published.",
-  heroImageFile: "Hero image is required.",
+  heroImageFile: "Main photo is required.",
   description: "Collection summary is required.",
   manifesto: "Manifesto is required.",
   searchSummary: "Search summary is required.",
@@ -17,12 +17,12 @@ export type CollectionFieldErrors = Partial<Record<CollectionFieldName, string>>
 const FIELD_ORDER: CollectionFieldName[] = [
   "name",
   "slug",
-  "code",
-  "workflowState",
-  "heroImageFile",
   "description",
   "manifesto",
   "searchSummary",
+  "heroImageFile",
+  "workflowState",
+  "code",
 ];
 
 export function validateCollectionInput(input: {

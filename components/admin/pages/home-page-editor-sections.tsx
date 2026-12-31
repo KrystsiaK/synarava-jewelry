@@ -16,7 +16,6 @@ import {
   AdminOrderedListItemActions,
   AdminSelectField,
   AdminTextField,
-  fieldClass,
   useAdminFieldIds,
 } from "@/components/synarava-cms";
 import {
@@ -184,7 +183,6 @@ function HomeLexiconMaterialFields({
         <ImageFileField
           fieldId={imageIds.controlId}
           name={`material${index + 1}ImageFile`}
-          className={fieldClass(undefined, warnings.image)}
           currentImageUrl={material.image || undefined}
           currentImageAlt={material.imageAlt || material.name || `Material ${index + 1}`}
           currentImageLabel="Current image"
