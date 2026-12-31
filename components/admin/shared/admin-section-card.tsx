@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 import type { LucideIcon } from "lucide-react";
 
 import { AdminHelp } from "@/components/admin/shared/admin-help";
@@ -16,6 +19,17 @@ export type AdminSectionCardProps = {
   className?: string;
   "data-component"?: string;
   children?: ReactNode;
+  /** When true, the card can open and close. Closed fields stay mounted for FormData. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** One line under the title while the card is closed. */
+  summary?: ReactNode;
+  /** Header slot, typically a section on/off switch. Clicks here do not toggle the card. */
+  switchSlot?: ReactNode;
+  /** Dims the icon tile and title when the section is hidden on the site. */
+  off?: boolean;
 };
 
 /** Icon, title, help and owner on one line. Used by the card and above multi-card tabs. */
@@ -42,16 +56,79 @@ export function AdminSectionCard({
   className,
   children,
   "data-component": dataComponent = "AdminSectionCard",
+  collapsible = false,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  summary,
+  switchSlot,
+  off = false,
   ...heading
 }: AdminSectionCardProps) {
+  const isControlled = openProp !== undefined;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = collapsible ? (isControlled ? openProp : uncontrolledOpen) : true;
+  const reactId = useId();
+  const panelId = `${reactId}-panel`;
+
+  function toggle() {
+    const next = !open;
+    if (!isControlled) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  }
+
+  if (!collapsible) {
+    return (
+      <section
+        data-component={dataComponent}
+        data-owned={heading.owner ? "true" : undefined}
+        className={cn("adm-section-card", className)}
+      >
+        <AdminSectionHeading {...heading} />
+        {children}
+      </section>
+    );
+  }
+
   return (
     <section
       data-component={dataComponent}
       data-owned={heading.owner ? "true" : undefined}
-      className={cn("adm-section-card", className)}
+      data-open={open ? "true" : "false"}
+      data-off={off ? "true" : undefined}
+      className={cn("adm-section-card adm-section-card--collapse", className)}
     >
-      <AdminSectionHeading {...heading} />
-      {children}
+      <header className="adm-section-card__header">
+        <span className="adm-section-card__icon" aria-hidden="true">
+          <heading.icon size={17} strokeWidth={1.8} />
+        </span>
+        <div className="adm-section-card__copy">
+          <h2 className="adm-section-card__title">{heading.title}</h2>
+          {summary && !open ? <p className="adm-section-card__summary">{summary}</p> : null}
+        </div>
+        {heading.help ? <AdminHelp label={`About ${heading.title}`}>{heading.help}</AdminHelp> : null}
+        {switchSlot ? <div className="adm-section-card__switch">{switchSlot}</div> : null}
+        {heading.actions ? <div className="adm-section-card__actions">{heading.actions}</div> : null}
+        <button
+          type="button"
+          className="adm-section-card__caret"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={heading.title}
+          onClick={toggle}
+        >
+          <CaretDown weight="bold" size={18} aria-hidden="true" />
+        </button>
+      </header>
+      <div
+        id={panelId}
+        className="adm-section-card__panel"
+        aria-hidden={open ? undefined : true}
+      >
+        <div className="adm-section-card__clip">
+          <div className="adm-section-card__body">{children}</div>
+        </div>
+      </div>
     </section>
   );
 }

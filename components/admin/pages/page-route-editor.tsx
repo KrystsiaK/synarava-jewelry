@@ -8,6 +8,7 @@ import { PageEditor } from "@/components/admin/pages/page-editor-form";
 import type { SavedPagePayload } from "@/app/admin/actions/pages";
 import type { HomeArchiveCollectionOption, HomeEditProductOption } from "@/components/admin/pages/page-editor-form";
 import type { AdminTranslationLocale } from "@/lib/i18n/admin-translation-locales";
+import type { CatalogConflictSignals } from "@/lib/shopify/catalog-conflict-signals";
 import { refreshPreservingScroll } from "@/lib/admin/preserve-scroll";
 
 function pageUpdatedAtMs(page: Pick<SavedPagePayload, "updatedAt">) {
@@ -54,11 +55,15 @@ export function PageEditRoute({
   productOptions,
   collectionOptions,
   translationLocales,
+  initialConflictSignals,
+  serpHost,
 }: {
   page: SavedPagePayload;
   productOptions?: HomeEditProductOption[];
   collectionOptions?: HomeArchiveCollectionOption[];
   translationLocales: AdminTranslationLocale[];
+  initialConflictSignals?: CatalogConflictSignals;
+  serpHost?: string;
 }) {
   const router = useRouter();
   const [page, setPage] = useState(() => resolveInitialPage(serverPage));
@@ -75,6 +80,8 @@ export function PageEditRoute({
       productOptions={productOptions}
       collectionOptions={collectionOptions}
       translationLocales={translationLocales}
+      initialConflictSignals={initialConflictSignals}
+      serpHost={serpHost}
       onUpdated={(saved) => {
         savedPageById.set(saved.id, saved);
         setPage(saved);

@@ -35,28 +35,59 @@ test.describe("Admin pages CRUD", () => {
     const testPage = await createTestPage(runId, { status: "DRAFT" });
 
     await page.goto("/admin/pages");
-    const row = page
-      .locator("div")
-      .filter({ hasText: testPage.slug })
-      .filter({ has: page.getByRole("button", { name: "Details" }) })
-      .last();
+    const row = page.locator(".adm-catalog-card").filter({ hasText: testPage.slug });
+    const status = row.locator('[data-role="workflow-status"]');
 
     await row.getByRole("button", { name: "Publish" }).click();
     await page.getByRole("button", { name: "Publish page" }).click();
-    await expect(row.locator(".adm-badge-published")).toHaveText("PUBLISHED");
+    await expect(status).toHaveText("Published");
 
     await row.getByRole("button", { name: "Draft" }).click();
     await page.getByRole("button", { name: "Move to draft" }).click();
-    await expect(row.locator(".adm-badge-draft")).toHaveText("DRAFT");
+    await expect(status).toHaveText("Draft");
 
     await row.getByRole("button", { name: "Archive" }).click();
     await page.getByRole("button", { name: "Archive page" }).click();
-    await expect(row.locator(".adm-badge-draft")).toHaveText("ARCHIVED");
+    await expect(status).toHaveText("Archived");
 
-    await row.getByRole("button", { name: "Delete page" }).click();
-    await page.getByRole("button", { name: "Да, удалить страницу" }).click();
+    await row.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Delete permanently" }).click();
     // Scoped to the pages table, not the whole page: the success toast also
     // echoes the slug and stays mounted after the row is gone.
     await expect(page.locator('[data-component="PagesCms"]').getByText(testPage.slug)).toHaveCount(0);
+  });
+
+  test("keeps Save inside the viewport after scrolling a page editor to the bottom", async ({ page, runId }) => {
+    const testPage = await createTestPage(runId);
+
+    for (const viewport of [
+      { width: 390, height: 780 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/admin/pages/${testPage.slug}`);
+      await expect(page.getByRole("heading", { name: testPage.title }).first()).toBeVisible();
+
+      const content = page.locator(".admin-content");
+      await content.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+
+      const saves = page.getByRole("button", { name: "Save page" });
+      await expect.poll(async () => {
+        const count = await saves.count();
+        for (let index = 0; index < count; index += 1) {
+          const box = await saves.nth(index).boundingBox();
+          if (!box) continue;
+          const inside =
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y + box.height <= viewport.height;
+          if (inside) return true;
+        }
+        return false;
+      }).toBe(true);
+    }
   });
 });

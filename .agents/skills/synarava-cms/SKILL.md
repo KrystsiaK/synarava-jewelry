@@ -46,7 +46,7 @@ When the user says **общий компонент**, **shared control**, or **l
 7. **Owner badges** via `owner` (`Shopify` | `Synarava` | `Shopify push`).
 8. After contract changes, update `docs/wiki/synarava-cms.md` and this skill (keep `.agents` + `.claude` copies in sync); run `graphify update .`.
 9. **Missing control → library.** If synarava-cms has no piece for the job, add it under `components/admin/shared`, re-export it, and use that. Do not ship a one-off header, tab row, or field.
-10. **Locale shell.** The product editor uses `.adm-pe`: `AdminLocaleTabs` in the `leading` slot of `AdminSectionTabs`, sections in `AdminSectionCard`. The collection page uses the same shell without section tabs (`CollectionEditorShell`). Other editors with a language strip and section tabs use: `AdminPanel.Header` (`adm-panel__header--ruled`) + `AdminLocaleTabs embedded`, then `AdminSectionTabs embedded` in `AdminPanel.Body`. Content inset is `adm-inset-x`. Standalone `AdminSectionTabs` draws its own border and climbs out of the locale frame. Well children must not re-paint `border` / `rounded-b-*` — the well owns bottom fill radius (`--adm-panel-inner-radius`) and, when not embedded, the bottom border. Do **not** wrap that locale `AdminPanel` in a second `.adm-panel` (stacked bottom borders).
+10. **Locale shell.** The product editor uses `.adm-pe`: `AdminLocaleTabs` in the `leading` slot of `AdminSectionTabs`, sections in `AdminSectionCard`. The collection and page editors use the same shell without section tabs (`AdminEditorShell`; collections wrap it as `CollectionEditorShell`). When the header Save leaves the scroll area, the same Save control appears in the sticky language bar, and only one Save stays focusable. `AdminSectionCard` may collapse; closed fields stay mounted. Other editors with a language strip and section tabs use: `AdminPanel.Header` (`adm-panel__header--ruled`) + `AdminLocaleTabs embedded`, then `AdminSectionTabs embedded` in `AdminPanel.Body`. Content inset is `adm-inset-x`. Standalone `AdminSectionTabs` draws its own border and climbs out of the locale frame. Well children must not re-paint `border` / `rounded-b-*` — the well owns bottom fill radius (`--adm-panel-inner-radius`) and, when not embedded, the bottom border. Do **not** wrap that locale `AdminPanel` in a second `.adm-panel` (stacked bottom borders).
 
 ## Component map
 
@@ -64,7 +64,8 @@ When the user says **общий компонент**, **shared control**, or **l
 | Collapsible section (chevron) | `AdminCollapsiblePanel` |
 | Rounded shell + optional sticky header | `AdminPanel` (`.Root` / `.Header` / `.Body`) |
 | Admin sidebar tree (config + router sync) | `AdminNavTree` / `buildAdminNavItems` — every item needs an `icon` and, except Overview, a `group` (`Shop` / `Site` / `System`) |
-| Editor section card (icon, title, help, owner) | `AdminSectionCard` / `AdminSectionHeading` |
+| Editor header, language bar and Save for collections and pages | `AdminEditorShell` |
+| Editor section card (icon, title, help, owner; optional collapse) | `AdminSectionCard` / `AdminSectionHeading` |
 | Section tabs + content well | `AdminSectionTabs` — one compact row. Each language button is its own hue (tint at rest, solid when selected). `AdminLocaleTabs` paints a 3px border of that color on the enclosing panel or form. Section tabs color their background |
 | Dense entity list shell | `AdminEntityList` (`.Root` / `.Header` / `.Row` / `.LoadMore`) |
 | Row actions of a catalog card (Details, Publish, Archive, Delete) | `CatalogRowActions` |

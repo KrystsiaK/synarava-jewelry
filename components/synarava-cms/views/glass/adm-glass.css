@@ -1590,3 +1590,108 @@ html[data-theme="dark"] .adm-catalog-card__conflicts {
     min-height: 40px;
   }
 }
+
+/* Pages list: groups and smaller photos. */
+.adm-catalog__group {
+  margin-top: 22px;
+}
+
+.adm-catalog__group-title {
+  margin: 0 4px 8px;
+  color: var(--adm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adm-page-tile {
+  display: grid;
+  place-items: center;
+  background: var(--adm-field);
+  color: var(--adm-ink);
+  box-shadow: none;
+  border: 0;
+}
+
+.adm-catalog-card--page .adm-catalog-card__photo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+a.adm-catalog-card__conflicts {
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .adm-catalog__cards:has(.adm-catalog-card--page) {
+    grid-template-columns: calc(60px + 24px) minmax(0, 1fr) max-content 104px 180px;
+    column-gap: 16px;
+  }
+
+  .adm-catalog-card--page {
+    padding-block: 12px;
+    min-height: 0;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__actions {
+    justify-content: flex-start;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__photo {
+    width: 60px;
+    min-width: 60px;
+    max-width: 60px;
+    height: 60px;
+    border-radius: 14px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1439px) {
+  .adm-catalog__cards:has(.adm-catalog-card--page) {
+    grid-template-columns: calc(60px + 24px) minmax(0, 1fr) 104px 180px;
+  }
+
+  .adm-catalog-card--page {
+    row-gap: 8px;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__locales {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__photo {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Keep the Pages title and New page on screen. Collections still scrolls its title away. */
+  .adm-catalog[data-component="PagesCms"] .adm-catalog__header.adm-panel__header--sticky {
+    top: 0;
+  }
+
+  .adm-catalog-card--page {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__photo {
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    height: 56px;
+    min-height: 0;
+    border-radius: 14px;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__locales,
+  .adm-catalog-card--page .adm-catalog-card__footer {
+    grid-column: 1 / -1;
+  }
+
+  .adm-catalog-card--page .adm-catalog-card__actions button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

@@ -66,28 +66,17 @@ export function HomeSectionVisibilitySwitch({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-start justify-between gap-4 rounded-lg border border-[var(--adm-border)] bg-[var(--adm-panel-elevated)] p-3">
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold" style={{ color: "var(--adm-ink)" }}>
-          Show on site
-        </span>
-        <span className="mt-0.5 block text-xs leading-5" style={{ color: "var(--adm-muted)" }}>
-          {section.description}
-        </span>
-      </span>
-      <span className="relative mt-0.5 shrink-0">
-        <input
-          type="checkbox"
-          name={section.name}
-          value="1"
-          aria-label={section.ariaLabel}
-          checked={checked}
-          onChange={(event) => onChange(event.currentTarget.checked)}
-          className="peer sr-only"
-        />
-        <span className="block h-6 w-11 rounded-full border border-[var(--adm-border-strong)] bg-[var(--adm-field)] transition-colors peer-checked:border-[var(--adm-accent)] peer-checked:bg-[var(--adm-accent)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--adm-accent)]" />
-        <span className="pointer-events-none absolute left-1 top-1 size-4 rounded-full bg-[var(--adm-muted)] transition-transform peer-checked:translate-x-5 peer-checked:bg-[var(--adm-bg)]" />
-      </span>
+    <label className="adm-page-switch" data-on={checked ? "true" : "false"}>
+      <span>{checked ? "On site" : "Hidden"}</span>
+      <input
+        type="checkbox"
+        name={section.name}
+        value="1"
+        aria-label={section.ariaLabel}
+        checked={checked}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
+      <i aria-hidden="true" />
     </label>
   );
 }

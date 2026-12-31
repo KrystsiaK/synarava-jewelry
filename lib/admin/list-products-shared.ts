@@ -69,7 +69,7 @@ export type AdminProductLocaleSignal = {
   label: string;
   percent: number;
   complete: boolean;
-  reviewed: boolean;
+  reviewed?: boolean;
   syncStatus: "NOT_APPLICABLE" | "PENDING" | "SYNCED" | "FAILED" | "CONFLICT" | null;
   missing: string[];
 };

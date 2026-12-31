@@ -266,3 +266,5 @@ export {
   AdminSectionHeading,
   type AdminSectionCardProps,
 } from "@/components/admin/shared/admin-section-card";
+
+export { AdminEditorShell } from "@/components/admin/shared/admin-editor-shell";

@@ -9,6 +9,7 @@ import {
   catalogConflictSignalsFromSyncResult,
   runSyncWaterfall,
   type RefreshShopifyStateScope,
+  type SyncResourceType,
 } from "@/lib/sync";
 
 async function localeMeta() {
@@ -23,7 +24,7 @@ async function localeMeta() {
 async function signalsFromWaterfall(
   scope: RefreshShopifyStateScope,
   requestedBy: string,
-  rootEntityType: "PRODUCT" | "COLLECTION",
+  rootEntityType: SyncResourceType,
   options?: { skipRefresh?: boolean; trigger?: "AUTO" | "MANUAL"; runId?: string },
 ): Promise<{
   signals: CatalogConflictSignals;
@@ -62,6 +63,17 @@ export async function getCollectionConflictSignals(): Promise<CatalogConflictSig
     { kind: "collections" },
     "system",
     "COLLECTION",
+    { skipRefresh: true },
+  );
+  return signals;
+}
+
+/** Catalog scope matches the Pages menu badge. skipRefresh: never calls Shopify. */
+export async function getPageConflictSignals(): Promise<CatalogConflictSignals> {
+  const { signals } = await signalsFromWaterfall(
+    { kind: "catalog" },
+    "system",
+    "PAGE",
     { skipRefresh: true },
   );
   return signals;

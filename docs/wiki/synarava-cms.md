@@ -33,7 +33,8 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminPanel` | Rounded shell (`Root` / `Header` / `Body`); sticky header lifts by −radius |
 | `AdminNavTree` / `buildAdminNavItems` | Config-driven admin sidebar tree (expand, show-more, router sync) |
 | `AdminSectionTabs` | Card section tabs + cool content well (issue/conflict tones; optional Shopify/Synarava groups; optional `leading`/`trailing` slots put the strip in one bar) |
-| `AdminSectionCard` / `AdminSectionHeading` | Editor section card: gradient icon, h2 title, help mark, owner line, actions. An `owner` on the card hides the repeated owner tag on its fields |
+| `AdminSectionCard` / `AdminSectionHeading` | Editor section card: gradient icon, h2 title, help mark, owner line, actions. An `owner` on the card hides the repeated owner tag on its fields. Optional collapsing keeps closed fields mounted (`aria-hidden`, no `inert`) |
+| `AdminEditorShell` | Shared collection/page editor header, sticky language bar, Save, and frame. When the header Save leaves the scroll area, the same Save control moves into the sticky language bar: on the right from 768px, and on its own full-width row under the tabs below 768px. Only one of the two stays focusable. |
 | `AdminEntityList` | Dense list shell (header / row / infinite-scroll load more) |
 | `AdminListWorkspace` | Sticky list chrome (`Root` / `Header` / `Filters` / `Body`) over `AdminPanel` |
 | `AdminButton` | Text button (`primary` / `secondary` / `ghost` / `danger`) — reuses `.adm-btn-*` |
@@ -451,9 +452,11 @@ Product editor uses this via `ProductEditorTabs` (always grouped). Story: `synar
 
 The product editor has its own shell (`.adm-pe`): a plain header, then one sticky bar where `AdminLocaleTabs` is the `leading` slot of `AdminSectionTabs`, then `AdminSectionCard`s. On the Product tab they sit in two columns from 1200px. Quick Save appears in the `trailing` slot when there are unsaved changes.
 
-The collection page uses the same shell through `CollectionEditorShell` (new and existing). It has no section tabs: the bar holds the languages, the product count and quick Save, and all cards sit on one page. Unsaved languages come from comparing the draft with the last saved one (`dirtyCollectionLocales`). "In sync" shows only after Shopify values for that collection were loaded at least once.
+The collection page uses the same shell through `CollectionEditorShell` (new and existing). It has no section tabs: the bar holds the languages, the product count and quick Save, and all cards sit on one page. When the header Save scrolls out of view, that same Save control appears in the sticky bar instead. Unsaved languages come from comparing the draft with the last saved one (`dirtyCollectionLocales`). "In sync" shows only after Shopify values for that collection were loaded at least once.
 
-Other locale editors (Shared, pages) share one shell. `AdminPanel.Header` with `adm-panel__header--ruled` holds `AdminLocaleTabs` `embedded`. `AdminPanel.Body` holds `AdminSectionTabs` `embedded`. Field inset is `adm-inset-x`. Standalone `AdminSectionTabs` (its own border and top radius) is only for a tab strip that *is* the card. Nested inside a locale frame it climbs out of the 2px border.
+The pages list and page editor use the same glass catalog and `AdminEditorShell`. Page unsaved languages come from comparing `FormData` with a snapshot taken after load and after each successful save.
+
+Other locale editors (Shared) share one shell. `AdminPanel.Header` with `adm-panel__header--ruled` holds `AdminLocaleTabs` `embedded`. `AdminPanel.Body` holds `AdminSectionTabs` `embedded`. Field inset is `adm-inset-x`. Standalone `AdminSectionTabs` (its own border and top radius) is only for a tab strip that *is* the card. Nested inside a locale frame it climbs out of the 2px border.
 
 Embedded section tabs stick under the locale band. `AdminPanel` sets that variable to `0px` when no workspace header sits above the panel, and measures the locale band, so the first field does not show in a gap above the tabs.
 
