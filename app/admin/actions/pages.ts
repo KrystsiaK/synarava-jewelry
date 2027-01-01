@@ -11,6 +11,12 @@ import { revalidateStorefrontPath } from "@/lib/content/revalidate-storefront";
 import { parseFormData } from "@/lib/forms/parse-form-data";
 import { slugify } from "@/lib/text/slug";
 import { savePageImageUpload } from "@/lib/media/local-upload";
+import { releaseUnusedSiteVideos } from "@/app/admin/api/videos/release-site-videos";
+import {
+  collectSiteVideoKeys,
+  isAllowedSiteVideoUrl,
+  type SiteVideoSlot,
+} from "@/lib/site-videos";
 import { isBuiltInPage } from "@/lib/content/built-in-pages";
 import { recordLocalizedHandleRedirect } from "@/lib/content/handle-redirects";
 import { MAX_HOME_LEXICON_MATERIALS } from "@/lib/content/home-lexicon-section";
@@ -305,6 +311,31 @@ async function uploadOptionalPageAsset(input: {
   return uploaded.publicPath;
 }
 
+function existingVideoUrl(content: Record<string, unknown>, key: "heroVideo" | "movementVideo") {
+  return typeof content[key] === "string" ? content[key] : "";
+}
+
+function resolveSubmittedVideo(input: {
+  formData: FormData;
+  field: "heroVideo" | "movementVideo";
+  removeField: string;
+  existing: string;
+  slot: SiteVideoSlot;
+}): { url: string } | { error: string } {
+  if (String(input.formData.get(input.removeField) ?? "").trim() === "1") {
+    return { url: "" };
+  }
+  if (!input.formData.has(input.field)) {
+    return { url: input.existing };
+  }
+  const submitted = String(input.formData.get(input.field) ?? "").trim();
+  if (!submitted) return { url: "" };
+  if (!isAllowedSiteVideoUrl(submitted, input.slot)) {
+    return { error: "The video URL is not from this site. Nothing changed." };
+  }
+  return { url: submitted };
+}
+
 const pageContentFieldsSchema = z.object({
   pageId: z.string().trim().default(""),
   slug: z.string().trim().default(""),
@@ -452,6 +483,22 @@ export async function savePageAction(formData: FormData): Promise<PageActionStat
   const isPublished = workflowState === "PUBLISHED";
   const before = await getSavedPagePayload(pageId || slug).catch(() => null);
   const existingContent = asRecord(before?.content);
+  const heroVideo = resolveSubmittedVideo({
+    formData,
+    field: "heroVideo",
+    removeField: "removeHeroVideo",
+    existing: existingVideoUrl(existingContent, "heroVideo"),
+    slot: "pageHero",
+  });
+  if ("error" in heroVideo) return { error: heroVideo.error };
+  const movementVideo = resolveSubmittedVideo({
+    formData,
+    field: "movementVideo",
+    removeField: "removeMovementVideo",
+    existing: existingVideoUrl(existingContent, "movementVideo"),
+    slot: "movementVideo",
+  });
+  if ("error" in movementVideo) return { error: movementVideo.error };
   const heroImage = await uploadOptionalPageAsset({
     formData,
     fieldName: "heroImageFile",
@@ -605,6 +652,8 @@ export async function savePageAction(formData: FormData): Promise<PageActionStat
       serviceSections,
       ...shopPageCopyFromRecord(parsed.data),
       heroImage,
+      heroVideo: heroVideo.url,
+      movementVideo: movementVideo.url,
       // Legacy, Portuguese-only fallback from before the PageTranslation
       // table existed — no other locale ever had one, and the real
       // PageTranslation.pt row written below always takes precedence once
@@ -682,6 +731,10 @@ export async function savePageAction(formData: FormData): Promise<PageActionStat
     after: page,
   });
 
+  const nextKeys = collectSiteVideoKeys(pageData.content);
+  const releasedKeys = [...collectSiteVideoKeys(existingContent)].filter((key) => !nextKeys.has(key));
+  await releaseUnusedSiteVideos(releasedKeys);
+
   revalidateStorefront();
   // Home lives at `/{locale}`, not `/{locale}/home`.
   revalidateStorefrontPath(hrefForPage(slug));
@@ -727,6 +780,13 @@ export async function autosavePageDraftAction(formData: FormData): Promise<Draft
     detailCatalogEyebrow, detailCatalogHeading,
   } = parsed.data;
   const slug = slugify(parsed.data.slug || title) || createDraftToken("draft-page");
+  const existingDraft = pageId
+    ? await db.page.findFirst({
+        where: { id: pageId },
+        select: { content: true },
+      })
+    : null;
+  const existingDraftContent = asRecord(existingDraft?.content);
   const translationLocales = await getAdminTranslationLocales();
   const legalSections = readDynamicSectionFields(formData, "en", "legal");
   const serviceSections = readDynamicSectionFields(formData, "en", "service");
@@ -873,6 +933,9 @@ export async function autosavePageDraftAction(formData: FormData): Promise<Draft
       legalSections,
       serviceSections,
       ...shopPageCopyFromRecord(parsed.data),
+      heroImage: typeof existingDraftContent.heroImage === "string" ? existingDraftContent.heroImage : "",
+      heroVideo: existingVideoUrl(existingDraftContent, "heroVideo"),
+      movementVideo: existingVideoUrl(existingDraftContent, "movementVideo"),
       // Legacy, Portuguese-only fallback — see the identical comment in savePageAction.
       translations: {
         pt: {

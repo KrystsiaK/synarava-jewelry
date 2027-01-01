@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { FileText, Globe, Image as ImageIcon, Languages, PanelTop, Quote, Search, Type } from "lucide-react";
+import { stripVideoFiles, uploadSiteVideo } from "@/components/admin/shared/upload-site-video";
 
 import {
   savePageAction,
@@ -26,6 +27,8 @@ import {
   AdminHelp,
   AdminHrefField,
   AdminRichTextField,
+  AdminButton,
+  AdminMediaField,
   AdminSectionCard,
   AdminSelectField,
   AdminSerpPreview,
@@ -428,6 +431,14 @@ export function PageEditor({
   const [staleDeployment, setStaleDeployment] = useState(false);
   const [draftPreserved, setDraftPreserved] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const heroVideoFileRef = useRef<File | null>(null);
+  const movementVideoFileRef = useRef<File | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [heroHasVideo, setHeroHasVideo] = useState(() => Boolean(
+    typeof (page.content as EditablePageContent | null)?.heroVideo === "string"
+    && (page.content as EditablePageContent).heroVideo,
+  ));
   const formRef = useRef<HTMLFormElement>(null);
   const validation = useAdminFormValidation<"finalContactEmail" | "finalContactLabel">({ formRef });
   const content = (page.content ?? {}) as EditablePageContent;
@@ -854,7 +865,42 @@ export function PageEditor({
   function formAction(formData: FormData) {
     startTransition(async () => {
       try {
-        const result = await savePageAction(formData);
+        const pendingHero = heroVideoFileRef.current;
+        const pendingMovement = movementVideoFileRef.current;
+        if (pendingHero || pendingMovement) {
+          const abort = new AbortController();
+          uploadAbortRef.current = abort;
+          setUploadProgress(0);
+          if (pendingHero) {
+            const uploaded = await uploadSiteVideo({
+              file: pendingHero,
+              slot: "pageHero",
+              signal: abort.signal,
+              onProgress: ({ loaded, total }) => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0),
+            });
+            formData.set("heroVideo", uploaded.url);
+            formData.set("removeHeroVideo", "0");
+            const heroInput = formRef.current?.elements.namedItem("heroVideo");
+            if (heroInput instanceof HTMLInputElement) heroInput.value = uploaded.url;
+          }
+          if (pendingMovement) {
+            const uploaded = await uploadSiteVideo({
+              file: pendingMovement,
+              slot: "movementVideo",
+              signal: abort.signal,
+              onProgress: ({ loaded, total }) => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0),
+            });
+            formData.set("movementVideo", uploaded.url);
+            formData.set("removeMovementVideo", "0");
+            const movementInput = formRef.current?.elements.namedItem("movementVideo");
+            if (movementInput instanceof HTMLInputElement) movementInput.value = uploaded.url;
+          }
+        }
+        const result = await savePageAction(stripVideoFiles(formData));
+        if (result.success) {
+          heroVideoFileRef.current = null;
+          movementVideoFileRef.current = null;
+        }
         setState(result);
         setConfirmOpen(false);
         validation.showFieldErrors(result.fieldErrors ?? {});
@@ -882,6 +928,8 @@ export function PageEditor({
         }
       } catch (error) {
         setConfirmOpen(false);
+        setUploadProgress(null);
+        uploadAbortRef.current = null;
         if (isStaleDeploymentError(error)) {
           // Catch here so the route error boundary does not unmount the form
           // before we can snapshot the draft for post-reload restore.
@@ -900,6 +948,9 @@ export function PageEditor({
         const message = error instanceof Error ? error.message : "Page could not be saved.";
         setState({ error: message });
         pushToast({ message, tone: "error" });
+      } finally {
+        setUploadProgress(null);
+        uploadAbortRef.current = null;
       }
     });
   }
@@ -1294,6 +1345,15 @@ export function PageEditor({
                 value={draft.quote}
                 onChange={(value) => updateField("quote", value)}
               />
+              <AdminMediaField
+                videoUrlName="movementVideo"
+                removeVideoFieldName="removeMovementVideo"
+                currentVideoUrl={content.movementVideo}
+                allowPhoto={false}
+                onPendingVideoChange={(file) => {
+                  movementVideoFileRef.current = file;
+                }}
+              />
             </AdminSectionCard>
             <AdminSectionCard icon={Quote} title="Manifesto" collapsible defaultOpen>
               <div className="grid gap-4">
@@ -1517,28 +1577,43 @@ export function PageEditor({
                 ) : null}
               </AdminSectionCard>
             ) : null}
-            <AdminSectionCard icon={ImageIcon} title="Main photo">
+            <AdminSectionCard icon={ImageIcon} title={isHomePage || isAboutPage ? (heroHasVideo ? "Main video" : "Main photo") : "Main photo"}>
               <div className="grid gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="adm-label">Hero image</span>
+                  <span className="adm-label">{isHomePage || isAboutPage ? "Hero image or video" : "Hero image"}</span>
                   <AdminHelp>
-                    {isHomePage
-                      ? "Optional page-specific hero still, shared across languages. When any site video is uploaded under Videos, that film replaces this image on the storefront (the image can still act as the video poster). Uploaded images are converted to optimized WebP."
-                      : isAboutPage
-                        ? "Optional page-specific hero still, shared across languages. When Bracelet film is uploaded under Videos, that film replaces this image on /about (the image can still act as the video poster). Uploaded images are converted to optimized WebP."
-                        : "Optional page-specific hero, shared across languages. Built-in pages show a neutral header when this is empty; uploaded images are converted to optimized WebP."}
+                    {isHomePage || isAboutPage
+                      ? "Optional page-specific hero, shared across languages. Insert a photo, or a video MP4 / WebM up to 100 MB. The photo is the poster while a video loads or if it can't play. Uploaded images are converted to optimized WebP."
+                      : "Optional page-specific hero, shared across languages. Built-in pages show a neutral header when this is empty; uploaded images are converted to optimized WebP."}
                   </AdminHelp>
                 </div>
-                <ImageFileField
-                  name="heroImageFile"
-                  currentImageUrl={content.heroImage}
-                  currentImageAlt={draft.heroImageAlt || (isHomePage ? "Home hero" : `${page.title} hero`)}
-                  currentImageLabel="Current hero image"
-                  previewAspect="photo"
-                  removeFieldName="removeHeroImage"
-                />
+                {isHomePage || isAboutPage ? (
+                  <AdminMediaField
+                    photoName="heroImageFile"
+                    videoUrlName="heroVideo"
+                    removeVideoFieldName="removeHeroVideo"
+                    removePhotoFieldName="removeHeroImage"
+                    currentVideoUrl={content.heroVideo}
+                    currentPhotoUrl={content.heroImage}
+                    photoAlt={draft.heroImageAlt || (isHomePage ? "Home hero" : `${page.title} hero`)}
+                    allowPhoto
+                    onPendingVideoChange={(file) => {
+                      heroVideoFileRef.current = file;
+                    }}
+                    onVideoPresenceChange={setHeroHasVideo}
+                  />
+                ) : (
+                  <ImageFileField
+                    name="heroImageFile"
+                    currentImageUrl={content.heroImage}
+                    currentImageAlt={draft.heroImageAlt || `${page.title} hero`}
+                    currentImageLabel="Current hero image"
+                    previewAspect="photo"
+                    removeFieldName="removeHeroImage"
+                  />
+                )}
                 <AdminTextField
-                  label="Hero image alt text"
+                  label="Alt text"
                   value={draft.heroImageAlt}
                   onChange={(event) => updateField("heroImageAlt", event.target.value)}
                   help={<AdminHelp>{isHomePage ? "Describes the hero still for screen readers in the active language. The image file itself is shared across languages." : "Describes the hero photo for screen readers in the active language. The image file itself is shared across languages."}</AdminHelp>}
@@ -1566,6 +1641,15 @@ export function PageEditor({
         </div>
       </AdminEditorShell>
       {leaveModal}
+
+      {uploadProgress !== null ? (
+        <div className="grid gap-2">
+          <p className="adm-media-field__note">Uploading video… {uploadProgress}%</p>
+          <AdminButton type="button" variant="ghost" onClick={() => uploadAbortRef.current?.abort()}>
+            Cancel
+          </AdminButton>
+        </div>
+      ) : null}
 
       <AdminConfirmModal
         open={confirmOpen}

@@ -50,7 +50,7 @@ cases that need a real browser remain as e2e work.
 | ID | Scenario | Type | Prio | Layer | Notes |
 |----|----------|------|------|-------|-------|
 | AUTH-01 | Guest visiting `/admin` redirects to `/admin/login?redirectTo=%2Fadmin` | positive | P1 | ✔ E2E | `admin-auth.spec.ts`. |
-| AUTH-02 | Guest visiting **any** nested admin route redirects with the right `redirectTo` | positive | P1 | **E2E** | Loop a route table: `/admin/products`, `/admin/collections/new`, `/admin/pages/new`, `/admin/videos`, `/admin/account`. `proxy.ts` sets `redirectTo` + `synarava-admin-return-to`; layout recovers the path from `x-pathname` when a signed-but-expired session cookie slips past the edge guard. |
+| AUTH-02 | Guest visiting **any** nested admin route redirects with the right `redirectTo` | positive | P1 | **E2E** | Loop a route table: `/admin/products`, `/admin/collections/new`, `/admin/pages/new`, `/admin/shared`, `/admin/account`. `proxy.ts` sets `redirectTo` + `synarava-admin-return-to`; layout recovers the path from `x-pathname` when a signed-but-expired session cookie slips past the edge guard. |
 | AUTH-03 | Valid credentials land on `/admin` | positive | P1 | ✔ E2E | `admin-auth.spec.ts`. |
 | AUTH-04 | Wrong password shows "Incorrect admin credentials.", no session | negative | P1 | ✔ action | `login/__tests__/actions.test.ts` + `admin-session.test.ts`. |
 | AUTH-05 | Wrong username gives the *same* generic error (no enumeration) | negative | P2 | ✔ action | Same files; assertion is that both paths return one message. |
@@ -81,7 +81,7 @@ long-lived-tab recovery path in AUTH-20.
 | UI-02 | Topbar stays pinned while the page scrolls | positive | P3 | ✔ E2E | Same. |
 | UI-03 | No horizontal overflow on `/admin/products` at 778px | positive | P3 | ✔ E2E | Same. |
 | UI-04 | ~~Open-issue counter~~ | — | — | — | **Retired:** Problems / AdminIssue removed from admin. |
-| UI-05 | Mobile menu exposes every nav item, theme toggle, logout | positive | P3 | **E2E** | Nav is `Overview, Pages, Shared, Cart & account, Customer account, Meta, Videos, Catalog, Collections, Localization, Infrastructure, Account` (`admin-nav-config.ts`). Home and About are edited under Pages. |
+| UI-05 | Mobile menu exposes every nav item, theme toggle, logout | positive | P3 | **E2E** | Nav is `Overview, Pages, Shared, Cart & account, Customer account, Meta, Catalog, Collections, Localization, Infrastructure, Account` (`admin-nav-config.ts`). Home and About are edited under Pages. Fit film is edited under Shared. |
 | UI-06 | Theme toggle switches and persists across navigation | positive | P3 | **E2E** | |
 | UI-07 | Dashboard tiles reflect actual counts | positive | P2 | **E2E** | **There are exactly three tiles: Pages, Products, Collections.** Categories/Tags tiles were removed with those sections. Status row also shows Products live/draft, Collections live, active locale (`EN`). |
 
@@ -279,21 +279,21 @@ and SYNC-16 asserts that state is handled gracefully.
 | PAGE-12 | Hero image upload then removal round-trips | edge | P3 | **E2E** | |
 | PAGE-13 | After scrolling a page editor to the bottom, Save stays inside the viewport at 390 and 1440 | positive | P1 | **E2E** | `e2e/admin-pages.spec.ts`. |
 
-## 12. Videos (`e2e/admin-videos.spec.ts`)
+## 12. Videos (`e2e/admin-home-video.spec.ts`)
 
-Server-mediated multipart uploads (`POST /admin/api/videos` → S3). For CI,
-mock `/admin/api/videos` rather than moving real megabytes.
+Videos are inserted on the page card. Save uploads through `POST /admin/api/videos`,
+then the page action stores the URL. `/admin/videos` redirects to `/admin/pages`.
 
 | ID | Scenario | Type | Prio | Layer | Notes |
 |----|----------|------|------|-------|-------|
-| VID-01 | Valid MP4 <100 MB uploads through the app | positive | P1 | **E2E** | |
-| VID-02 | Valid WebM uploads | positive | P2 | **E2E** | |
-| VID-03 | Multiple slots in one submit report uploaded count | positive | P2 | **E2E** | |
-| VID-04 | No file and no remove → removal/upload prompt | negative | P2 | **render** | Pure client check before any network call. |
+| VID-01 | Valid MP4 <100 MB uploads through the app | positive | P1 | **E2E** | Home Main photo card → Save → home hero video. |
+| VID-02 | Valid WebM uploads | positive | P2 | **action** | `POST /admin/api/videos` accepts WebM. |
+| VID-03 | Upload writes the file only; page save stores the URL | positive | P2 | **action** | Upload route no longer writes page content. |
+| VID-04 | Remove stays reversible until Save | negative | P2 | **render** | `AdminMediaField` shows Undo. |
 | VID-05 | Unsupported format (`.mov`) rejected **server-side** | negative | P2 | **action** | Test MIME/extension resolution, not the picker's `accept` attribute. |
 | VID-06 | File >100 MB rejected | negative | P2 | **action** | Fabricate `size` on a File; don't generate 100 MB. |
-| VID-07 | Replacing a slot updates preview and stored URL | positive | P2 | **E2E** | |
-| VID-08 | Remove current video clears slot and restores hero image | positive | P1 | **E2E** | Toggle remove → Save; assert empty slot + storefront image. |
+| VID-07 | Replacing a video updates preview and stored URL | positive | P2 | **action** | Old file deletes only after page save succeeds. |
+| VID-08 | Remove current video restores the hero photo | positive | P1 | **E2E** | Remove → Save → home shows the photo. |
 
 ## 13. Issues / QA scan (`e2e/admin-issues.spec.ts`)
 
