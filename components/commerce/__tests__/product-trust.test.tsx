@@ -18,16 +18,17 @@ describe("ProductTrust", () => {
     expect(steelFacts(facts({ material: "100% cotton thread" }))).toEqual({ grade: null, karat: null });
   });
 
-  it("promises free shipping to Portugal only, and only as Shopify charges it", () => {
+  it("promises free shipping only as Shopify charges it, naming no country", () => {
     const product = piece({ metal: "304L stainless steel" });
     const { rerender, container } = render(
       <ProductTrust product={product} freeShippingMinimum={{ amount: "0.01", currencyCode: "EUR" }} />,
     );
-    expect(screen.getByText("Portugal")).toBeInTheDocument();
-    expect(container).not.toHaveTextContent(/Spain|guarantee|warranty/i);
+    expect(screen.getByText("Free shipping")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Portugal|Spain|guarantee|warranty|Orders from/i);
 
     rerender(<ProductTrust product={product} freeShippingMinimum={{ amount: "49.00", currencyCode: "EUR" }} />);
-    expect(screen.getByText(/^Portugal from .*49/)).toBeInTheDocument();
+    expect(screen.getByText(/^Orders from .*49/)).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Portugal/);
 
     rerender(<ProductTrust product={product} freeShippingMinimum={null} />);
     expect(screen.queryByText("Free shipping")).not.toBeInTheDocument();

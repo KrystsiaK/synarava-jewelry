@@ -460,8 +460,7 @@
     "aboutPiece": "À propos de la pièce",
     "trust": {
       "freeShipping": "Livraison gratuite",
-      "portugal": "Portugal",
-      "portugalFrom": "Portugal, dès {amount}",
+      "ordersFrom": "Commandes dès {amount}",
       "returnDays": "sous 14 jours",
       "steel": "Acier {grade}",
       "goldPlated": "plaqué or {karat}"
