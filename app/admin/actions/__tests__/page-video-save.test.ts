@@ -166,6 +166,19 @@ describe("savePageAction video fields", () => {
     expect(mocks.send.mock.calls[0]?.[0]?.input?.Key).toBe(previousKey);
   });
 
+  it("keeps a successful save when unused-file cleanup fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.send.mockRejectedValue(new Error("storage down"));
+
+    const result = await savePageAction(homeForm({ heroVideo: nextVideo }));
+
+    expect(result.success).toBe("Page updated.");
+    expect(result.error).toBeUndefined();
+    expect(mocks.revalidatePath).toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("does not delete a replaced file that another page still uses", async () => {
     mocks.findManyPage.mockResolvedValue([
       { content: { heroVideo: previousVideo } },

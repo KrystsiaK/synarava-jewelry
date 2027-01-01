@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getS3PublicUrl } from "@/lib/s3";
 
 export const SITE_VIDEO_SETTING_KEY = "site-videos";
 
@@ -60,11 +61,12 @@ export function isVideoSlotName(value: string | undefined): value is SiteVideoSl
   return typeof value === "string" && value in siteVideoSlots;
 }
 
-/** Empty is allowed. Any other value must be our bucket URL for that slot. */
+/** Empty is allowed. Any other value must be this site's storage URL or `/media/` path for that slot. */
 export function isAllowedSiteVideoUrl(value: string, slot: SiteVideoSlot) {
   if (!value) return true;
   const key = siteVideoObjectKey(value);
-  return Boolean(key && key.startsWith(`uploads/videos/${slot}/`));
+  if (!key || !key.startsWith(`uploads/videos/${slot}/`)) return false;
+  return value === `/media/${key}` || value === getS3PublicUrl(key);
 }
 
 export function collectSiteVideoKeys(value: unknown) {

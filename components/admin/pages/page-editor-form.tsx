@@ -2,6 +2,7 @@
 /* eslint-disable no-restricted-syntax -- legacy admin form still uses raw/hidden inputs; migrate to synarava-cms in a dedicated PR */
 
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { FileText, Globe, Image as ImageIcon, Languages, PanelTop, Quote, Search, Type } from "lucide-react";
 import { stripVideoFiles, uploadSiteVideo } from "@/components/admin/shared/upload-site-video";
@@ -867,16 +868,21 @@ export function PageEditor({
       try {
         const pendingHero = heroVideoFileRef.current;
         const pendingMovement = movementVideoFileRef.current;
+        const photoInput = formRef.current?.elements.namedItem("heroImageFile");
+        const chosenPhoto = photoInput instanceof HTMLInputElement ? photoInput.files?.[0] : undefined;
+        if (chosenPhoto && chosenPhoto.size > 0) formData.set("heroImageFile", chosenPhoto);
         if (pendingHero || pendingMovement) {
           const abort = new AbortController();
           uploadAbortRef.current = abort;
-          setUploadProgress(0);
+          flushSync(() => setUploadProgress(0));
           if (pendingHero) {
             const uploaded = await uploadSiteVideo({
               file: pendingHero,
               slot: "pageHero",
               signal: abort.signal,
-              onProgress: ({ loaded, total }) => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0),
+              onProgress: ({ loaded, total }) => {
+                flushSync(() => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0));
+              },
             });
             formData.set("heroVideo", uploaded.url);
             formData.set("removeHeroVideo", "0");
@@ -888,7 +894,9 @@ export function PageEditor({
               file: pendingMovement,
               slot: "movementVideo",
               signal: abort.signal,
-              onProgress: ({ loaded, total }) => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0),
+              onProgress: ({ loaded, total }) => {
+                flushSync(() => setUploadProgress(total ? Math.round((loaded / total) * 100) : 0));
+              },
             });
             formData.set("movementVideo", uploaded.url);
             formData.set("removeMovementVideo", "0");
@@ -1084,6 +1092,14 @@ export function PageEditor({
         dirty={dirtyLocales.size > 0}
         onSave={requestSave}
         error={state.error}
+        saveNote={uploadProgress !== null ? (
+          <div className="grid gap-1">
+            <p className="adm-media-field__note">Uploading video… {uploadProgress}%</p>
+            <AdminButton type="button" variant="ghost" onClick={() => uploadAbortRef.current?.abort()}>
+              Cancel
+            </AdminButton>
+          </div>
+        ) : null}
         locales={
           <AdminLocaleTabs
             embedded
@@ -1642,15 +1658,6 @@ export function PageEditor({
       </AdminEditorShell>
       {leaveModal}
 
-      {uploadProgress !== null ? (
-        <div className="grid gap-2">
-          <p className="adm-media-field__note">Uploading video… {uploadProgress}%</p>
-          <AdminButton type="button" variant="ghost" onClick={() => uploadAbortRef.current?.abort()}>
-            Cancel
-          </AdminButton>
-        </div>
-      ) : null}
-
       <AdminConfirmModal
         open={confirmOpen}
         title={`Save ${page.title}`}
@@ -1658,7 +1665,16 @@ export function PageEditor({
         confirmLabel="Save page"
         pending={isPending}
         onCancel={() => setConfirmOpen(false)}
-        onConfirm={() => formRef.current?.requestSubmit()}
+        onConfirm={() => {
+          // React form actions commit state only after the action finishes.
+          // https://react.dev/reference/react-dom/components/form
+          // https://github.com/facebook/react/issues/29590
+          flushSync(() => {
+            setConfirmOpen(false);
+            if (heroVideoFileRef.current || movementVideoFileRef.current) setUploadProgress(0);
+          });
+          formRef.current?.requestSubmit();
+        }}
       />
 
       {staleDeployment ? (

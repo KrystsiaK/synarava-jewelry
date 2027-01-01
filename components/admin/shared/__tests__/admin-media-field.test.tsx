@@ -32,8 +32,30 @@ describe("AdminMediaField", () => {
     expect(input.accept).toMatch(/video|mp4|webm/);
     expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
-    expect(document.querySelector('[data-component="ImageFileField"]')).not.toBeNull();
-    expect(document.querySelector('[data-component="AdminVideoField"]')).not.toBeNull();
+    expect(document.querySelector('[data-component="ImageFileField"]')).toBeNull();
+    expect(document.querySelector('[data-component="AdminVideoField"]')).toBeNull();
+    expect(document.querySelector('[aria-hidden="true"] button')).toBeNull();
+  });
+
+  it("keeps a chosen photo when a video is chosen afterwards", async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <AdminMediaField
+          photoName="heroImageFile"
+          videoUrlName="heroVideo"
+          allowPhoto
+        />
+      </form>,
+    );
+
+    const picker = document.querySelector('[data-component="AdminMediaField"] input[type="file"]:not([name])') as HTMLInputElement;
+    await user.upload(picker, new File(["photo"], "hero.webp", { type: "image/webp" }));
+    await user.upload(picker, new File(["video"], "hero.mp4", { type: "video/mp4" }));
+
+    const photoInput = document.querySelector('input[name="heroImageFile"]') as HTMLInputElement;
+    expect(photoInput.files?.[0]?.name).toBe("hero.webp");
+    expect(screen.getByText("Shown while the video loads or if it can't play")).toBeInTheDocument();
   });
 
   it("shows a video preview with poster controls after a video is chosen", async () => {

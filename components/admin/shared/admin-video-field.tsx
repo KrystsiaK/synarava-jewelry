@@ -12,15 +12,9 @@ import type { AdminFieldOwner } from "@/components/admin/shared/ownership-label"
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/ui";
 import { AdminButton } from "@/components/synarava-cms";
+import { formatMediaFileSize } from "@/components/admin/shared/media-file";
 
 const DEFAULT_ACCEPT = "video/mp4,video/webm,application/mp4,.mp4,.webm,.m4v";
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const kilobytes = bytes / 1024;
-  if (kilobytes < 1024) return `${kilobytes.toFixed(1)} KB`;
-  return `${(kilobytes / 1024).toFixed(1)} MB`;
-}
 
 function isVideoFile(file: File) {
   return file.type.startsWith("video/")
@@ -148,7 +142,7 @@ export function AdminVideoControl({
             <p className="adm-label">Selected video</p>
             <div className="flex items-center gap-2">
               <p className="text-xs" style={{ color: "var(--adm-muted)" }}>
-                {formatFileSize(selectedFile.size)}
+                {formatMediaFileSize(selectedFile.size)}
               </p>
               <Tooltip content="Clear selected video">
                 <AdminButton variant="ghost" className="adm-icon-btn" aria-label="Clear selected video" disabled={disabled} onClick={clearSelectedFile}>

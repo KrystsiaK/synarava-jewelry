@@ -733,7 +733,14 @@ export async function savePageAction(formData: FormData): Promise<PageActionStat
 
   const nextKeys = collectSiteVideoKeys(pageData.content);
   const releasedKeys = [...collectSiteVideoKeys(existingContent)].filter((key) => !nextKeys.has(key));
-  await releaseUnusedSiteVideos(releasedKeys);
+  try {
+    await releaseUnusedSiteVideos(releasedKeys);
+  } catch (error) {
+    console.error("Site video cleanup failed after page save", {
+      slug,
+      message: error instanceof Error ? error.message : "Unknown storage error",
+    });
+  }
 
   revalidateStorefront();
   // Home lives at `/{locale}`, not `/{locale}/home`.

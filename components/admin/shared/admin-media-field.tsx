@@ -4,44 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 
 import { AdminButton } from "@/components/admin/shared/admin-button";
-import { AdminVideoField } from "@/components/admin/shared/admin-video-field";
-import { ImageFileField } from "@/components/admin/shared/image-file-field";
+import {
+  assignInputFile,
+  formatMediaDuration,
+  formatMediaFileSize,
+  revokeMediaPreview,
+} from "@/components/admin/shared/media-file";
 import { resolveSiteVideoMimeType } from "@/lib/media/video-mime";
 
 const MEDIA_ACCEPT = "image/*,video/mp4,video/webm,application/mp4,.mp4,.webm,.m4v";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const kilobytes = bytes / 1024;
-  if (kilobytes < 1024) return `${kilobytes.toFixed(1)} KB`;
-  return `${(kilobytes / 1024).toFixed(1)} MB`;
-}
-
-function formatDuration(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "";
-  const whole = Math.round(seconds);
-  const minutes = Math.floor(whole / 60);
-  const rest = String(whole % 60).padStart(2, "0");
-  return `${minutes}:${rest}`;
-}
-
 function isVideoFile(file: File) {
   return Boolean(resolveSiteVideoMimeType({ mimeType: file.type, filename: file.name }));
-}
-
-function revokePreview(url: string) {
-  if (url && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
-}
-
-function assignFile(input: HTMLInputElement | null, file: File | null) {
-  if (!input) return;
-  if (typeof DataTransfer === "function") {
-    const transfer = new DataTransfer();
-    if (file) transfer.items.add(file);
-    input.files = transfer.files;
-  }
-  input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 export type AdminMediaFieldProps = {
@@ -58,8 +33,8 @@ export type AdminMediaFieldProps = {
 };
 
 /**
- * One photo-or-video card. Photos still go through ImageFileField; videos stay
- * off the named form fields and are uploaded on Save through /admin/api/videos.
+ * One photo-or-video card. A chosen photo stays on the named file input.
+ * A video file stays off the form and is uploaded on Save through /admin/api/videos.
  */
 export function AdminMediaField({
   photoName,
@@ -82,8 +57,7 @@ export function AdminMediaField({
   const [removePhoto, setRemovePhoto] = useState(false);
   const [chooseError, setChooseError] = useState("");
   const mediaInputRef = useRef<HTMLInputElement>(null);
-  const photoHostRef = useRef<HTMLDivElement>(null);
-  const videoHostRef = useRef<HTMLDivElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const photoPreviewRef = useRef("");
   const videoPreviewRef = useRef("");
 
@@ -94,7 +68,7 @@ export function AdminMediaField({
   const videoSrc = videoPreview || (!pendingVideo && !removeVideo ? savedVideo : "");
   const photoSrc = photoPreview || (!pendingPhoto && !removePhoto ? savedPhoto : "");
   const submittedVideoUrl = removeVideo && !pendingVideo ? "" : savedVideo;
-  const sizeLabel = pendingVideo ? formatFileSize(pendingVideo.size) : "";
+  const sizeLabel = pendingVideo ? formatMediaFileSize(pendingVideo.size) : "";
   const badge = ["Video", durationLabel, sizeLabel].filter(Boolean).join(" · ");
 
   useEffect(() => {
@@ -102,38 +76,15 @@ export function AdminMediaField({
   }, [onVideoPresenceChange, showingVideo]);
 
   useEffect(() => {
-    const input = photoHostRef.current?.querySelector<HTMLInputElement>(`input[name="${photoName}"]`) ?? null;
-    if (!input) return;
-
-    function handlePhotoChange() {
-      const file = input?.files?.[0] ?? null;
-      setPendingPhoto(file);
-      setPhotoPreviewUrl(file);
-      if (file) setRemovePhoto(false);
-    }
-
-    input.addEventListener("change", handlePhotoChange);
-    return () => input.removeEventListener("change", handlePhotoChange);
-  }, [photoName, savedPhoto]);
-
-  useEffect(() => {
     return () => {
-      revokePreview(photoPreviewRef.current);
-      revokePreview(videoPreviewRef.current);
+      revokeMediaPreview(photoPreviewRef.current);
+      revokeMediaPreview(videoPreviewRef.current);
     };
   }, []);
 
-  function photoInput() {
-    return photoHostRef.current?.querySelector<HTMLInputElement>(`input[name="${photoName}"]`) ?? null;
-  }
-
-  function videoInput() {
-    return videoHostRef.current?.querySelector<HTMLInputElement>('input[type="file"]') ?? null;
-  }
-
   function setPhotoPreviewUrl(file: File | null) {
     if (photoPreviewRef.current) {
-      revokePreview(photoPreviewRef.current);
+      revokeMediaPreview(photoPreviewRef.current);
       photoPreviewRef.current = "";
     }
     if (!file) {
@@ -147,7 +98,7 @@ export function AdminMediaField({
 
   function setVideoPreviewUrl(file: File | null) {
     if (videoPreviewRef.current) {
-      revokePreview(videoPreviewRef.current);
+      revokeMediaPreview(videoPreviewRef.current);
       videoPreviewRef.current = "";
     }
     setDurationLabel("");
@@ -165,14 +116,13 @@ export function AdminMediaField({
     setVideoPreviewUrl(file);
     if (file) setRemoveVideo(false);
     onPendingVideoChange?.(file);
-    assignFile(videoInput(), file);
   }
 
   function choosePendingPhoto(file: File | null) {
     setPendingPhoto(file);
     setPhotoPreviewUrl(file);
     if (file) setRemovePhoto(false);
-    assignFile(photoInput(), file);
+    assignInputFile(photoInputRef.current, file);
   }
 
   function onChooseFile(file: File | null) {
@@ -184,7 +134,6 @@ export function AdminMediaField({
         setChooseError(`“${file.name}” must be 100 MB or smaller. Nothing changed.`);
         return;
       }
-      choosePendingPhoto(null);
       choosePendingVideo(file);
       return;
     }
@@ -201,12 +150,6 @@ export function AdminMediaField({
     mediaInputRef.current?.click();
   }
 
-  function clickPhotoAction(label: string) {
-    const button = [...(photoHostRef.current?.querySelectorAll("button") ?? [])]
-      .find((node) => node.textContent?.trim() === label);
-    button?.click();
-  }
-
   function removeMedia() {
     if (showingVideo) {
       choosePendingVideo(null);
@@ -215,18 +158,12 @@ export function AdminMediaField({
       return;
     }
     choosePendingPhoto(null);
-    if (savedPhoto) {
-      setRemovePhoto(true);
-      clickPhotoAction("Remove");
-    }
+    if (savedPhoto) setRemovePhoto(true);
   }
 
   function undoRemove() {
     setRemoveVideo(false);
-    if (removePhoto) {
-      setRemovePhoto(false);
-      clickPhotoAction("Undo remove");
-    }
+    setRemovePhoto(false);
   }
 
   const pendingRemove = (removeVideo && !pendingVideo) || (!showingVideo && removePhoto && !pendingPhoto);
@@ -252,23 +189,22 @@ export function AdminMediaField({
       ) : null}
 
       {allowPhoto && photoName ? (
-        <div ref={photoHostRef} className="sr-only" aria-hidden="true">
-          <ImageFileField
+        <>
+          <input
+            ref={photoInputRef}
+            type="file"
             name={photoName}
-            currentImageUrl={savedPhoto || null}
-            currentImageAlt={photoAlt}
-            removeFieldName={removePhotoFieldName}
-            previewAspect="photo"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Image file"
+            onChange={(event) => {
+              choosePendingPhoto(event.target.files?.[0] ?? null);
+            }}
           />
-        </div>
+          <input type="hidden" name={removePhotoFieldName} value={removePhoto && !pendingPhoto ? "1" : "0"} />
+        </>
       ) : null}
-      <div ref={videoHostRef} className="sr-only" aria-hidden="true">
-        <AdminVideoField
-          name={`${videoUrlName}File`}
-          currentVideoUrl={savedVideo || null}
-          disabled
-        />
-      </div>
 
       <div
         className="adm-media-field__frame"
@@ -293,7 +229,7 @@ export function AdminMediaField({
               playsInline
               preload="metadata"
               onLoadedMetadata={(event) => {
-                const label = formatDuration(event.currentTarget.duration);
+                const label = formatMediaDuration(event.currentTarget.duration);
                 if (label) setDurationLabel(label);
               }}
             />
@@ -346,7 +282,7 @@ export function AdminMediaField({
               ? "Shown while the video loads or if it can't play"
               : "Add a photo — shown while the video loads or if it can't play. You can add one now."}
           </p>
-          <AdminButton variant="ghost" onClick={() => photoInput()?.click()}>
+          <AdminButton variant="ghost" onClick={() => photoInputRef.current?.click()}>
             Change
           </AdminButton>
         </div>

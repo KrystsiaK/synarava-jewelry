@@ -36,7 +36,16 @@ describe("isAllowedSiteVideoUrl", () => {
     expect(isAllowedSiteVideoUrl(hero, "pageHero")).toBe(true);
     expect(isAllowedSiteVideoUrl(hero, "braceletFilm")).toBe(false);
     expect(isAllowedSiteVideoUrl("https://evil.example/clip.mp4", "pageHero")).toBe(false);
+    expect(isAllowedSiteVideoUrl("https://evil.example/uploads/videos/pageHero/a.mp4", "pageHero")).toBe(false);
     expect(isAllowedSiteVideoUrl("", "pageHero")).toBe(true);
+  });
+
+  it("accepts only the proxied path or this site's storage URL", async () => {
+    const { getS3PublicUrl } = await import("@/lib/s3");
+    const key = "uploads/videos/pageHero/a.mp4";
+    expect(isAllowedSiteVideoUrl(`/media/${key}`, "pageHero")).toBe(true);
+    expect(isAllowedSiteVideoUrl(getS3PublicUrl(key), "pageHero")).toBe(true);
+    expect(isAllowedSiteVideoUrl(`https://cdn.example.com/${key}`, "pageHero")).toBe(false);
   });
 });
 

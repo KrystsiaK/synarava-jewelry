@@ -260,8 +260,9 @@ import { AdminMediaField } from "@/components/synarava-cms";
 ```
 
 - One choose/drop control. File type decides photo or video.
-- Built from `ImageFileField` and `AdminVideoField`. Photos still submit through `ImageFileField`. A video file never enters the page Server Action; Save uploads it to `/admin/api/videos` and stores the URL.
+- The card owns the named photo file input. Choosing a video keeps a photo that is already selected. A video file never enters the page Server Action; Save uploads it to `/admin/api/videos` and stores the URL.
 - Remove stays reversible until Save.
+- Accepted video URLs are this site's storage URL from `getS3PublicUrl` or the proxied `/media/uploads/videos/` path.
 
 ### Checkbox
 

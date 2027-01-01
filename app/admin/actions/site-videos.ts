@@ -40,7 +40,13 @@ export async function saveFitFilmAction(formData: FormData): Promise<FitFilmActi
 
   const nextKeys = collectSiteVideoKeys(next);
   const releasedKeys = [...collectSiteVideoKeys(previous)].filter((key) => !nextKeys.has(key));
-  await releaseUnusedSiteVideos(releasedKeys);
+  try {
+    await releaseUnusedSiteVideos(releasedKeys);
+  } catch (error) {
+    console.error("Site video cleanup failed after fit film save", {
+      message: error instanceof Error ? error.message : "Unknown storage error",
+    });
+  }
 
   revalidateStorefront();
   revalidatePath("/admin/shared");

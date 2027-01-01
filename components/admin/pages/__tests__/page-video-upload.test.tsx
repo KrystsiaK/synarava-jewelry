@@ -72,4 +72,64 @@ describe("PageEditor video upload on save", () => {
     expect(container.querySelector('input[name="heroVideo"]')).toHaveAttribute("value", currentVideo);
     expect(screen.getByText(/nothing changed/i)).toBeInTheDocument();
   });
+
+  it("closes the confirmation dialog before upload and keeps Cancel available", async () => {
+    const user = userEvent.setup();
+    let finishUpload: ((value: { url: string }) => void) | undefined;
+    mocks.uploadSiteVideo.mockImplementation(() => new Promise((resolve) => {
+      finishUpload = resolve;
+    }));
+    mocks.savePageAction.mockResolvedValue({ success: "Page updated.", page: homePage() });
+    render(<PageEditor page={homePage()} />);
+
+    const input = document.querySelector('[data-component="AdminMediaField"] input[type="file"]') as HTMLInputElement;
+    await user.upload(input, new File(["fake-video"], "hero.mp4", { type: "video/mp4" }));
+    await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
+    await user.click((await screen.findAllByRole("button", { name: "Save page" })).at(-1)!);
+
+    await waitFor(() => {
+      expect(mocks.uploadSiteVideo).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(screen.getByText(/Uploading video/)).toBeInTheDocument();
+
+    finishUpload?.({ url: "/media/uploads/videos/pageHero/new-hero.mp4" });
+    await waitFor(() => {
+      expect(mocks.savePageAction).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps a chosen photo and a chosen video on save", async () => {
+    const user = userEvent.setup();
+    mocks.uploadSiteVideo.mockResolvedValue({ url: "/media/uploads/videos/pageHero/new-hero.mp4" });
+    mocks.savePageAction.mockImplementation(async (formData: FormData) => ({
+      success: "Page updated.",
+      page: {
+        ...homePage(),
+        content: {
+          heroVideo: String(formData.get("heroVideo") ?? ""),
+          heroImage: "/media/uploads/pages/new-hero.webp",
+        },
+      },
+    }));
+    render(<PageEditor page={{ ...homePage(), content: { heroImage: "", heroVideo: "" } }} />);
+
+    const picker = document.querySelector('[data-component="AdminMediaField"] input[type="file"]') as HTMLInputElement;
+    await user.upload(picker, new File(["photo"], "hero.webp", { type: "image/webp" }));
+    await user.upload(picker, new File(["fake-video"], "hero.mp4", { type: "video/mp4" }));
+    await user.click(screen.getAllByRole("button", { name: "Save page" })[0]);
+    await user.click((await screen.findAllByRole("button", { name: "Save page" })).at(-1)!);
+
+    await waitFor(() => {
+      expect(mocks.savePageAction).toHaveBeenCalled();
+    });
+    const submitted = mocks.savePageAction.mock.calls[0]?.[0] as FormData;
+    const photo = submitted.get("heroImageFile");
+    expect(photo).toBeInstanceOf(File);
+    expect((photo as File).name).toBe("hero.webp");
+    expect(submitted.get("heroVideo")).toBe("/media/uploads/videos/pageHero/new-hero.mp4");
+  });
 });
