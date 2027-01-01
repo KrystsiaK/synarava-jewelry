@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type NodeProps, type NodeTypes } from "@xyflow/react";
+import { BaseEdge, Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, getSmoothStepPath, useNodesState, useReactFlow, useStore, type EdgeProps, type EdgeTypes, type NodeProps, type NodeTypes } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import { MissionControlMobileList } from "@/components/admin/mission-control/mission-control-mobile-list";
@@ -14,9 +14,9 @@ import type { ServiceFlowStatusRecord, ServiceNodeStatusRecord } from "@/lib/mis
 import type { MissionControlEnvironment, MissionControlWiringConfig } from "@/lib/mission-control/wiring";
 
 function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) {
-  const title = data.label.split(" · ")[0];
+  const title = data.label;
   return <>
-    <div className="mc-group-header"><strong>{title}</strong><span>{data.count} nodes</span>{data.level !== "unknown" ? <MissionControlStatusMark level={data.level} compact /> : <span>Reference</span>}</div>
+    <div className="mc-group-header"><strong>{title}</strong>{data.level !== "unknown" ? <MissionControlStatusMark level={data.level} compact /> : null}</div>
     {data.onGroupResize ? <NodeResizeControl
       className="mc-group-resize"
       position="bottom-right"
@@ -27,7 +27,17 @@ function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) 
   </>;
 }
 
+function MissionControlEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, markerEnd, style, data }: EdgeProps<MissionControlCanvasEdge>) {
+  const [path, labelX, labelY] = getSmoothStepPath({
+    sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition,
+    borderRadius: 8,
+    centerY: data?.crossGroup ? data.routeY : undefined,
+  });
+  return <BaseEdge id={id} path={path} label={label} labelX={labelX} labelY={data?.crossGroup && data.routeY ? data.routeY : labelY} markerEnd={markerEnd} style={style} />;
+}
+
 const NODE_TYPES: NodeTypes = { missionControl: MissionControlStatusNode, group: MissionControlGroupNode };
+const EDGE_TYPES: EdgeTypes = { missionControl: MissionControlEdge };
 export type MissionControlCanvasLayout = "auto" | "graph" | "list";
 
 export type MissionControlCanvasProps = {
@@ -63,7 +73,10 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const flow = useReactFlow();
   const [renderedNodes, setRenderedNodes, onNodesChange] = useNodesState(nodes);
   const [hoveredNodeKey, setHoveredNodeKey] = useState<string | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
+    () => new Set(config.groups.map((group) => group.key)),
+  );
   const dragOrigin = useRef(new Map<string, { x: number; y: number }>());
   const previousFitNonce = useRef(fitNonce);
   const renderedEdges = useMemo(() => edges.map((edge) => ({ ...edge, animated: Boolean(edge.animated) && !reduceMotion })), [edges, reduceMotion]);
@@ -82,6 +95,23 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
     return result;
   }, [edges, emphasisKey]);
 
+  // The node panel narrows the pane: keep the zoom and height, slide the selected node to the middle.
+  const paneWidth = useStore((state) => state.width);
+  const selectedRef = useRef(selectedNodeKey);
+  useEffect(() => { selectedRef.current = selectedNodeKey; }, [selectedNodeKey]);
+  useEffect(() => {
+    if (!paneWidth) return;
+    const duration = reduceMotion ? 0 : 320;
+    const node = selectedRef.current ? flow.getInternalNode(selectedRef.current) : undefined;
+    if (!node) {
+      void flow.fitView({ duration, padding: 0.03 });
+      return;
+    }
+    const { y, zoom } = flow.getViewport();
+    const center = node.internals.positionAbsolute.x + (node.measured.width ?? 0) / 2;
+    void flow.setViewport({ x: paneWidth / 2 - center * zoom, y, zoom }, { duration });
+  }, [paneWidth, flow, reduceMotion]);
+
   useEffect(() => setRenderedNodes(nodes), [nodes, setRenderedNodes]);
   useEffect(() => {
     if (!resetNonce) return;
@@ -91,10 +121,8 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   useEffect(() => {
     const explicitFit = fitNonce !== previousFitNonce.current;
     previousFitNonce.current = fitNonce;
-    const liveGroups = config.groups
-      .filter((group) => config.nodes.some((node) => node.group === group.key && node.kind === "live"))
-      .map((group) => ({ id: `group:${group.key}` }));
-    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.1, nodes: explicitFit ? undefined : liveGroups });
+    void explicitFit;
+    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.03 });
   }, [config, environment, fitNonce, flow, reduceMotion]);
   useEffect(() => {
     if (!focusNodeKey) return;
@@ -207,16 +235,18 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const visibleEdges = projectedEdges.filter((edge) => edge.source !== edge.target && visibleNodeKeys.has(edge.source) && visibleNodeKeys.has(edge.target)).map((edge) => {
     const highlighted = Boolean(emphasisKey && (edge.source === emphasisKey || edge.target === emphasisKey));
     const active = edge.data?.level === "warn" || edge.data?.level === "down" || edge.animated;
+    const showLabel = Boolean(edge.data?.crossGroup) && (highlighted || hoveredEdgeId === edge.id);
     const classes = [highlighted ? "is-highlighted" : emphasisKey ? "is-dimmed" : active ? "is-active" : "", edge.data?.crossGroup ? "is-cross-group" : ""].filter(Boolean).join(" ");
-    return { ...edge, label: highlighted || active || edge.data?.crossGroup ? edge.data?.busKey.replaceAll("_", " ") : undefined, className: classes || undefined };
+    return { ...edge, label: showLabel ? edge.data?.busKey.replaceAll("_", " ") : undefined, className: classes || undefined };
   });
 
   return (
     <div className="mc-canvas-graph" data-testid="mc-canvas-graph" data-reduced-motion={reduceMotion ? "true" : "false"}>
-      <ReactFlow nodes={visibleNodes} edges={visibleEdges} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange}
+      <ReactFlow nodes={visibleNodes} edges={visibleEdges} nodeTypes={NODE_TYPES} edgeTypes={EDGE_TYPES} onNodesChange={onNodesChange}
         onNodeDragStart={(_, node) => dragOrigin.current.set(node.id, node.position)} onNodeDrag={handleNodeDrag} onNodeDragStop={handleNodeDragStop}
         onNodeClick={(_, node) => { if (node.type === "group") { const key = String(node.data.group); setExpandedGroups((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; }); } else onSelectNode?.(node.id); }}
         onNodeMouseEnter={(_, node) => node.type === "missionControl" && setHoveredNodeKey(node.id)} onNodeMouseLeave={() => setHoveredNodeKey(null)}
+        onEdgeMouseEnter={(_, edge) => setHoveredEdgeId(edge.id)} onEdgeMouseLeave={() => setHoveredEdgeId(null)}
         nodesDraggable nodesConnectable={false} elementsSelectable edgesFocusable={false} nodesFocusable panOnDrag zoomOnScroll minZoom={0.4} maxZoom={1.5} proOptions={{ hideAttribution: false }}>
         <Controls showInteractive={false} />
       </ReactFlow>
@@ -234,5 +264,5 @@ export function MissionControlCanvas({ config, catalog, nodeStatuses = [], flowS
   const graphProps = { nodes, edges, config, environment, resetNonce, fitNonce, focusNodeKey, selectedNodeKey, onSelectNode };
   if (layout === "list") return <MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} />;
   if (layout === "graph") return <GraphPane {...graphProps} />;
-  return <div className="mc-canvas-auto" data-testid="mc-canvas-auto"><div className="lg:hidden"><MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} /></div><div className="mc-canvas-desktop hidden lg:block"><GraphPane {...graphProps} /></div></div>;
+  return <div className="mc-canvas-responsive" data-testid="mc-canvas-responsive"><div className="lg:hidden"><MissionControlMobileList nodes={nodes} edges={edges} onSelectNode={onSelectNode} /></div><div className="mc-canvas-desktop hidden lg:block"><GraphPane {...graphProps} /></div></div>;
 }

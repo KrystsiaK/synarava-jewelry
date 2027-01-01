@@ -58,6 +58,7 @@
    triage job. Still: no new tables, no new npm deps, no new process, no fix/
    restart buttons. Anything else outside §0 budget must be listed explicitly in
    the PR (“out of budget: X for Y”), never silent.
+3. **2026-12-31 — Status tab + Map layout** — default Status tab (summary, grouped list, shared panel) and a readable 4×2 Map; hub stays read-only.
 
 **Obsolete (do not follow):** “Clarity without API — don't pull.” Clarity has a
 Data Export API:

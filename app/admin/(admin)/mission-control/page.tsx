@@ -13,8 +13,6 @@ export default async function AdminMissionControlPage() {
       flowStatuses={snapshot.flowStatuses}
       nowMs={snapshot.nowMs}
       collectorCheckedAt={snapshot.collectorCheckedAt}
-      showPlaceholderNotice={snapshot.showPlaceholderNotice}
-      placeholderNodeKeys={snapshot.placeholderNodeKeys}
       liveEnvironment={isProductionDeployment() ? "production" : "staging"}
     />
   );

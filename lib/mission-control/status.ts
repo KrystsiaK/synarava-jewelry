@@ -124,18 +124,35 @@ export async function writeServiceNodeStatus(
   };
 }
 
-/** Read a flow status row by `busKey` (= SystemBinding.busKey). */
-export async function readServiceFlowStatus(
-  busKey: string,
-): Promise<ServiceFlowStatusRecord | null> {
-  const row = await db.serviceFlowStatus.findUnique({ where: { busKey } });
-  if (!row) return null;
+function flowRecord(row: {
+  busKey: string;
+  lastFlowAt: Date | null;
+  level: ServiceStatusLevel;
+  updatedAt: Date;
+}): ServiceFlowStatusRecord {
   return {
     busKey: row.busKey,
     lastFlowAt: row.lastFlowAt,
     level: row.level,
     updatedAt: row.updatedAt,
   };
+}
+
+/** Read a flow status row by `busKey` (= SystemBinding.busKey). */
+export async function readServiceFlowStatus(
+  busKey: string,
+): Promise<ServiceFlowStatusRecord | null> {
+  const row = await db.serviceFlowStatus.findUnique({ where: { busKey } });
+  if (!row) return null;
+  return flowRecord(row);
+}
+
+/** All stored flow rows. Empty when the collector has never written a flow. */
+export async function readAllServiceFlowStatuses(): Promise<
+  ServiceFlowStatusRecord[]
+> {
+  const rows = await db.serviceFlowStatus.findMany();
+  return rows.map(flowRecord);
 }
 
 /** Upsert a flow status row (collector write path). */

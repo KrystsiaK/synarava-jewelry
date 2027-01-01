@@ -1,17 +1,28 @@
 "use client";
 
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { BaseWidget } from "@synarava/shell-kit";
-import "@synarava/shell-kit/styles.css";
-import { CircleDashed, ExternalLink, Info, RadioTower } from "lucide-react";
+import { CircleDashed, Info } from "lucide-react";
 import { MissionControlStatusMark } from "@/components/admin/mission-control/mission-control-status-mark";
 import { ANALYTICS_NOT_CONNECTED_MESSAGE } from "@/lib/mission-control/analytics/types";
 import type { MissionControlCanvasNode } from "@/lib/mission-control/canvas-model";
-import { formatAdminDateTime } from "@/lib/format/admin-date";
+
+function MissionControlNodeHandles() {
+  return (
+    <>
+      <Handle id="in-left" type="target" position={Position.Left} isConnectable={false} aria-hidden="true" />
+      <Handle id="in-right" type="target" position={Position.Right} isConnectable={false} aria-hidden="true" />
+      <Handle id="in-top" type="target" position={Position.Top} isConnectable={false} aria-hidden="true" />
+      <Handle id="in-bottom" type="target" position={Position.Bottom} isConnectable={false} aria-hidden="true" />
+      <Handle id="out-left" type="source" position={Position.Left} isConnectable={false} aria-hidden="true" />
+      <Handle id="out-right" type="source" position={Position.Right} isConnectable={false} aria-hidden="true" />
+      <Handle id="out-top" type="source" position={Position.Top} isConnectable={false} aria-hidden="true" />
+      <Handle id="out-bottom" type="source" position={Position.Bottom} isConnectable={false} aria-hidden="true" />
+    </>
+  );
+}
 
 /**
- * Read-only React Flow node — color from status level; optional outbound link only.
- * Fix guidance is clipboard/link-only — never acts on a service.
+ * Compact read-only React Flow node. Names stay at least 12px so the map is readable.
  */
 export function MissionControlStatusNode({
   data,
@@ -19,8 +30,7 @@ export function MissionControlStatusNode({
   if (data.kind !== "live") {
     return (
       <div className="mc-node mc-node--reference" data-testid={`mc-node-${data.widgetKey}`} data-kind={data.kind} data-level={data.level}>
-        <Handle type="target" position={Position.Left} isConnectable={false} aria-hidden="true" />
-        <Handle type="source" position={Position.Right} isConnectable={false} aria-hidden="true" />
+        <MissionControlNodeHandles />
         <span className="mc-node__reference-icon">{data.kind === "info" ? <Info aria-hidden="true" /> : <CircleDashed aria-hidden="true" />}</span>
         <span className="mc-node__reference-name" title={data.label}>{data.label}</span>
       </div>
@@ -34,56 +44,20 @@ export function MissionControlStatusNode({
       data-accent={data.accentColor}
       data-kind={data.kind}
     >
-      <Handle type="target" position={Position.Left} isConnectable={false} aria-hidden="true" />
-      <Handle type="source" position={Position.Right} isConnectable={false} aria-hidden="true" />
-      <BaseWidget
-        className="mc-node__widget"
-        bodyClassName="mc-node__body"
-        contentPaddingClassName="p-3"
-        dataTestId={`mc-node-shell-${data.widgetKey}`}
-        identityVisibility="settings-only"
-        glassTransparency={0}
-        glassShineIntensity={0}
-      >
+      <MissionControlNodeHandles />
+      <div className="mc-node__live">
+        <MissionControlStatusMark
+          level={data.level}
+          compact
+          notConnected={data.message === ANALYTICS_NOT_CONNECTED_MESSAGE}
+        />
         <div className="mc-node__identity">
-          <span><RadioTower aria-hidden="true" />Live</span>
           <h3>{data.label}</h3>
+          <p className="mc-node__message" title={data.message ?? undefined}>
+            {data.message || "No status message"}
+          </p>
         </div>
-        <div className="mc-node__status-row">
-          <MissionControlStatusMark
-            level={data.level}
-            compact
-            notConnected={data.message === ANALYTICS_NOT_CONNECTED_MESSAGE}
-          />
-          {data.href ? (
-            <a
-              href={data.href}
-              className="mc-node__link nodrag nopan"
-              aria-label={
-                data.href.includes("analytics.google.com")
-                  ? "Открыть в Google Analytics"
-                  : `Open ${data.label}`
-              }
-              target={data.href.startsWith("http") ? "_blank" : undefined}
-              rel={data.href.startsWith("http") ? "noreferrer" : undefined}
-            >
-              <span>
-                {data.href.includes("analytics.google.com")
-                  ? "Открыть в Google Analytics"
-                  : "Open"}
-              </span>
-              <ExternalLink aria-hidden="true" />
-            </a>
-          ) : null}
-        </div>
-        <p className="mc-node__message" title={data.message ?? undefined}>
-          {data.message || "No status message"}
-        </p>
-        <div className="mc-node__live-meta">
-          {data.value ? <strong>{data.value}</strong> : <span>No value</span>}
-          <time dateTime={data.checkedAt ?? undefined}>{data.checkedAt ? `Updated ${formatAdminDateTime(data.checkedAt)}` : "Never updated"}</time>
-        </div>
-      </BaseWidget>
+      </div>
     </div>
   );
 }

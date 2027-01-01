@@ -11,6 +11,12 @@ import {
   LIVE_NODE_KEYS,
   PLACEHOLDER_NODE_KEYS,
 } from "@/lib/mission-control/live-snapshot";
+import {
+  ANALYTICS_SETUP_ENV_NAMES,
+  missingEnvNames,
+  TELEGRAM_SETUP_ENV_NAMES,
+  withMissingEnvCounters,
+} from "@/lib/mission-control/missing-keys";
 import { MISSION_CONTROL_NODE_CATALOG } from "@/lib/mission-control/node-catalog";
 import { getAnalyticsStatus } from "@/lib/mission-control/providers/analytics";
 import { getOrdersStatus } from "@/lib/mission-control/providers/orders";
@@ -132,10 +138,35 @@ export async function runCollectorOnce(
   ]);
 
   const liveNodes: ServiceNodeStatusRecord[] = [
-    siteHealth,
+    {
+      ...siteHealth,
+      counters: withMissingEnvCounters(
+        siteHealth.counters,
+        missingEnvNames(
+          {
+            TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
+            TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID,
+          },
+          TELEGRAM_SETUP_ENV_NAMES,
+        ),
+      ) as ServiceNodeStatusRecord["counters"],
+    },
     shopifySync,
     orders,
-    analytics,
+    {
+      ...analytics,
+      counters: withMissingEnvCounters(
+        analytics.counters,
+        missingEnvNames(
+          {
+            CLARITY_API_TOKEN: env.CLARITY_API_TOKEN,
+            GA_PROPERTY_ID: env.GA_PROPERTY_ID,
+            GA_SERVICE_ACCOUNT_JSON: env.GA_SERVICE_ACCOUNT_JSON,
+          },
+          ANALYTICS_SETUP_ENV_NAMES,
+        ),
+      ) as ServiceNodeStatusRecord["counters"],
+    },
   ];
   const nodesUpserted: string[] = [];
   const alertsSent: string[] = [];

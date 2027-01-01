@@ -27,4 +27,21 @@ describe("wiring-config fixHint / fixPrompt", () => {
       expect(node.provider).toBeUndefined();
     }
   });
+
+  it("gives every node an about sentence and setup steps for analytics and Telegram", () => {
+    for (const node of config.nodes) {
+      expect(node.about?.trim().length, `${node.widgetKey} about`).toBeGreaterThan(0);
+    }
+    const analytics = config.nodes.find((node) => node.widgetKey === "analytics");
+    const telegram = config.nodes.find((node) => node.widgetKey === "sku-telegram");
+    expect(analytics?.setup?.map((step) => step.envName).filter(Boolean)).toEqual([
+      "CLARITY_API_TOKEN",
+      "GA_PROPERTY_ID",
+      "GA_SERVICE_ACCOUNT_JSON",
+    ]);
+    expect(telegram?.setup?.map((step) => step.envName).filter(Boolean)).toEqual([
+      "TELEGRAM_BOT_TOKEN",
+      "TELEGRAM_CHAT_ID",
+    ]);
+  });
 });

@@ -3,13 +3,17 @@ import {
   ANALYTICS_NOT_CONNECTED_MESSAGE,
 } from "@/lib/mission-control/analytics/types";
 import {
-  MISSION_CONTROL_FLOW_STATUS_FIXTURES,
   MISSION_CONTROL_NODE_STATUS_FIXTURES,
 } from "@/lib/mission-control/fixtures";
+import {
+  readMissingEnvNames,
+  withMissingEnvCounters,
+} from "@/lib/mission-control/missing-keys";
 import { getOrdersStatus } from "@/lib/mission-control/providers/orders";
 import { getShopifySyncStatus } from "@/lib/mission-control/providers/shopify-sync";
 import { getSiteHealthStatus } from "@/lib/mission-control/providers/site-health";
 import {
+  readAllServiceFlowStatuses,
   readLatestCollectorCheckedAt,
   readServiceNodeStatus,
   type ServiceFlowStatusRecord,
@@ -64,11 +68,12 @@ export type MissionControlSnapshot = {
    * Null when the collector has never written — hub must treat as stale.
    */
   collectorCheckedAt: Date | null;
-  /** True while any catalog node still uses fixture/placeholder data. */
+  /** Always false on the live hub: placeholders are not given fixture statuses. */
   showPlaceholderNotice: boolean;
   placeholderNodeKeys: string[];
 };
 
+/** Kept for stories and unit tests. The live hub does not call this. */
 export function placeholderNodeStatusesFromFixtures(
   fixtures: readonly ServiceNodeStatusRecord[] = MISSION_CONTROL_NODE_STATUS_FIXTURES,
 ): ServiceNodeStatusRecord[] {
@@ -87,38 +92,56 @@ function awaitingAnalyticsCollector(now: Date): ServiceNodeStatusRecord {
   };
 }
 
+function mergeStoredMissingEnv(
+  live: ServiceNodeStatusRecord,
+  stored: ServiceNodeStatusRecord | null,
+): ServiceNodeStatusRecord {
+  const names = readMissingEnvNames(stored?.counters);
+  if (names === null) return live;
+  return {
+    ...live,
+    counters: withMissingEnvCounters(live.counters, names) as ServiceNodeStatusRecord["counters"],
+  };
+}
+
 /**
- * Merge request-time live providers, collector-persisted analytics, and
- * fixture placeholders. Hub never calls GA/Clarity from this path.
+ * Merge request-time live providers, collector-persisted analytics and
+ * missing-key names, and real flow rows. Hub never calls GA/Clarity.
  */
 export async function loadMissionControlSnapshot(
   now: Date = new Date(),
 ): Promise<MissionControlSnapshot> {
-  const [siteHealth, shopifySync, orders, analyticsStored, collectorCheckedAt] =
-    await Promise.all([
-      getSiteHealthStatus({ now }),
-      getShopifySyncStatus({ now }),
-      getOrdersStatus({ now }),
-      readServiceNodeStatus(ANALYTICS_NODE_KEY),
-      readLatestCollectorCheckedAt(LIVE_NODE_KEYS),
-    ]);
+  const [
+    siteHealth,
+    shopifySync,
+    orders,
+    analyticsStored,
+    siteHealthStored,
+    collectorCheckedAt,
+    flowStatuses,
+  ] = await Promise.all([
+    getSiteHealthStatus({ now }),
+    getShopifySyncStatus({ now }),
+    getOrdersStatus({ now }),
+    readServiceNodeStatus(ANALYTICS_NODE_KEY),
+    readServiceNodeStatus("site-health"),
+    readLatestCollectorCheckedAt(LIVE_NODE_KEYS),
+    readAllServiceFlowStatuses(),
+  ]);
 
   const analytics = analyticsStored ?? awaitingAnalyticsCollector(now);
-  const placeholders = placeholderNodeStatusesFromFixtures();
-  const placeholderNodeKeys = placeholders.map((row) => row.nodeKey);
 
   return {
     nodeStatuses: [
-      siteHealth,
+      mergeStoredMissingEnv(siteHealth, siteHealthStored),
       shopifySync,
       orders,
       analytics,
-      ...placeholders,
     ],
-    flowStatuses: MISSION_CONTROL_FLOW_STATUS_FIXTURES,
+    flowStatuses,
     nowMs: now.getTime(),
     collectorCheckedAt,
-    showPlaceholderNotice: placeholderNodeKeys.length > 0,
-    placeholderNodeKeys,
+    showPlaceholderNotice: false,
+    placeholderNodeKeys: [],
   };
 }
