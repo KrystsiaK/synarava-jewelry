@@ -478,7 +478,7 @@
       "widgetKey": "mission-control-collector",
       "label": "Mission Control collector",
       "kind": "info",
-      "type": "workflow",
+      "type": "automation",
       "group": "app",
       "position": {
         "x": 12,
@@ -811,7 +811,7 @@
       "widgetKey": "sku-n8n",
       "label": "n8n",
       "kind": "info",
-      "type": "workflow",
+      "type": "automation",
       "group": "sku",
       "position": {
         "x": 12,
@@ -1069,7 +1069,7 @@
       "widgetKey": "github-actions",
       "label": "GitHub Actions",
       "kind": "info",
-      "type": "workflow",
+      "type": "automation",
       "group": "infrastructure",
       "position": {
         "x": 12,

@@ -282,7 +282,7 @@ export function MissionControlHub({
                 nodeStatuses={nodeStatuses}
                 flowStatuses={flowStatuses}
                 nowMs={nowMs}
-                layout="responsive"
+                layout="auto"
                 environment={environment}
                 resetNonce={resetNonce}
                 fitNonce={fitNonce}

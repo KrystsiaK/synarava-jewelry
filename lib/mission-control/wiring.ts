@@ -7,7 +7,7 @@ export const FIX_PROMPT_SAFETY_PREAMBLE =
 
 export type MissionControlEnvironment = "production" | "staging";
 export type MissionControlNodeKind = "live" | "info" | "placeholder";
-export type MissionControlNodeType = "service" | "database" | "storage" | "workflow" | "package" | "platform" | "agent" | "future";
+export type MissionControlNodeType = "service" | "database" | "storage" | "automation" | "package" | "platform" | "agent" | "future";
 export type MissionControlFlow = "continuous" | "event";
 export type MissionControlDocLink = { label: string; href: string };
 export type MissionControlEnvironmentConfig = { label: string; href: string; settings?: Record<string, string> };

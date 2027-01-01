@@ -28,7 +28,7 @@ function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) 
 }
 
 const NODE_TYPES: NodeTypes = { missionControl: MissionControlStatusNode, group: MissionControlGroupNode };
-export type MissionControlCanvasLayout = "responsive" | "graph" | "list";
+export type MissionControlCanvasLayout = "auto" | "graph" | "list";
 
 export type MissionControlCanvasProps = {
   config: MissionControlWiringConfig;
@@ -227,7 +227,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
 
 function GraphPane(props: GraphPaneProps) { return <ReactFlowProvider><GraphPaneInner {...props} /></ReactFlowProvider>; }
 
-export function MissionControlCanvas({ config, catalog, nodeStatuses = [], flowStatuses = [], nowMs, layout = "responsive", environment = "production", resetNonce = 0, fitNonce = 0, focusNodeKey, selectedNodeKey, onSelectNode }: MissionControlCanvasProps) {
+export function MissionControlCanvas({ config, catalog, nodeStatuses = [], flowStatuses = [], nowMs, layout = "auto", environment = "production", resetNonce = 0, fitNonce = 0, focusNodeKey, selectedNodeKey, onSelectNode }: MissionControlCanvasProps) {
   const positions = useMemo(() => typeof window === "undefined" ? {} : loadMissionControlLayout(window.localStorage, config.version, environment), [config.version, environment]);
   const groupSizes = useMemo(() => typeof window === "undefined" ? {} : loadMissionControlGroupSizes(window.localStorage, config.version, environment), [config.version, environment]);
   const { nodes, edges } = useMemo(() => buildCanvasGraph({ config, catalog, nodeStatuses, flowStatuses, nowMs, environment, positions, groupSizes }), [config, catalog, nodeStatuses, flowStatuses, nowMs, environment, positions, groupSizes]);
