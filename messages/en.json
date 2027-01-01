@@ -460,8 +460,7 @@
     "aboutPiece": "About the piece",
     "trust": {
       "freeShipping": "Free shipping",
-      "portugal": "Portugal",
-      "portugalFrom": "Portugal from {amount}",
+      "ordersFrom": "Orders from {amount}",
       "returnDays": "within 14 days",
       "steel": "{grade} steel",
       "goldPlated": "{karat} gold plated"

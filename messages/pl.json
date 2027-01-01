@@ -119,8 +119,7 @@
     "aboutPiece": "O biżuterii",
     "trust": {
       "freeShipping": "Darmowa dostawa",
-      "portugal": "Portugalia",
-      "portugalFrom": "Portugalia od {amount}",
+      "ordersFrom": "Zamówienia od {amount}",
       "returnDays": "w ciągu 14 dni",
       "steel": "Stal {grade}",
       "goldPlated": "pozłacana {karat}"

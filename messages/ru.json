@@ -267,8 +267,7 @@
     "aboutPiece": "Об украшении",
     "trust": {
       "freeShipping": "Доставка бесплатно",
-      "portugal": "Португалия",
-      "portugalFrom": "Португалия, от {amount}",
+      "ordersFrom": "Заказы от {amount}",
       "returnDays": "в течение 14 дней",
       "steel": "Сталь {grade}",
       "goldPlated": "позолота {karat}"

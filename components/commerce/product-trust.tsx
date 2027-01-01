@@ -75,8 +75,8 @@ export function ProductTrust({
           title={t("product.trust.freeShipping")}
           detail={
             Number(freeShippingMinimum.amount) < ANY_ORDER_MAX
-              ? t("product.trust.portugal")
-              : t("product.trust.portugalFrom", {
+              ? null
+              : t("product.trust.ordersFrom", {
                   amount: formatShopifyMoneyByLocale(
                     freeShippingMinimum.amount,
                     freeShippingMinimum.currencyCode,
