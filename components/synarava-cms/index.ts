@@ -48,6 +48,11 @@ export {
 } from "@/components/admin/shared/admin-video-field";
 
 export {
+  AdminMediaField,
+  type AdminMediaFieldProps,
+} from "@/components/admin/shared/admin-media-field";
+
+export {
   AdminCheckboxControl,
   AdminCheckboxField,
   type AdminCheckboxControlProps,

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { getPageBySlug } from "@/lib/content/catalog";
 import { listShopListingProducts } from "@/lib/content/shop-listing";
-import { getSiteVideos } from "@/lib/site-videos";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localePath, storefrontHref } from "@/lib/i18n/routing";
 import { buildAlternates } from "@/lib/seo/alternates";
@@ -44,9 +43,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const locale = await getRequestLocale();
-  const [page, videos, publishedReviews, products] = await Promise.all([
+  const [page, publishedReviews, products] = await Promise.all([
     getPageBySlug("about", locale),
-    getSiteVideos(),
     listPublishedStorefrontReviews(locale),
     listShopListingProducts(locale),
   ]);
@@ -63,10 +61,10 @@ export default async function Page() {
       secondaryTitle={content.secondaryTitle}
       secondaryBody={content.secondaryBody ?? ""}
       quote={content.quote}
-      heroVideoSrc={videos.braceletFilm}
+      heroVideoSrc={content.heroVideo}
       heroImage={content.heroImage}
       heroImageAlt={content.heroImageAlt}
-      materialVideoSrc={videos.materialsFilm}
+      materialVideoSrc={content.movementVideo}
       wornByYouReviews={wornByYouReviews}
     />
   );

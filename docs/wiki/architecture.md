@@ -150,7 +150,7 @@ The implemented admin is intentionally small and task-focused:
   contact emails, chrome/footer labels, the service-page contact CTA, and cookie
   banner / settings copy;
 - `Meta` — site-wide SEO defaults and links to page/product SEO editors;
-- `Videos` — shared S3-backed storefront video assets;
+- `Shared` — also holds the product fit film (`site-videos.braceletFilm`);
 - `Catalog` — products, Shopify taxonomy selection, synchronized tags, and product media;
 - `Collections` — Shopify-linked grouping, merchandising, and primary storefront navigation;
 - `Localization` — Shopify translation sync review;

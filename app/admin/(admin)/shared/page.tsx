@@ -19,6 +19,8 @@ import { getStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
 import { loadTaxonomyLabelsEditorPayload } from "@/app/admin/actions/taxonomy-labels";
 import { loadSkuPolicyEditorPayload } from "@/app/admin/actions/sku-policy";
 import { loadAnnouncementBarEditorPayload } from "@/app/admin/actions/announcement-bar";
+import { FitFilmEditor } from "@/components/admin/settings/fit-film-editor";
+import { getSiteVideos } from "@/lib/site-videos";
 
 export default async function AdminSharedPage() {
   const [
@@ -32,6 +34,7 @@ export default async function AdminSharedPage() {
     taxonomyLabels,
     skuPolicy,
     announcementPayload,
+    siteVideos,
   ] =
     await Promise.all([
       getStorefrontCopy(),
@@ -47,6 +50,7 @@ export default async function AdminSharedPage() {
       loadTaxonomyLabelsEditorPayload(),
       loadSkuPolicyEditorPayload(),
       loadAnnouncementBarEditorPayload(),
+      getSiteVideos(),
     ]);
   const storefrontSyncDifferences = syncDifferences.filter(
     (difference) => difference.rootEntityType === "STOREFRONT_COPY" && difference.rootEntityId === STOREFRONT_COPY_KEY,
@@ -97,6 +101,7 @@ export default async function AdminSharedPage() {
       />
       <TaxonomyLabelsEditor initial={taxonomyLabels} locales={locales} />
       <SkuPolicyEditor initial={skuPolicy} />
+      <FitFilmEditor currentVideoUrl={siteVideos.braceletFilm} />
     </div>
   );
 }

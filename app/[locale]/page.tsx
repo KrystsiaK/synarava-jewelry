@@ -6,7 +6,6 @@ import {
 } from "@/lib/content/catalog";
 import { resolveHomeArchiveCollections } from "@/lib/content/home-archive-section";
 import { listShopListingProducts } from "@/lib/content/shop-listing";
-import { getSiteVideos } from "@/lib/site-videos";
 import { getSiteSeo } from "@/lib/content/site-seo";
 import { getServerTranslations } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/routing";
@@ -61,10 +60,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const { locale } = await getServerTranslations();
-  const [page, collectionData, videos, products, publishedReviews] = await Promise.all([
+  const [page, collectionData, products, publishedReviews] = await Promise.all([
     getPageBySlug("home", locale),
     listCollections(locale),
-    getSiteVideos(),
     listShopListingProducts(locale),
     listPublishedStorefrontReviews(locale),
   ]);
@@ -98,7 +96,7 @@ export default async function Page() {
         series: product.series,
         categoryName: product.categoryName,
       }))}
-      heroVideoSrc={[videos.homeBeads, videos.homeModel, videos.braceletFilm, videos.materialsFilm]}
+      heroVideoSrc={content.heroVideo}
       wornByYouReviews={wornByYouReviews}
     />
   );

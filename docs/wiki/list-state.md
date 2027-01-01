@@ -29,7 +29,7 @@ URL writes are adapter-owned (never both):
 | Products (`ProductsCms`) | Yes — q, status, category, collection, sort | **Migrated** | Was five `useState`s lost on navigation; now shared schema + admin adapter |
 | Collections (`CollectionsCms`) | Status tabs only | Skipped | Full in-memory list; the status tab is a short-lived view, not worth a URL |
 | Pages (`PagesCms`) | No | Skipped | Full in-memory list + row actions only |
-| Site videos (`SiteVideosCms`) | No | Skipped | Form editor, not a filterable list |
+| Fit film (`FitFilmEditor` on Shared) | No | Skipped | Form editor, not a filterable list |
 | Translations / languages | No list filters | Skipped | Panel/config UI, not a catalog-style list |
 | Orders | N/A | Skipped | No admin orders list route under `app/admin/(admin)/` |
 | Mission Control / meta / shared | N/A | Skipped | Dashboards / editors, not filterable entity lists |
