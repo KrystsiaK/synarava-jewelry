@@ -98,7 +98,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   // The node panel narrows the pane: keep the zoom and height, slide the selected node to the middle.
   const paneWidth = useStore((state) => state.width);
   const selectedRef = useRef(selectedNodeKey);
-  selectedRef.current = selectedNodeKey;
+  useEffect(() => { selectedRef.current = selectedNodeKey; }, [selectedNodeKey]);
   useEffect(() => {
     if (!paneWidth) return;
     const duration = reduceMotion ? 0 : 320;
