@@ -119,8 +119,7 @@
     "aboutPiece": "Über das Stück",
     "trust": {
       "freeShipping": "Kostenloser Versand",
-      "portugal": "Portugal",
-      "portugalFrom": "Portugal ab {amount}",
+      "ordersFrom": "Bestellungen ab {amount}",
       "returnDays": "innerhalb von 14 Tagen",
       "steel": "Stahl {grade}",
       "goldPlated": "{karat} vergoldet"

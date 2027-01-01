@@ -460,8 +460,7 @@
     "aboutPiece": "Sobre a peça",
     "trust": {
       "freeShipping": "Envio gratuito",
-      "portugal": "Portugal",
-      "portugalFrom": "Portugal, desde {amount}",
+      "ordersFrom": "Encomendas a partir de {amount}",
       "returnDays": "até 14 dias",
       "steel": "Aço {grade}",
       "goldPlated": "banho de ouro {karat}"
