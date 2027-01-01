@@ -7417,6 +7417,8 @@ html :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, 
   --pe-card: rgba(255, 255, 255, 0.8);
   --pe-card-edge: rgba(255, 255, 255, 0.75);
   --pe-shadow: 0 12px 32px -18px rgba(60, 40, 30, 0.22);
+  /* The sticky tab bar floats over the cards, so it casts more than they do. */
+  --pe-bar-shadow: 0 2px 6px rgba(20, 22, 28, 0.08), 0 16px 30px -12px rgba(20, 22, 28, 0.34);
   --adm-warning: #f56300;
   --adm-conflict: #f56300;
   --pe-good: #1a7a42;
@@ -7446,6 +7448,7 @@ html[data-theme="dark"] :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-top
   --pe-card: rgba(32, 30, 32, 0.74);
   --pe-card-edge: rgba(255, 255, 255, 0.09);
   --pe-shadow: none;
+  --pe-bar-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 30px -12px rgba(0, 0, 0, 0.85);
   --adm-warning: #ff7a1a;
   --adm-conflict: #ff7a1a;
   --pe-good: #4cd07d;
@@ -7512,7 +7515,7 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
 /* One bar: languages, then sections. */
 .adm-glass.adm-pe .adm-panel { border: 0; background: none; box-shadow: none; }
 .adm-glass.adm-pe .adm-section-tabs { grid-template-columns: minmax(0, 1fr); }
-.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-bar-wash, none), var(--pe-card); box-shadow: var(--pe-shadow); backdrop-filter: blur(30px) saturate(180%); }
+.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-bar-wash, none), var(--pe-card); box-shadow: var(--pe-bar-shadow); backdrop-filter: blur(30px) saturate(180%); }
 .adm-glass.adm-pe .adm-locale-workspace-header { width: auto; flex: none; padding-right: 12px; border-right: 1px solid var(--adm-border); }
 .adm-glass.adm-pe .adm-locale-workspace-header .adm-section-tag { display: none; }
 .adm-glass.adm-pe [role="tablist"][aria-label="Content language"] { flex-wrap: nowrap; }
