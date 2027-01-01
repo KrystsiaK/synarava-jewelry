@@ -21,7 +21,7 @@ export type MissionControlNodeData = {
   onGroupResize?: (groupKey: string, width: number, height: number) => void;
 };
 export type MissionControlCanvasNode = Node<MissionControlNodeData>;
-export type MissionControlCanvasEdge = Edge<{ busKey: string; level: ServiceStatusLevel; flow: string; crossGroup: boolean }>;
+export type MissionControlCanvasEdge = Edge<{ busKey: string; level: ServiceStatusLevel; flow: string; crossGroup: boolean; routeY?: number }>;
 
 type HandlePair = { sourceHandle: string; targetHandle: string };
 
@@ -133,18 +133,23 @@ export function buildCanvasGraph({ config, catalog, nodeStatuses = [], flowStatu
       draggable: true, connectable: false, selectable: true, zIndex: 2,
     }];
   });
+  const rowTops = [...new Set(groupNodes.map((node) => node.position.y))].sort((a, b) => a - b);
+  const routeY = rowTops.length > 1
+    ? (Math.max(...groupNodes.filter((node) => node.position.y === rowTops[0]).map((node) => node.position.y + Number(node.style?.height ?? 0))) + rowTops[1]) / 2
+    : undefined;
   const edges: MissionControlCanvasEdge[] = [];
   for (const binding of config.architectureBindings) {
     if (!binding.source) continue;
     const flowStatus = flows.get(binding.busKey);
     for (const sink of binding.sinks) {
       const handles = edgeHandles(nodeConfig.get(binding.source.widgetKey), nodeConfig.get(sink.widgetKey), new Map(config.groups.map((group) => [group.key, group])));
+      const crossGroup = nodeConfig.get(binding.source.widgetKey)?.group !== nodeConfig.get(sink.widgetKey)?.group;
       edges.push({
         id: `${binding.busKey}:${binding.source.widgetKey}->${sink.widgetKey}`, source: binding.source.widgetKey, target: sink.widgetKey,
         sourceHandle: handles.sourceHandle, targetHandle: handles.targetHandle,
-        type: "smoothstep", zIndex: 1, animated: Boolean(flowStatus) && (binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs)),
+        type: "missionControl", zIndex: 1, animated: Boolean(flowStatus) && (binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs)),
         markerEnd: { type: "arrowclosed", width: 14, height: 14 }, selectable: false, focusable: false,
-        data: { busKey: binding.busKey, level: flowStatus?.level ?? "unknown", flow: binding.flow, crossGroup: nodeConfig.get(binding.source.widgetKey)?.group !== nodeConfig.get(sink.widgetKey)?.group },
+        data: { busKey: binding.busKey, level: flowStatus?.level ?? "unknown", flow: binding.flow, crossGroup, routeY: crossGroup ? routeY : undefined },
       });
     }
   }

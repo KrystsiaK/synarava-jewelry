@@ -93,6 +93,7 @@ describe("MissionControlCanvas render", () => {
     expect(screen.queryByText("REFERENCE")).not.toBeInTheDocument();
     expect(screen.queryByText(/nodes$/)).not.toBeInTheDocument();
     expect(screen.queryByText("site to db")).not.toBeInTheDocument();
+    expect(screen.queryByText("site to monitoring")).not.toBeInTheDocument();
   });
 
   it("marks fresh edges animated and stale edges idle", () => {

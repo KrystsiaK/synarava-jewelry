@@ -145,6 +145,8 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(across.sourceHandle).toBe("out-right");
     expect(across.targetHandle).toBe("in-left");
     expect(across.zIndex).toBe(1);
+    expect(across.data?.routeY).toBeGreaterThan(0);
+    expect(stacked.data?.routeY).toBeUndefined();
   });
 
   it("marks configured relationships that cross group boundaries", () => {

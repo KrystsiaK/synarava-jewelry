@@ -55,7 +55,7 @@
       "label": "Packages",
       "position": {
         "x": 0,
-        "y": 366
+        "y": 378
       },
       "size": {
         "width": 260,
@@ -67,7 +67,7 @@
       "label": "Infrastructure",
       "position": {
         "x": 288,
-        "y": 366
+        "y": 378
       },
       "size": {
         "width": 260,
@@ -79,7 +79,7 @@
       "label": "AI agents",
       "position": {
         "x": 576,
-        "y": 366
+        "y": 378
       },
       "size": {
         "width": 260,
@@ -91,7 +91,7 @@
       "label": "Future",
       "position": {
         "x": 864,
-        "y": 366
+        "y": 378
       },
       "size": {
         "width": 260,

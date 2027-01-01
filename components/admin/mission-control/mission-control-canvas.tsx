@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type NodeProps, type NodeTypes } from "@xyflow/react";
+import { BaseEdge, Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, getSmoothStepPath, useNodesState, useReactFlow, type EdgeProps, type EdgeTypes, type NodeProps, type NodeTypes } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import { MissionControlMobileList } from "@/components/admin/mission-control/mission-control-mobile-list";
@@ -27,7 +27,17 @@ function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) 
   </>;
 }
 
+function MissionControlEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, markerEnd, style, data }: EdgeProps<MissionControlCanvasEdge>) {
+  const [path, labelX, labelY] = getSmoothStepPath({
+    sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition,
+    borderRadius: 8,
+    centerY: data?.crossGroup ? data.routeY : undefined,
+  });
+  return <BaseEdge id={id} path={path} label={label} labelX={labelX} labelY={data?.crossGroup && data.routeY ? data.routeY : labelY} markerEnd={markerEnd} style={style} />;
+}
+
 const NODE_TYPES: NodeTypes = { missionControl: MissionControlStatusNode, group: MissionControlGroupNode };
+const EDGE_TYPES: EdgeTypes = { missionControl: MissionControlEdge };
 export type MissionControlCanvasLayout = "auto" | "graph" | "list";
 
 export type MissionControlCanvasProps = {
@@ -208,14 +218,14 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const visibleEdges = projectedEdges.filter((edge) => edge.source !== edge.target && visibleNodeKeys.has(edge.source) && visibleNodeKeys.has(edge.target)).map((edge) => {
     const highlighted = Boolean(emphasisKey && (edge.source === emphasisKey || edge.target === emphasisKey));
     const active = edge.data?.level === "warn" || edge.data?.level === "down" || edge.animated;
-    const showLabel = highlighted || hoveredEdgeId === edge.id;
+    const showLabel = Boolean(edge.data?.crossGroup) && (highlighted || hoveredEdgeId === edge.id);
     const classes = [highlighted ? "is-highlighted" : emphasisKey ? "is-dimmed" : active ? "is-active" : "", edge.data?.crossGroup ? "is-cross-group" : ""].filter(Boolean).join(" ");
     return { ...edge, label: showLabel ? edge.data?.busKey.replaceAll("_", " ") : undefined, className: classes || undefined };
   });
 
   return (
     <div className="mc-canvas-graph" data-testid="mc-canvas-graph" data-reduced-motion={reduceMotion ? "true" : "false"}>
-      <ReactFlow nodes={visibleNodes} edges={visibleEdges} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange}
+      <ReactFlow nodes={visibleNodes} edges={visibleEdges} nodeTypes={NODE_TYPES} edgeTypes={EDGE_TYPES} onNodesChange={onNodesChange}
         onNodeDragStart={(_, node) => dragOrigin.current.set(node.id, node.position)} onNodeDrag={handleNodeDrag} onNodeDragStop={handleNodeDragStop}
         onNodeClick={(_, node) => { if (node.type === "group") { const key = String(node.data.group); setExpandedGroups((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; }); } else onSelectNode?.(node.id); }}
         onNodeMouseEnter={(_, node) => node.type === "missionControl" && setHoveredNodeKey(node.id)} onNodeMouseLeave={() => setHoveredNodeKey(null)}
