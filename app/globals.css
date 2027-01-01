@@ -6716,7 +6716,7 @@ html[data-theme="dark"] .mc-collector {
   align-items: center;
   gap: 0.4rem;
   height: 100%;
-  padding: 0.35rem 0.5rem;
+  padding: 0 0.5rem;
   border-radius: 12px;
   background: var(--glass-card-bg, #fff);
   border: 0.5px solid var(--glass-card-border, var(--adm-border));
@@ -6725,14 +6725,17 @@ html[data-theme="dark"] .mc-collector {
 .mc-node[data-level="warn"] .mc-node__live, .mc-node[data-level="down"] .mc-node__live {
   border-color: color-mix(in srgb, #d81f4f 55%, transparent);
 }
+/* Long names wrap to a second line: 17px stays above 12px on screen at the opening zoom. */
 .mc-node h3, .mc-node__reference-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 650;
-  line-height: 1.15;
+  line-height: 1.05;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .mc-node__message {
   margin: 0;

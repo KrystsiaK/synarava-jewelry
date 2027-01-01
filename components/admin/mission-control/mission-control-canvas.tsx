@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { BaseEdge, Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, getSmoothStepPath, useNodesState, useReactFlow, type EdgeProps, type EdgeTypes, type NodeProps, type NodeTypes } from "@xyflow/react";
+import { BaseEdge, Controls, NodeResizeControl, ReactFlow, ReactFlowProvider, getSmoothStepPath, useNodesState, useReactFlow, useStore, type EdgeProps, type EdgeTypes, type NodeProps, type NodeTypes } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import { MissionControlMobileList } from "@/components/admin/mission-control/mission-control-mobile-list";
@@ -94,6 +94,23 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
     }
     return result;
   }, [edges, emphasisKey]);
+
+  // The node panel narrows the pane: keep the zoom and height, slide the selected node to the middle.
+  const paneWidth = useStore((state) => state.width);
+  const selectedRef = useRef(selectedNodeKey);
+  selectedRef.current = selectedNodeKey;
+  useEffect(() => {
+    if (!paneWidth) return;
+    const duration = reduceMotion ? 0 : 320;
+    const node = selectedRef.current ? flow.getInternalNode(selectedRef.current) : undefined;
+    if (!node) {
+      void flow.fitView({ duration, padding: 0.03 });
+      return;
+    }
+    const { y, zoom } = flow.getViewport();
+    const center = node.internals.positionAbsolute.x + (node.measured.width ?? 0) / 2;
+    void flow.setViewport({ x: paneWidth / 2 - center * zoom, y, zoom }, { duration });
+  }, [paneWidth, flow, reduceMotion]);
 
   useEffect(() => setRenderedNodes(nodes), [nodes, setRenderedNodes]);
   useEffect(() => {

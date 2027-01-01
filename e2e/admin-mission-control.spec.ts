@@ -32,8 +32,13 @@ test.describe("Admin Mission Control", () => {
       return font * zoom;
     });
     expect(namePx, "node name size at 1440x900").toBeGreaterThanOrEqual(12);
+    const clipped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".mc-node h3, .mc-node__reference-name")]
+      .filter((name) => name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1)
+      .map((name) => name.textContent));
+    expect(clipped, "clipped node names").toEqual([]);
     await page.getByTestId("mc-node-site-health").click();
     await expect(page.getByTestId("mc-node-panel")).toBeVisible();
+    await expect(page.getByTestId("mc-node-site-health")).toBeInViewport();
     const panelWidth = await page.getByTestId("mc-node-panel").evaluate((panel) => panel.getBoundingClientRect().width);
     expect(panelWidth, "map panel width").toBeGreaterThanOrEqual(330);
     expect(panelWidth, "map panel width").toBeLessThanOrEqual(350);

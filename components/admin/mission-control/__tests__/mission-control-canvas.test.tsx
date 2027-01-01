@@ -27,7 +27,8 @@ vi.mock("@xyflow/react", () => ({
   ReactFlowProvider: ({ children }: { children: ReactNode }) =>
     createElement("div", { "data-testid": "rf-provider" }, children),
   useNodesState: (nodes: unknown[]) => [nodes, vi.fn(), vi.fn()],
-  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn() }),
+  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn(), getInternalNode: vi.fn(), getViewport: () => ({ x: 0, y: 0, zoom: 1 }), setViewport: vi.fn() }),
+  useStore: (select: (state: { width: number }) => number) => select({ width: 1000 }),
   ReactFlow: ({
     nodes,
     edges,

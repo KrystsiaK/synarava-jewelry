@@ -11,7 +11,8 @@ vi.mock("@xyflow/react", () => ({
   MiniMap: () => null,
   Controls: () => null,
   useNodesState: (nodes: unknown[]) => [nodes, vi.fn(), vi.fn()],
-  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn() }),
+  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn(), getInternalNode: vi.fn(), getViewport: () => ({ x: 0, y: 0, zoom: 1 }), setViewport: vi.fn() }),
+  useStore: (select: (state: { width: number }) => number) => select({ width: 1000 }),
 }));
 
 const NOW = new Date("2026-10-19T22:00:00.000Z");
