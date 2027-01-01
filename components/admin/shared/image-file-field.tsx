@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageUp } from "lucide-react";
 import { AdminButton } from "@/components/synarava-cms";
+import { formatMediaFileSize } from "@/components/admin/shared/media-file";
 
 type ImageFileFieldProps = {
   name: string;
@@ -21,13 +22,6 @@ type ImageFileFieldProps = {
   onRemoveChange?: (removing: boolean) => void;
   "aria-invalid"?: boolean;
 };
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const kilobytes = bytes / 1024;
-  if (kilobytes < 1024) return `${kilobytes.toFixed(1)} KB`;
-  return `${(kilobytes / 1024).toFixed(1)} MB`;
-}
 
 export function ImageFileField({
   name,
@@ -183,7 +177,7 @@ export function ImageFileField({
 
       {selectedFile ? (
         <p className="adm-image-field__note">
-          <strong>Selected image</strong> · {selectedFile.name} · {formatFileSize(selectedFile.size)}
+          <strong>Selected image</strong> · {selectedFile.name} · {formatMediaFileSize(selectedFile.size)}
         </p>
       ) : showCurrent && currentImageBroken ? (
         <p className="adm-image-field__note">{currentImageUrl}</p>

@@ -73,7 +73,7 @@
   --z-announcement-marquee: 30;
   /* Sticky/fixed header block size — keeps home hero+marquee on the first viewport.
      Prefer a slight under-shoot (banner fully on-fold) over clipping.
-     Compact header ~64.8px; desktop wordmark+links ~72.8px (≥1200px). */
+     Compact header ~64.8px; desktop links ~72.8px (≥1024px). */
   --artifact-nav-height: 4.05rem;
   --announcement-marquee-font-size: 1rem; /* 16px mobile (15–17) */
   --announcement-marquee-height: calc(var(--announcement-marquee-font-size) * 2.75);
@@ -108,8 +108,8 @@
   }
 }
 
-/* Desktop header grows with wordmark + nav links (min-[1200px] in SiteHeader). */
-@media (min-width: 1200px) {
+/* Desktop header grows with nav links and theme toggle (lg in SiteHeader). */
+@media (min-width: 1024px) {
   :root {
     --artifact-nav-height: 4.55rem;
   }
@@ -2147,7 +2147,7 @@ html[data-theme="dark"] .etched-glass {
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   .site-nav-icon-button,
   .site-nav-drawer-backdrop,
   .site-nav-drawer {
@@ -7417,6 +7417,8 @@ html :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-topbar, .adm-sidebar, 
   --pe-card: rgba(255, 255, 255, 0.8);
   --pe-card-edge: rgba(255, 255, 255, 0.75);
   --pe-shadow: 0 12px 32px -18px rgba(60, 40, 30, 0.22);
+  /* The sticky tab bar floats over the cards, so it casts more than they do. */
+  --pe-bar-shadow: 0 2px 6px rgba(20, 22, 28, 0.08), 0 16px 30px -12px rgba(20, 22, 28, 0.34);
   --adm-warning: #f56300;
   --adm-conflict: #f56300;
   --pe-good: #1a7a42;
@@ -7446,6 +7448,7 @@ html[data-theme="dark"] :is(.admin-terminal:has(.adm-pe, .adm-catalog), .adm-top
   --pe-card: rgba(32, 30, 32, 0.74);
   --pe-card-edge: rgba(255, 255, 255, 0.09);
   --pe-shadow: none;
+  --pe-bar-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 30px -12px rgba(0, 0, 0, 0.85);
   --adm-warning: #ff7a1a;
   --adm-conflict: #ff7a1a;
   --pe-good: #4cd07d;
@@ -7512,7 +7515,7 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
 /* One bar: languages, then sections. */
 .adm-glass.adm-pe .adm-panel { border: 0; background: none; box-shadow: none; }
 .adm-glass.adm-pe .adm-section-tabs { grid-template-columns: minmax(0, 1fr); }
-.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-bar-wash, none), var(--pe-card); box-shadow: var(--pe-shadow); backdrop-filter: blur(30px) saturate(180%); }
+.adm-glass.adm-pe .adm-section-tabs__bar { position: sticky; top: 0; z-index: 90; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid var(--pe-card-edge); border-radius: 18px; background: var(--pe-bar-wash, none), var(--pe-card); box-shadow: var(--pe-bar-shadow); backdrop-filter: blur(30px) saturate(180%); }
 .adm-glass.adm-pe .adm-locale-workspace-header { width: auto; flex: none; padding-right: 12px; border-right: 1px solid var(--adm-border); }
 .adm-glass.adm-pe .adm-locale-workspace-header .adm-section-tag { display: none; }
 .adm-glass.adm-pe [role="tablist"][aria-label="Content language"] { flex-wrap: nowrap; }
@@ -7584,6 +7587,18 @@ html .admin-terminal:has(.adm-pe .adm-locale-tab[data-active="true"]:is([data-lo
 .adm-image-field__note { color: var(--adm-muted); font-size: 12px; overflow-wrap: anywhere; }
 .adm-image-field__actions { display: flex; gap: 8px; }
 .adm-image-field__actions > :first-child { flex: 1; }
+.adm-media-field { display: grid; min-width: 0; gap: 10px; }
+.adm-media-field__frame { position: relative; display: grid; aspect-ratio: 4 / 3; min-width: 0; place-items: center; overflow: hidden; border: 1px solid transparent; border-radius: 14px; background: var(--adm-bg-soft); color: var(--adm-muted); font-size: 13px; text-align: center; }
+.adm-media-field__frame[data-empty] { min-height: 132px; border: 1.5px dashed var(--adm-border-strong); }
+.adm-media-field__frame img, .adm-media-field__frame video { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.adm-media-field__play { position: absolute; display: grid; width: 44px; height: 44px; place-items: center; border-radius: 999px; background: color-mix(in srgb, white 88%, transparent); color: #1c1c1c; }
+.adm-media-field__badge { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, black 62%, transparent); color: white; font-size: 11px; }
+.adm-media-field__note { color: var(--adm-muted); font-size: 12px; overflow-wrap: anywhere; }
+.adm-media-field__actions { display: flex; gap: 8px; }
+.adm-media-field__actions > :first-child { flex: 1; }
+.adm-media-field__poster { display: grid; grid-template-columns: 48px minmax(0, 1fr) max-content; align-items: center; gap: 10px; }
+.adm-media-field__poster img, .adm-media-field__poster-empty { width: 48px; height: 36px; border-radius: 8px; object-fit: cover; background: var(--adm-bg-soft); }
+.adm-media-field__poster p { margin: 0; color: var(--adm-muted); font-size: 12px; }
 
 /* Fields: filled, no outline, sentence-case label. */
 .adm-pe-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 16px; align-items: start; }

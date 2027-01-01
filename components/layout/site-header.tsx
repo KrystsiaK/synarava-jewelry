@@ -56,7 +56,7 @@ export function SiteHeader({ initialCartCount, isLoggedIn = false, headerNav }: 
   useDrawerFocusTrap(isMenuOpen, drawerRef, menuButtonRef, () => setIsMenuOpen(false));
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 1200px)");
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
 
     function closeMenuOnDesktop(event: MediaQueryListEvent | MediaQueryList) {
       if (event.matches) {
@@ -126,7 +126,7 @@ export function SiteHeader({ initialCartCount, isLoggedIn = false, headerNav }: 
             ref={menuButtonRef}
             type="button"
             onClick={() => setIsMenuOpen((current) => !current)}
-            className="site-nav-icon-button min-[1200px]:hidden"
+            className="site-nav-icon-button lg:hidden"
             aria-label={isMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
             aria-expanded={isMenuOpen}
           >
@@ -161,21 +161,21 @@ export function SiteHeader({ initialCartCount, isLoggedIn = false, headerNav }: 
           </Link>
         </div>
 
-        <nav className="relative z-10 hidden items-center gap-5 min-[1200px]:flex xl:gap-12">
+        <nav className="relative z-10 hidden items-center gap-5 lg:flex xl:gap-12">
           {navItems.map((item) => (
             <Link
               key={`${item.href}:${item.label}`}
               href={localePath(locale, item.href)}
               aria-current={isActive(item.match) ? "page" : undefined}
-              className={`label-caps transition-colors hover:text-accent ${isActive(item.match) ? "border-b border-foreground pb-1 text-foreground" : "text-muted"}`}
+              className={`label-caps inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-accent ${isActive(item.match) ? "text-foreground" : "text-muted"}`}
             >
-              {item.label}
+              <span className={isActive(item.match) ? "border-b border-foreground pb-1" : undefined}>{item.label}</span>
             </Link>
           ))}
         </nav>
 
         <div className="relative z-10 flex items-center gap-2 md:gap-3">
-          <div className="hidden min-[1200px]:block">
+          <div className="hidden lg:block">
             <ThemeToggle compact />
           </div>
 
@@ -236,7 +236,7 @@ export function SiteHeader({ initialCartCount, isLoggedIn = false, headerNav }: 
 
           <Link
             href={localePath(locale, isLoggedIn ? "/profile" : "/login")}
-            className="hidden label-caps px-2 text-muted transition-colors hover:text-accent md:inline"
+            className="hidden label-caps min-h-11 items-center px-2 text-muted transition-colors hover:text-accent md:inline-flex"
           >
             {isLoggedIn ? t("nav.account") : t("nav.login")}
           </Link>

@@ -28,6 +28,7 @@ export function AdminEditorShell({
   aside,
   error,
   saveControl,
+  saveNote,
   children,
 }: {
   backHref: string;
@@ -49,6 +50,8 @@ export function AdminEditorShell({
   error?: string;
   /** Replaces the default SaveButtons, e.g. Create page. */
   saveControl?: ReactNode;
+  /** Shown beside Save, e.g. video upload progress and Cancel. */
+  saveNote?: ReactNode;
   children: ReactNode;
 }) {
   const headerSaveRef = useRef<HTMLDivElement>(null);
@@ -108,6 +111,7 @@ export function AdminEditorShell({
           >
             {saveButton}
           </div>
+          {saveNote}
           {actions}
         </div>
       </div>
@@ -122,7 +126,10 @@ export function AdminEditorShell({
           {headerSaveOutOfView ? (
             <>
               <span className="adm-pe-sticky-save-spacer" aria-hidden="true" />
-              <div className="adm-pe-sticky-save">{stickySave}</div>
+              <div className="adm-pe-sticky-save">
+                {stickySave}
+                {saveNote}
+              </div>
             </>
           ) : dirty ? (
             <AdminButton

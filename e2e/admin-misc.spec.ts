@@ -8,8 +8,7 @@ import { expect, test } from "./support/fixtures";
 // Read-only smoke coverage for the admin routes that don't fit the
 // products/collections/pages CRUD pattern:
 // - Account is a static session summary, nothing to mutate.
-// Videos is deliberately not covered here: uploading exercises a real S3
-// bucket (Railway Bucket) outside this sandbox.
+// Home hero video insert/remove lives in e2e/admin-home-video.spec.ts.
 test.describe("Admin misc pages", () => {
   test.beforeEach(() => {
     test.skip(!hasAdminCredentials(), "Local admin credentials are not configured.");

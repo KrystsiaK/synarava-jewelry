@@ -132,9 +132,9 @@ metaobject fields (not the SPT leaf / productType facet path above):
 ## Explicitly out of scope (not in the registry)
 
 - Admin UI chrome, logs, error messages, SKUs, internal technical names.
-- Site videos (`lib/site-videos.ts`): four ambient background video file
-  slots with no title/caption/alt text today — nothing to localize. If
-  buyer-facing video copy is added later, register it then.
+- Site videos (`lib/site-videos.ts` and page `heroVideo` / `movementVideo`):
+  shared media files with no title/caption/alt text today — nothing to
+  localize. If buyer-facing video copy is added later, register it then.
 - URL/slug/handle: **Product** uses one shared `slug` for every language (admin
   no longer exposes per-locale URL handles). **Collection** and **Page** still
   have an optional `localizedHandle` (Task 23) synced via Shopify's native

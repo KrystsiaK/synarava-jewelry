@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
+import { getS3PublicUrl } from "@/lib/s3";
 
 export const SITE_VIDEO_SETTING_KEY = "site-videos";
 
 export const siteVideoSlots = {
-  homeBeads: "",
-  homeModel: "",
+  pageHero: "",
+  movementVideo: "",
   braceletFilm: "",
-  materialsFilm: "",
 } as const;
 
 export type SiteVideoSlot = keyof typeof siteVideoSlots;
@@ -57,19 +57,34 @@ export function siteVideoObjectKey(storedUrl: string) {
   return key;
 }
 
-function isVideoSlotName(value: string | undefined): value is SiteVideoSlot {
+export function isVideoSlotName(value: string | undefined): value is SiteVideoSlot {
   return typeof value === "string" && value in siteVideoSlots;
 }
 
-function collectSiteVideoKeys(value: unknown) {
-  if (!value || typeof value !== "object") return new Set<string>();
+/** Empty is allowed. Any other value must be this site's storage URL or `/media/` path for that slot. */
+export function isAllowedSiteVideoUrl(value: string, slot: SiteVideoSlot) {
+  if (!value) return true;
+  const key = siteVideoObjectKey(value);
+  if (!key || !key.startsWith(`uploads/videos/${slot}/`)) return false;
+  return value === `/media/${key}` || value === getS3PublicUrl(key);
+}
+
+export function collectSiteVideoKeys(value: unknown) {
   const keys = new Set<string>();
-  for (const entry of Object.values(value)) {
-    if (typeof entry !== "string") continue;
-    const key = siteVideoObjectKey(entry);
-    if (key) keys.add(key);
-  }
+  collectSiteVideoKeysInto(value, keys);
   return keys;
+}
+
+function collectSiteVideoKeysInto(value: unknown, keys: Set<string>) {
+  if (typeof value === "string") {
+    const key = siteVideoObjectKey(value);
+    if (key) keys.add(key);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  for (const entry of Object.values(value)) {
+    collectSiteVideoKeysInto(entry, keys);
+  }
 }
 
 /** Keys that the saved setting dropped and that no remaining slot still uses. */

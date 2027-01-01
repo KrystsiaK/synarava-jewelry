@@ -30,6 +30,19 @@ describe("resolveHeroBackdrop", () => {
     });
   });
 
+  it("uses a page-content video string with the photo as poster", () => {
+    expect(
+      resolveHeroBackdrop({
+        videoSrc: "/media/uploads/videos/pageHero/hero.mp4",
+        imageSrc: "/media/uploads/pages/hero.webp",
+      }),
+    ).toEqual({
+      mode: "video",
+      sources: ["/media/uploads/videos/pageHero/hero.mp4"],
+      poster: "/media/uploads/pages/hero.webp",
+    });
+  });
+
   it("falls back to the hero image when no video is uploaded", () => {
     expect(
       resolveHeroBackdrop({

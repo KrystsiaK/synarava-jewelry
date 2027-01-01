@@ -190,6 +190,8 @@ export type PageContent = {
   secondaryTitle?: string;
   secondaryBody?: string;
   heroImage?: string;
+  heroVideo?: string;
+  movementVideo?: string;
   heroSectionEnabled?: boolean;
   archiveSectionEnabled?: boolean;
   editSectionEnabled?: boolean;
@@ -237,6 +239,8 @@ export type PageContent = {
     pt?: Omit<PageContent,
       | "translations"
       | "heroImage"
+      | "heroVideo"
+      | "movementVideo"
       | "heroSectionEnabled"
       | "archiveSectionEnabled"
       | "editSectionEnabled"

@@ -74,6 +74,8 @@ export type EditablePageCopy = {
 
 export type EditablePageContent = EditablePageCopy & {
   heroImage?: string;
+  heroVideo?: string;
+  movementVideo?: string;
   editProductIds?: string[];
   finalCtaProductIds?: string[];
   archiveCollectionIds?: string[];

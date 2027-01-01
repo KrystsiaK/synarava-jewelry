@@ -26,6 +26,7 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminSelectField` / `AdminSelectControl` | Select / embeddable select. `AdminSelectField` forwards `validationName` like `AdminTextField`. |
 | `AdminHrefField` / `AdminHrefControl` | Segmented storefront path combobox (routes / pages / collections / products) |
 | `AdminVideoField` / `AdminVideoControl` | Site video (MP4/WebM) upload + current/selected preview |
+| `AdminMediaField` | Photo or video in one card (page hero, movement, fit film) |
 | `AdminCheckboxField` / `AdminCheckboxControl` | Checkbox row (+ optional follow-on) / inline row |
 | `AdminLongTextField` | Legacy plain preview + Edit modal — prefer `AdminRichTextField` |
 | `AdminRichTextField` | Default long copy (TipTap: paragraphs, bold/italic, lists, links) |
@@ -228,10 +229,10 @@ import { AdminHelp, AdminVideoField } from "@/components/synarava-cms";
 
 <AdminVideoField
   label="Home — beads"
-  name="homeBeads"
-  help={<AdminHelp>First video in the home-page hero rotation.</AdminHelp>}
-  currentVideoUrl={videos.homeBeads || null}
-  removeFieldName="remove_homeBeads"
+  name="braceletFilm"
+  help={<AdminHelp>Product fit film, shared across languages.</AdminHelp>}
+  currentVideoUrl={videos.braceletFilm || null}
+  removeFieldName="remove_braceletFilm"
 />
 ```
 
@@ -240,8 +241,28 @@ import { AdminHelp, AdminVideoField } from "@/components/synarava-cms";
 - Same shell contract as other fields (`AdminFieldShell` + absolute error/warning band).
 - Embed without the shell: `AdminVideoControl`.
 - Upload MIME is normalized: empty browser `File.type` falls back to `.mp4` / `.webm` extension (`lib/media/video-mime.ts`).
-- Applied on `/admin/videos` (`SiteVideosCms`). Storefront heroes prefer site video over a static hero image (`lib/media/hero-media.ts`); the image can still serve as `poster`.
+- Applied through `AdminMediaField` on Home/About page editors and Shared fit film. Storefront heroes prefer the page or setting video over a static hero image (`lib/media/hero-media.ts`); the image can still serve as `poster`.
 - Story: `synarava-cms/AdminVideoField`.
+
+### Media (photo or video)
+
+```tsx
+import { AdminMediaField } from "@/components/synarava-cms";
+
+<AdminMediaField
+  photoName="heroImageFile"
+  videoUrlName="heroVideo"
+  removeVideoFieldName="removeHeroVideo"
+  currentPhotoUrl={content.heroImage}
+  currentVideoUrl={content.heroVideo}
+  allowPhoto
+/>
+```
+
+- One choose/drop control. File type decides photo or video.
+- The card owns the named photo file input. Choosing a video keeps a photo that is already selected. A video file never enters the page Server Action; Save uploads it to `/admin/api/videos` and stores the URL.
+- Remove stays reversible until Save.
+- Accepted video URLs are this site's storage URL from `getS3PublicUrl` or the proxied `/media/uploads/videos/` path.
 
 ### Checkbox
 
@@ -717,7 +738,7 @@ Glass copy differs only where specified (no `[ CONFLICTS ]` / `[ PREVIEW — REQ
 
 ## Out of library (for now)
 
-- Still-image file pickers (`ImageFileField`: preview, then Replace / Remove; the file input itself is visually hidden) — site **video** uploads use `AdminVideoField`
+- Still-image file pickers (`ImageFileField`: preview, then Replace / Remove; the file input itself is visually hidden) — page hero photo-or-video uses `AdminMediaField`
 - Native hidden mirrors for locale tabs
 - Home section visibility switches
 

@@ -293,7 +293,6 @@ export function buildAdminNavItems({
       children: buildAccountPageNavChildren(),
       childPreviewLimit: 8,
     },
-    { id: "videos", href: "/admin/videos", label: "Videos", icon: "filmStrip", group: "Site" },
     { id: "meta", href: "/admin/meta", label: "Meta", icon: "magnifyingGlass", group: "Site" },
     { id: "translations", href: "/admin/translations", label: "Translations", icon: "translate", group: "Site" },
     { id: "mission-control", href: "/admin/mission-control", label: "Mission Control", icon: "gauge", group: "System" },
