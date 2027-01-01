@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Copy, ExternalLink } from "lucide-react";
+import { Check, ChevronRight, Copy, ExternalLink, X } from "lucide-react";
+import { AdminIconButton } from "@/components/synarava-cms";
 import { MissionControlCopyPromptButton } from "@/components/admin/mission-control/mission-control-copy-prompt-button";
 import { MissionControlCopyReportButton } from "@/components/admin/mission-control/mission-control-copy-report-button";
 import { MissionControlNodeWidget } from "@/components/admin/mission-control/mission-control-node-widgets";
@@ -296,8 +297,9 @@ function happeningNow(
     }
   }
   if (node.kind !== "live") return "Listed on the map only";
-  if (status?.message?.trim()) return status.message.trim();
-  if (!status) return "Not checked";
+  const message = status?.message?.trim() ?? "";
+  if (message && !/^not set up$/i.test(message)) return message;
+  if (!status || status.level === "unknown") return "Not checked";
   return status.level === "ok" ? "Working" : status.level;
 }
 
@@ -315,7 +317,7 @@ function stateLabel(
     return "Not connected";
   }
   if (node.kind !== "live") return "Listed on the map only";
-  if (!status || status.level === "unknown") return "Not set up";
+  if (!status || status.level === "unknown") return "Not checked";
   if (status.level === "ok") return "Working";
   if (status.level === "warn") return "Warning";
   return "Down";
@@ -386,9 +388,9 @@ export function MissionControlNodePanel({
           <p className="mc-node-detail__todo">External link · Owner TODO</p>
         )}
         {onClose ? (
-          <button type="button" onClick={onClose} aria-label="Close service details">
-            Close
-          </button>
+          <AdminIconButton label="Close service details" onClick={onClose}>
+            <X aria-hidden="true" />
+          </AdminIconButton>
         ) : null}
       </header>
       <div className="mc-node-detail__body">

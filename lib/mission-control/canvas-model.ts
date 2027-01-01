@@ -1,7 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import type { ServiceFlowStatusRecord, ServiceNodeStatusRecord, ServiceStatusLevel } from "@/lib/mission-control/status";
-import type { MissionControlEnvironment, MissionControlNodeKind, MissionControlNodeType, MissionControlWiringConfig } from "@/lib/mission-control/wiring";
+import type { MissionControlEnvironment, MissionControlNodeConfig, MissionControlNodeKind, MissionControlNodeType, MissionControlWiringConfig } from "@/lib/mission-control/wiring";
 
 export const FLOW_FRESH_MS = 5 * 60 * 1000;
 export const STATUS_LEVEL_COLORS: Record<ServiceStatusLevel, string> = { ok: "#2f6f5e", warn: "#b8860b", down: "#a33b3b", unknown: "#6b7280" };
@@ -22,6 +22,29 @@ export type MissionControlNodeData = {
 };
 export type MissionControlCanvasNode = Node<MissionControlNodeData>;
 export type MissionControlCanvasEdge = Edge<{ busKey: string; level: ServiceStatusLevel; flow: string; crossGroup: boolean }>;
+
+type HandlePair = { sourceHandle: string; targetHandle: string };
+
+function edgeHandles(
+  source: MissionControlNodeConfig | undefined,
+  target: MissionControlNodeConfig | undefined,
+  groups: ReadonlyMap<string, MissionControlWiringConfig["groups"][number]>,
+): HandlePair {
+  if (!source || !target) return { sourceHandle: "out-right", targetHandle: "in-left" };
+  if (source.group === target.group) {
+    return target.position.y >= source.position.y
+      ? { sourceHandle: "out-bottom", targetHandle: "in-top" }
+      : { sourceHandle: "out-top", targetHandle: "in-bottom" };
+  }
+  const sourceGroup = groups.get(source.group);
+  const targetGroup = groups.get(target.group);
+  if (!sourceGroup || !targetGroup) return { sourceHandle: "out-right", targetHandle: "in-left" };
+  if (targetGroup.position.x > sourceGroup.position.x) return { sourceHandle: "out-right", targetHandle: "in-left" };
+  if (targetGroup.position.x < sourceGroup.position.x) return { sourceHandle: "out-left", targetHandle: "in-right" };
+  return targetGroup.position.y >= sourceGroup.position.y
+    ? { sourceHandle: "out-bottom", targetHandle: "in-top" }
+    : { sourceHandle: "out-top", targetHandle: "in-bottom" };
+}
 
 export function statusLevelColor(level: ServiceStatusLevel): string { return STATUS_LEVEL_COLORS[level]; }
 export function isFlowFresh(lastFlowAt: Date | null | undefined, nowMs = Date.now(), freshMs = FLOW_FRESH_MS): boolean {
@@ -83,8 +106,8 @@ export function buildCanvasGraph({ config, catalog, nodeStatuses = [], flowStatu
     return ({
     id: `group:${group.key}`, type: "group", position: { x, y: group.position.y + rowOffsets },
     style: { width, height },
-    data: { widgetKey: `group:${group.key}`, label: `${group.label} · ${children.length} · ${childLevels.length ? worst : "reference"}`, level: worst, message: null, href: null, accentColor: statusLevelColor(worst), fixHint: null, fixPrompt: null, placeholder: false, kind: "info", nodeType: "platform", group: group.key, value: null, checkedAt: null, count: children.length, minWidth, minHeight },
-    draggable: false, connectable: false, selectable: true,
+    data: { widgetKey: `group:${group.key}`, label: group.label, level: worst, message: null, href: null, accentColor: statusLevelColor(worst), fixHint: null, fixPrompt: null, placeholder: false, kind: "info", nodeType: "platform", group: group.key, value: null, checkedAt: null, count: children.length, minWidth, minHeight },
+    draggable: false, connectable: false, selectable: true, zIndex: 0,
   }); });
   const serviceNodes: MissionControlCanvasNode[] = collectWidgetKeys(config, catalog).flatMap((widgetKey) => {
     const definition = nodeConfig.get(widgetKey);
@@ -107,19 +130,23 @@ export function buildCanvasGraph({ config, catalog, nodeStatuses = [], flowStatu
         kind: definition.kind, nodeType: definition.type, group: definition.group,
         value: primaryValue(status?.counters), checkedAt: status?.checkedAt.toISOString() ?? null },
       style: MISSION_CONTROL_NODE_SIZE[definition.kind],
-      draggable: true, connectable: false, selectable: true,
+      draggable: true, connectable: false, selectable: true, zIndex: 2,
     }];
   });
   const edges: MissionControlCanvasEdge[] = [];
   for (const binding of config.architectureBindings) {
     if (!binding.source) continue;
     const flowStatus = flows.get(binding.busKey);
-    for (const sink of binding.sinks) edges.push({
-      id: `${binding.busKey}:${binding.source.widgetKey}->${sink.widgetKey}`, source: binding.source.widgetKey, target: sink.widgetKey,
-      type: "smoothstep", animated: Boolean(flowStatus) && (binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs)),
-      markerEnd: { type: "arrowclosed", width: 14, height: 14 }, selectable: false, focusable: false,
-      data: { busKey: binding.busKey, level: flowStatus?.level ?? "unknown", flow: binding.flow, crossGroup: nodeConfig.get(binding.source.widgetKey)?.group !== nodeConfig.get(sink.widgetKey)?.group },
-    });
+    for (const sink of binding.sinks) {
+      const handles = edgeHandles(nodeConfig.get(binding.source.widgetKey), nodeConfig.get(sink.widgetKey), new Map(config.groups.map((group) => [group.key, group])));
+      edges.push({
+        id: `${binding.busKey}:${binding.source.widgetKey}->${sink.widgetKey}`, source: binding.source.widgetKey, target: sink.widgetKey,
+        sourceHandle: handles.sourceHandle, targetHandle: handles.targetHandle,
+        type: "smoothstep", zIndex: 1, animated: Boolean(flowStatus) && (binding.flow === "continuous" || isFlowFresh(flowStatus?.lastFlowAt, nowMs)),
+        markerEnd: { type: "arrowclosed", width: 14, height: 14 }, selectable: false, focusable: false,
+        data: { busKey: binding.busKey, level: flowStatus?.level ?? "unknown", flow: binding.flow, crossGroup: nodeConfig.get(binding.source.widgetKey)?.group !== nodeConfig.get(sink.widgetKey)?.group },
+      });
+    }
   }
   return { nodes: [...groupNodes, ...serviceNodes], edges };
 }

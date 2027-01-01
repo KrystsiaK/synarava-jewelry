@@ -103,6 +103,23 @@ describe("Mission Control status board", () => {
     expect(board.groups.broken).toEqual([]);
   });
 
+  it("says Not checked when a live node is unknown and no keys are missing", () => {
+    const board = buildStatusBoard({
+      config,
+      collectorStale: false,
+      collectorCheckedAt: NOW,
+      nodeStatuses: [
+        row("shopify-sync", "unknown", {
+          message: "Not set up",
+          counters: { missingEnv: [] },
+        }),
+      ],
+    });
+    expect(
+      board.groups.setup.find((item) => item.widgetKey === "shopify-sync")?.line,
+    ).toBe("Not checked");
+  });
+
   it("shows Not checked when missing-key names were never stored", () => {
     const board = buildStatusBoard({
       config,

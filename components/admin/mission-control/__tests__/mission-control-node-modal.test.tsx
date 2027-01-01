@@ -27,6 +27,32 @@ describe("Mission Control node details", () => {
     expect(onSelectNode).toHaveBeenCalledWith("db");
   });
 
+  it("says Not checked when status is unknown and no keys are missing", () => {
+    const config = getMissionControlWiringConfig();
+    const node = config.nodes.find((item) => item.widgetKey === "shopify-sync")!;
+    render(
+      <MissionControlNodeModal
+        node={node}
+        status={{
+          nodeKey: node.widgetKey,
+          level: "unknown",
+          message: "Not set up",
+          counters: { missingEnv: [] },
+          href: "/admin/products",
+          checkedAt: NOW,
+          updatedAt: NOW,
+        }}
+        config={config}
+        environment="production"
+        liveEnvironment="staging"
+        onClose={vi.fn()}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Not checked", { selector: ".mc-state-pill" })).toBeInTheDocument();
+    expect(screen.queryByText("Not set up")).not.toBeInTheDocument();
+  });
+
   it("labels missing external links as an owner TODO", () => {
     const config = getMissionControlWiringConfig();
     const node = config.nodes.find((item) => item.env.production.href === "")!;

@@ -14,9 +14,9 @@ import type { ServiceFlowStatusRecord, ServiceNodeStatusRecord } from "@/lib/mis
 import type { MissionControlEnvironment, MissionControlWiringConfig } from "@/lib/mission-control/wiring";
 
 function MissionControlGroupNode({ data }: NodeProps<MissionControlCanvasNode>) {
-  const title = data.label.split(" · ")[0];
+  const title = data.label;
   return <>
-    <div className="mc-group-header"><strong>{title}</strong><span>{data.count} nodes</span>{data.level !== "unknown" ? <MissionControlStatusMark level={data.level} compact /> : <span>Reference</span>}</div>
+    <div className="mc-group-header"><strong>{title}</strong>{data.level !== "unknown" ? <MissionControlStatusMark level={data.level} compact /> : null}</div>
     {data.onGroupResize ? <NodeResizeControl
       className="mc-group-resize"
       position="bottom-right"
@@ -63,6 +63,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const flow = useReactFlow();
   const [renderedNodes, setRenderedNodes, onNodesChange] = useNodesState(nodes);
   const [hoveredNodeKey, setHoveredNodeKey] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
     () => new Set(config.groups.map((group) => group.key)),
   );
@@ -94,7 +95,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
     const explicitFit = fitNonce !== previousFitNonce.current;
     previousFitNonce.current = fitNonce;
     void explicitFit;
-    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.08 });
+    flow.fitView({ duration: reduceMotion ? 0 : 320, padding: 0.03 });
   }, [config, environment, fitNonce, flow, reduceMotion]);
   useEffect(() => {
     if (!focusNodeKey) return;
@@ -207,8 +208,9 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
   const visibleEdges = projectedEdges.filter((edge) => edge.source !== edge.target && visibleNodeKeys.has(edge.source) && visibleNodeKeys.has(edge.target)).map((edge) => {
     const highlighted = Boolean(emphasisKey && (edge.source === emphasisKey || edge.target === emphasisKey));
     const active = edge.data?.level === "warn" || edge.data?.level === "down" || edge.animated;
+    const showLabel = highlighted || hoveredEdgeId === edge.id;
     const classes = [highlighted ? "is-highlighted" : emphasisKey ? "is-dimmed" : active ? "is-active" : "", edge.data?.crossGroup ? "is-cross-group" : ""].filter(Boolean).join(" ");
-    return { ...edge, label: highlighted || active || edge.data?.crossGroup ? edge.data?.busKey.replaceAll("_", " ") : undefined, className: classes || undefined };
+    return { ...edge, label: showLabel ? edge.data?.busKey.replaceAll("_", " ") : undefined, className: classes || undefined };
   });
 
   return (
@@ -217,6 +219,7 @@ function GraphPaneInner({ nodes, edges, config, environment, resetNonce, fitNonc
         onNodeDragStart={(_, node) => dragOrigin.current.set(node.id, node.position)} onNodeDrag={handleNodeDrag} onNodeDragStop={handleNodeDragStop}
         onNodeClick={(_, node) => { if (node.type === "group") { const key = String(node.data.group); setExpandedGroups((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; }); } else onSelectNode?.(node.id); }}
         onNodeMouseEnter={(_, node) => node.type === "missionControl" && setHoveredNodeKey(node.id)} onNodeMouseLeave={() => setHoveredNodeKey(null)}
+        onEdgeMouseEnter={(_, edge) => setHoveredEdgeId(edge.id)} onEdgeMouseLeave={() => setHoveredEdgeId(null)}
         nodesDraggable nodesConnectable={false} elementsSelectable edgesFocusable={false} nodesFocusable panOnDrag zoomOnScroll minZoom={0.4} maxZoom={1.5} proOptions={{ hideAttribution: false }}>
         <Controls showInteractive={false} />
       </ReactFlow>

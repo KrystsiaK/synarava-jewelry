@@ -1,6 +1,6 @@
 {
   "shellId": "mission-control",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "groups": [
     {
       "key": "app",
@@ -11,43 +11,43 @@
       },
       "size": {
         "width": 260,
-        "height": 320
+        "height": 350
       }
     },
     {
       "key": "commerce",
       "label": "Commerce",
       "position": {
-        "x": 276,
+        "x": 288,
         "y": 0
       },
       "size": {
         "width": 260,
-        "height": 320
+        "height": 350
       }
     },
     {
       "key": "monitoring",
       "label": "Monitoring & analytics",
       "position": {
-        "x": 552,
+        "x": 576,
         "y": 0
       },
       "size": {
         "width": 260,
-        "height": 320
+        "height": 350
       }
     },
     {
       "key": "sku",
       "label": "SKU platform",
       "position": {
-        "x": 828,
+        "x": 864,
         "y": 0
       },
       "size": {
         "width": 260,
-        "height": 320
+        "height": 350
       }
     },
     {
@@ -55,47 +55,47 @@
       "label": "Packages",
       "position": {
         "x": 0,
-        "y": 336
+        "y": 366
       },
       "size": {
         "width": 260,
-        "height": 324
+        "height": 362
       }
     },
     {
       "key": "infrastructure",
       "label": "Infrastructure",
       "position": {
-        "x": 276,
-        "y": 336
+        "x": 288,
+        "y": 366
       },
       "size": {
         "width": 260,
-        "height": 324
+        "height": 362
       }
     },
     {
       "key": "agents",
       "label": "AI agents",
       "position": {
-        "x": 552,
-        "y": 336
+        "x": 576,
+        "y": 366
       },
       "size": {
         "width": 260,
-        "height": 324
+        "height": 362
       }
     },
     {
       "key": "future",
       "label": "Future",
       "position": {
-        "x": 828,
-        "y": 336
+        "x": 864,
+        "y": 366
       },
       "size": {
         "width": 260,
-        "height": 324
+        "height": 362
       }
     }
   ],
@@ -307,7 +307,7 @@
   "systemBindings": [
     {
       "busKey": "site_to_db",
-      "label": "Site → DB",
+      "label": "Site \u2192 DB",
       "source": {
         "widgetKey": "site-health",
         "portKey": "status_out"
@@ -321,7 +321,7 @@
     },
     {
       "busKey": "shopify_to_products",
-      "label": "Shopify → Products",
+      "label": "Shopify \u2192 Products",
       "source": {
         "widgetKey": "shopify-sync",
         "portKey": "status_out"
@@ -335,7 +335,7 @@
     },
     {
       "busKey": "site_to_sentry",
-      "label": "Site → Sentry",
+      "label": "Site \u2192 Sentry",
       "source": {
         "widgetKey": "site-health",
         "portKey": "status_out"
@@ -376,7 +376,7 @@
       "group": "app",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "provider": "site-health",
       "docs": [
@@ -411,7 +411,7 @@
       "group": "app",
       "position": {
         "x": 12,
-        "y": 120
+        "y": 126
       },
       "docs": [
         {
@@ -454,7 +454,7 @@
       "group": "app",
       "position": {
         "x": 12,
-        "y": 164
+        "y": 178
       },
       "docs": [
         {
@@ -482,7 +482,7 @@
       "group": "app",
       "position": {
         "x": 12,
-        "y": 208
+        "y": 230
       },
       "docs": [
         {
@@ -510,7 +510,7 @@
       "group": "commerce",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -538,7 +538,7 @@
       "group": "commerce",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "provider": "shopify-sync",
       "docs": [
@@ -569,7 +569,7 @@
       "group": "commerce",
       "position": {
         "x": 12,
-        "y": 164
+        "y": 178
       },
       "docs": [
         {
@@ -597,7 +597,7 @@
       "group": "commerce",
       "position": {
         "x": 12,
-        "y": 208
+        "y": 230
       },
       "docs": [
         {
@@ -625,7 +625,7 @@
       "group": "commerce",
       "position": {
         "x": 12,
-        "y": 252
+        "y": 282
       },
       "provider": "orders",
       "docs": [
@@ -656,7 +656,7 @@
       "group": "monitoring",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -685,7 +685,7 @@
       "group": "monitoring",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "provider": "analytics",
       "docs": [
@@ -712,28 +712,28 @@
           "href": "https://analytics.google.com/"
         }
       },
-      "fixHint": "Open the Analytics node, copy the report, and triage funnel / telemetry / Clarity friction issues. Hub is read-only — no restart/fix actions.",
+      "fixHint": "Open the Analytics node, copy the report, and triage funnel / telemetry / Clarity friction issues. Hub is read-only \u2014 no restart/fix actions.",
       "fixPrompt": "Investigate read-only first; never run prisma migrate dev/reset/diff, db push, db execute or any shadow database; never use or request production write credentials; propose changes as a pull request and wait for the owner. Never call real GA or Clarity from the hub page. Investigate the Analytics Mission Control report (funnel, synarava_telemetry, silent events, Clarity friction) and report a PR-ready fix.",
       "about": "Shows visitors, orders, and where people get stuck on the site.",
       "setup": [
         {
           "title": "Copy the Clarity token",
-          "where": "Clarity → Settings → Data Export",
+          "where": "Clarity \u2192 Settings \u2192 Data Export",
           "envName": "CLARITY_API_TOKEN"
         },
         {
           "title": "Copy the Google Analytics property number",
-          "where": "Google Analytics → Admin → Property settings",
+          "where": "Google Analytics \u2192 Admin \u2192 Property settings",
           "envName": "GA_PROPERTY_ID"
         },
         {
           "title": "Create a read-only Google key",
-          "where": "Google Cloud → Service account, then add it to the property as Viewer",
+          "where": "Google Cloud \u2192 Service account, then add it to the property as Viewer",
           "envName": "GA_SERVICE_ACCOUNT_JSON"
         },
         {
           "title": "Paste all three into the checker",
-          "where": "Railway → collector service → Variables"
+          "where": "Railway \u2192 collector service \u2192 Variables"
         }
       ]
     },
@@ -745,7 +745,7 @@
       "group": "sku",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -773,7 +773,7 @@
       "group": "sku",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "docs": [
         {
@@ -815,7 +815,7 @@
       "group": "sku",
       "position": {
         "x": 12,
-        "y": 144
+        "y": 158
       },
       "docs": [
         {
@@ -843,7 +843,7 @@
       "group": "sku",
       "position": {
         "x": 12,
-        "y": 188
+        "y": 210
       },
       "docs": [
         {
@@ -865,7 +865,7 @@
       "setup": [
         {
           "title": "Copy the Telegram bot token",
-          "where": "Telegram → BotFather",
+          "where": "Telegram \u2192 BotFather",
           "envName": "TELEGRAM_BOT_TOKEN"
         },
         {
@@ -875,7 +875,7 @@
         },
         {
           "title": "Paste both into the checker",
-          "where": "Railway → collector service → Variables"
+          "where": "Railway \u2192 collector service \u2192 Variables"
         }
       ]
     },
@@ -887,7 +887,7 @@
       "group": "packages",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -915,7 +915,7 @@
       "group": "packages",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "docs": [
         {
@@ -943,7 +943,7 @@
       "group": "packages",
       "position": {
         "x": 12,
-        "y": 144
+        "y": 158
       },
       "docs": [],
       "env": {
@@ -966,7 +966,7 @@
       "group": "packages",
       "position": {
         "x": 12,
-        "y": 188
+        "y": 210
       },
       "docs": [],
       "env": {
@@ -989,7 +989,7 @@
       "group": "infrastructure",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -1017,7 +1017,7 @@
       "group": "infrastructure",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "docs": [
         {
@@ -1045,7 +1045,7 @@
       "group": "infrastructure",
       "position": {
         "x": 12,
-        "y": 144
+        "y": 158
       },
       "docs": [
         {
@@ -1073,7 +1073,7 @@
       "group": "infrastructure",
       "position": {
         "x": 12,
-        "y": 188
+        "y": 210
       },
       "docs": [
         {
@@ -1101,7 +1101,7 @@
       "group": "infrastructure",
       "position": {
         "x": 12,
-        "y": 232
+        "y": 262
       },
       "docs": [
         {
@@ -1129,7 +1129,7 @@
       "group": "agents",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [
         {
@@ -1157,7 +1157,7 @@
       "group": "agents",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "docs": [
         {
@@ -1185,7 +1185,7 @@
       "group": "agents",
       "position": {
         "x": 12,
-        "y": 144
+        "y": 158
       },
       "docs": [
         {
@@ -1213,7 +1213,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 56
+        "y": 54
       },
       "docs": [],
       "env": {
@@ -1236,7 +1236,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 100
+        "y": 106
       },
       "docs": [],
       "env": {
@@ -1259,7 +1259,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 144
+        "y": 158
       },
       "docs": [],
       "env": {
@@ -1282,7 +1282,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 188
+        "y": 210
       },
       "docs": [],
       "env": {
@@ -1305,7 +1305,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 232
+        "y": 262
       },
       "docs": [],
       "env": {
@@ -1328,7 +1328,7 @@
       "group": "future",
       "position": {
         "x": 12,
-        "y": 276
+        "y": 314
       },
       "docs": [],
       "env": {

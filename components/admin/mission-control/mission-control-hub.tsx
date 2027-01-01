@@ -2,12 +2,11 @@
 /* eslint-disable no-restricted-syntax -- MC hub focus <select> is canvas chrome, not a form field; migrate with hub redesign */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock3, Expand, Focus, Maximize2, Minimize2, RotateCcw, ShieldAlert } from "lucide-react";
+import { ChevronDown, Clock3, Expand, Focus, Maximize2, Minimize2, RotateCcw, ShieldAlert } from "lucide-react";
 import type { WidgetPortManifest } from "@synarava/wiring-engine";
 import { MissionControlCanvas } from "@/components/admin/mission-control/mission-control-canvas";
 import { MissionControlNodePanel } from "@/components/admin/mission-control/mission-control-node-panel";
 import { MissionControlStatusMark } from "@/components/admin/mission-control/mission-control-status-mark";
-import { AdminSectionTabs } from "@/components/synarava-cms";
 import { MISSION_CONTROL_NODE_CATALOG } from "@/lib/mission-control/node-catalog";
 import {
   buildStatusBoard,
@@ -126,15 +125,18 @@ export function MissionControlHub({
           </p>
         </div>
         <div className="mc-toolbar__actions">
-          <AdminSectionTabs
-            aria-label="Mission Control views"
-            items={[
-              { id: "status", label: "Status" },
-              { id: "map", label: "Map" },
-            ]}
-            active={tab}
-            onChange={(id) => setTab(id as HubTab)}
-          />
+          <div className="mc-environment-switch" role="group" aria-label="Mission Control views">
+            {(["status", "map"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={tab === option}
+                onClick={() => setTab(option)}
+              >
+                {option === "status" ? "Status" : "Map"}
+              </button>
+            ))}
+          </div>
           <div className="mc-environment-switch" role="group" aria-label="Architecture environment">
             {(["production", "staging"] as const).map((option) => (
               <button
@@ -190,24 +192,25 @@ export function MissionControlHub({
                 return (
                   <section key={group} className="mc-status-group" data-group={group}>
                     <header>
-                      <h3>{GROUP_LABEL[group]}</h3>
                       {group === "unmeasured" ? (
                         <button
                           type="button"
+                          className="mc-status-group__toggle"
                           onClick={() => setUnmeasuredOpen((value) => !value)}
                           aria-expanded={unmeasuredOpen}
                         >
-                          {rows.length}
+                          <h3>{GROUP_LABEL[group]}</h3>
+                          <span>{rows.length}</span>
+                          <ChevronDown aria-hidden="true" />
                         </button>
                       ) : (
-                        <span>{rows.length}</span>
+                        <>
+                          <h3>{GROUP_LABEL[group]}</h3>
+                          <span>{rows.length}</span>
+                        </>
                       )}
                     </header>
-                    {collapsed ? (
-                      <p className="mc-status-collapsed">
-                        {rows.length} not measured
-                      </p>
-                    ) : (
+                    {collapsed ? null : (
                       <ul>
                         {rows.map((row) => (
                           <li key={row.widgetKey}>

@@ -68,8 +68,9 @@ function liveLine(
       return "Not connected";
     }
   }
-  if (status?.message?.trim()) return status.message.trim();
-  if (!status) return "Not checked";
+  const message = status?.message?.trim() ?? "";
+  if (message && !/^not set up$/i.test(message)) return message;
+  if (!status || status.level === "unknown") return "Not checked";
   return status.level === "ok" ? "Working" : status.level;
 }
 

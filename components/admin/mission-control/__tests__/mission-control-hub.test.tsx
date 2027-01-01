@@ -170,9 +170,27 @@ describe("MissionControlHub status screen", () => {
         nowMs={NOW.getTime()}
       />,
     );
-    await user.click(screen.getByRole("tab", { name: "Map" }));
+    await user.click(screen.getByRole("button", { name: "Map" }));
     expect(screen.getByText("Collector looks stale")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fit view" })).toBeInTheDocument();
     expect(screen.queryByTestId("mc-node-panel")).not.toBeInTheDocument();
+  });
+
+  it("shows the unmeasured count once and expands that row", async () => {
+    const user = userEvent.setup();
+    render(
+      <MissionControlHub
+        nodeStatuses={[liveNode]}
+        flowStatuses={[]}
+        nowMs={NOW.getTime()}
+        collectorCheckedAt={NOW}
+      />,
+    );
+    const toggle = screen.getByRole("button", { name: /Not measured/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/\d+ not measured/i)).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("mc-status-row-db")).toBeInTheDocument();
   });
 });

@@ -121,6 +121,32 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(Number(app.style?.height)).toBeGreaterThanOrEqual(config.groups[0].size.height);
   });
 
+  it("labels groups with the group name only", () => {
+    const { nodes } = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+    });
+    const commerce = nodes.find((node) => node.id === "group:commerce")!;
+    expect(commerce.data.label).toBe("Commerce");
+    expect(commerce.data.label.toLowerCase()).not.toContain("reference");
+    expect(commerce.zIndex).toBe(0);
+    expect(nodes.find((node) => node.id === "shopify-sync")?.zIndex).toBe(2);
+  });
+
+  it("routes stacked links top to bottom and cross-group links through the column gap", () => {
+    const { edges } = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+    });
+    const stacked = edges.find((edge) => edge.data?.busKey === "site_to_db")!;
+    expect(stacked.sourceHandle).toBe("out-bottom");
+    expect(stacked.targetHandle).toBe("in-top");
+    const across = edges.find((edge) => edge.data?.busKey === "site_to_monitoring" && edge.target === "analytics")!;
+    expect(across.sourceHandle).toBe("out-right");
+    expect(across.targetHandle).toBe("in-left");
+    expect(across.zIndex).toBe(1);
+  });
+
   it("marks configured relationships that cross group boundaries", () => {
     const { edges } = buildCanvasGraph({
       config: getMissionControlWiringConfig(),
