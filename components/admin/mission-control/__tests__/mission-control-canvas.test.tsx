@@ -23,29 +23,34 @@ vi.mock("@xyflow/react", () => ({
     void isConnectable;
     return createElement("span", props);
   },
-  Position: { Left: "left", Right: "right" },
+  Position: { Left: "left", Right: "right", Top: "top", Bottom: "bottom" },
   ReactFlowProvider: ({ children }: { children: ReactNode }) =>
     createElement("div", { "data-testid": "rf-provider" }, children),
   useNodesState: (nodes: unknown[]) => [nodes, vi.fn(), vi.fn()],
-  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn() }),
+  useReactFlow: () => ({ fitView: vi.fn(), getNode: vi.fn(), setCenter: vi.fn(), getInternalNode: vi.fn(), getViewport: () => ({ x: 0, y: 0, zoom: 1 }), setViewport: vi.fn() }),
+  useStore: (select: (state: { width: number }) => number) => select({ width: 1000 }),
   ReactFlow: ({
     nodes,
     edges,
     nodeTypes,
   }: {
     nodes: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
-    edges: Array<{ id: string; animated?: boolean; data?: { busKey?: string } }>;
+    edges: Array<{ id: string; animated?: boolean; label?: string; data?: { busKey?: string } }>;
     nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown> }>>;
   }) => {
     const NodeComp = nodeTypes?.missionControl;
+    const GroupComp = nodeTypes?.group;
     return createElement(
       "div",
       { "data-testid": "rf-mock" },
-      nodes.map((node) =>
-        NodeComp
-          ? createElement(NodeComp, { key: node.id, data: node.data, id: node.id })
-          : null,
-      ),
+      nodes.map((node) => {
+        const Comp = node.type === "group" ? GroupComp : NodeComp;
+        if (!Comp) return null;
+        const rendered = createElement(Comp, { key: node.id, data: node.data, id: node.id });
+        return node.type === "group"
+          ? createElement("div", { key: node.id, "data-testid": `mc-node-${node.id}` }, rendered)
+          : rendered;
+      }),
       edges.map((edge) =>
         createElement("div", {
           key: edge.id,
@@ -85,6 +90,11 @@ describe("MissionControlCanvas render", () => {
     // monitoring has live `analytics` → group stays expanded (not collapsed)
     expect(screen.getByTestId("mc-node-analytics")).toBeInTheDocument();
     expect(screen.getByTestId("mc-node-sentry")).toBeInTheDocument();
+    expect(screen.getByText("Commerce")).toBeInTheDocument();
+    expect(screen.queryByText("REFERENCE")).not.toBeInTheDocument();
+    expect(screen.queryByText(/nodes$/)).not.toBeInTheDocument();
+    expect(screen.queryByText("site to db")).not.toBeInTheDocument();
+    expect(screen.queryByText("site to monitoring")).not.toBeInTheDocument();
   });
 
   it("marks fresh edges animated and stale edges idle", () => {

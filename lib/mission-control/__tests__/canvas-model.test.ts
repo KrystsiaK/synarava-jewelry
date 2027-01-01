@@ -65,6 +65,15 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(byBus.site_to_db.animated).toBe(true);
     expect(byBus.shopify_to_sync.animated).toBe(false);
     expect(byBus.site_to_monitoring.animated).toBe(false);
+
+    const still = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+      nodeStatuses: MISSION_CONTROL_NODE_STATUS_FIXTURES,
+      flowStatuses: [],
+      nowMs: MISSION_CONTROL_FIXTURE_NOW.getTime(),
+    });
+    expect(still.edges.every((edge) => edge.animated === false)).toBe(true);
   });
 
   it("allows local layout drag without allowing connections", () => {
@@ -90,7 +99,9 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(Number(app.style?.width)).toBeGreaterThan(config.groups[0].size.width);
     expect(Number(app.style?.height)).toBeGreaterThan(config.groups[0].size.height);
     expect(commerce.position.x).toBeGreaterThan(config.groups[1].position.x);
-    expect(sku.position.y).toBeGreaterThan(config.groups[3].position.y);
+    const packages = nodes.find((node) => node.id === "group:packages")!;
+    expect(packages.position.y).toBeGreaterThan(config.groups[4].position.y);
+    expect(sku.position.y).toBe(config.groups[3].position.y);
   });
 
   it("restores locally resized groups without allowing a frame smaller than its contents", () => {
@@ -108,6 +119,34 @@ describe("Mission Control Stage 3 canvas model", () => {
     expect(commerce.style).toMatchObject({ width: 1240, height: 640 });
     expect(Number(app.style?.width)).toBeGreaterThanOrEqual(config.groups[0].size.width);
     expect(Number(app.style?.height)).toBeGreaterThanOrEqual(config.groups[0].size.height);
+  });
+
+  it("labels groups with the group name only", () => {
+    const { nodes } = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+    });
+    const commerce = nodes.find((node) => node.id === "group:commerce")!;
+    expect(commerce.data.label).toBe("Commerce");
+    expect(commerce.data.label.toLowerCase()).not.toContain("reference");
+    expect(commerce.zIndex).toBe(0);
+    expect(nodes.find((node) => node.id === "shopify-sync")?.zIndex).toBe(2);
+  });
+
+  it("routes stacked links top to bottom and cross-group links through the column gap", () => {
+    const { edges } = buildCanvasGraph({
+      config: getMissionControlWiringConfig(),
+      catalog: MISSION_CONTROL_NODE_CATALOG,
+    });
+    const stacked = edges.find((edge) => edge.data?.busKey === "site_to_db")!;
+    expect(stacked.sourceHandle).toBe("out-bottom");
+    expect(stacked.targetHandle).toBe("in-top");
+    const across = edges.find((edge) => edge.data?.busKey === "site_to_monitoring" && edge.target === "analytics")!;
+    expect(across.sourceHandle).toBe("out-right");
+    expect(across.targetHandle).toBe("in-left");
+    expect(across.zIndex).toBe(1);
+    expect(across.data?.routeY).toBeGreaterThan(0);
+    expect(stacked.data?.routeY).toBeUndefined();
   });
 
   it("marks configured relationships that cross group boundaries", () => {

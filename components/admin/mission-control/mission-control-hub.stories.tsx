@@ -39,7 +39,6 @@ const meta = {
     nodeStatuses: mixedStatuses,
     flowStatuses: flows,
     collectorCheckedAt: NOW,
-    showPlaceholderNotice: true,
     liveEnvironment: "staging",
   },
 } satisfies Meta<typeof MissionControlHub>;

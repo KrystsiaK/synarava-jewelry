@@ -12,6 +12,7 @@ export type MissionControlFlow = "continuous" | "event";
 export type MissionControlDocLink = { label: string; href: string };
 export type MissionControlEnvironmentConfig = { label: string; href: string; settings?: Record<string, string> };
 export type MissionControlGroupConfig = { key: string; label: string; position: { x: number; y: number }; size: { width: number; height: number } };
+export type MissionControlSetupStep = { title: string; where: string; envName?: string };
 export type MissionControlNodeConfig = {
   widgetKey: string;
   label: string;
@@ -22,6 +23,8 @@ export type MissionControlNodeConfig = {
   provider?: string;
   docs: MissionControlDocLink[];
   env: Record<MissionControlEnvironment, MissionControlEnvironmentConfig>;
+  about?: string;
+  setup?: MissionControlSetupStep[];
   fixHint?: string;
   fixPrompt?: string;
   engine?: string;

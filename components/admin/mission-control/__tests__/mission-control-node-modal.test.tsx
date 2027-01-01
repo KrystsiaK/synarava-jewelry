@@ -17,13 +17,40 @@ describe("Mission Control node details", () => {
     const config = getMissionControlWiringConfig();
     const node = config.nodes.find((item) => item.widgetKey === "site-health")!;
     const onSelectNode = vi.fn();
-    render(<MissionControlNodeModal node={node} status={{ nodeKey: node.widgetKey, level: "warn", message: "Health check slow", counters: { latencyMs: 420 }, href: "/api/health", checkedAt: NOW, updatedAt: NOW }} config={config} environment="production" liveEnvironment="staging" onClose={vi.fn()} onSelectNode={onSelectNode} />);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    render(<MissionControlNodeModal node={node} status={{ nodeKey: node.widgetKey, level: "warn", message: "Health check slow", counters: { latencyMs: 420, missingEnv: ["TELEGRAM_BOT_TOKEN"] }, href: "/api/health", checkedAt: NOW, updatedAt: NOW }} config={config} environment="production" liveEnvironment="staging" onClose={vi.fn()} onSelectNode={onSelectNode} />);
+    expect(screen.getByTestId("mc-node-panel")).toBeInTheDocument();
     expect(screen.getByText("latencyMs")).toBeInTheDocument();
+    expect(screen.queryByText("missingEnv")).not.toBeInTheDocument();
     expect(screen.getByText(/Health is from the current/)).toHaveTextContent("staging");
     expect(screen.getByRole("link", { name: /Open Production/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Postgres$/i }));
     expect(onSelectNode).toHaveBeenCalledWith("db");
+  });
+
+  it("says Not checked when status is unknown and no keys are missing", () => {
+    const config = getMissionControlWiringConfig();
+    const node = config.nodes.find((item) => item.widgetKey === "shopify-sync")!;
+    render(
+      <MissionControlNodeModal
+        node={node}
+        status={{
+          nodeKey: node.widgetKey,
+          level: "unknown",
+          message: "Not set up",
+          counters: { missingEnv: [] },
+          href: "/admin/products",
+          checkedAt: NOW,
+          updatedAt: NOW,
+        }}
+        config={config}
+        environment="production"
+        liveEnvironment="staging"
+        onClose={vi.fn()}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Not checked", { selector: ".mc-state-pill" })).toBeInTheDocument();
+    expect(screen.queryByText("Not set up")).not.toBeInTheDocument();
   });
 
   it("labels missing external links as an owner TODO", () => {
@@ -31,6 +58,33 @@ describe("Mission Control node details", () => {
     const node = config.nodes.find((item) => item.env.production.href === "")!;
     render(<MissionControlNodeModal node={node} config={config} environment="production" liveEnvironment="staging" onClose={vi.fn()} onSelectNode={vi.fn()} />);
     expect(screen.getAllByText(/Owner TODO/).length).toBeGreaterThan(0);
+  });
+
+  it("shows missing analytics keys by name and setup steps", () => {
+    const config = getMissionControlWiringConfig();
+    const node = config.nodes.find((item) => item.widgetKey === "analytics")!;
+    render(
+      <MissionControlNodeModal
+        node={node}
+        status={{
+          nodeKey: "analytics",
+          level: "unknown",
+          message: "not connected",
+          counters: { missingEnv: ["CLARITY_API_TOKEN", "GA_PROPERTY_ID"] },
+          href: "https://analytics.google.com/",
+          checkedAt: NOW,
+          updatedAt: NOW,
+        }}
+        config={config}
+        environment="staging"
+        liveEnvironment="staging"
+        onClose={vi.fn()}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("mc-missing-keys")).toHaveTextContent("CLARITY_API_TOKEN");
+    expect(screen.getByTestId("mc-missing-keys")).toHaveTextContent("GA_PROPERTY_ID");
+    expect(screen.getByRole("region", { name: /How to set it up/i })).toBeInTheDocument();
   });
 
   it("formats weekly summary revenue with formatRevenue (same as provider)", () => {
@@ -48,6 +102,7 @@ describe("Mission Control node details", () => {
           checkedAt: NOW,
           updatedAt: NOW,
           counters: {
+            missingEnv: [],
             analytics: {
               connection: "connected",
               level: "ok",

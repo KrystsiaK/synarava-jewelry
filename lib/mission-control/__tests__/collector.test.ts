@@ -303,6 +303,59 @@ describe("runCollectorOnce", () => {
       ]),
     );
   });
+
+  it("stores missing env names only, never values", async () => {
+    mocks.nodeFindUnique.mockResolvedValue(null);
+    const secret = "clarity-secret-value-never-store";
+
+    await runCollectorOnce({
+      now,
+      env: {
+        APP_URL: "https://shop.example",
+        CLARITY_API_TOKEN: secret,
+        GA_PROPERTY_ID: "",
+        GA_SERVICE_ACCOUNT_JSON: "",
+        TELEGRAM_BOT_TOKEN: "telegram-bot-secret",
+        TELEGRAM_CHAT_ID: "",
+      },
+      getSiteHealthStatus: async () =>
+        node({ nodeKey: "site-health", level: "ok", counters: { latencyMs: 9 } }),
+      getShopifySyncStatus: async () =>
+        node({ nodeKey: "shopify-sync", level: "ok" }),
+      getOrdersStatus: async () => node({ nodeKey: "orders", level: "ok" }),
+      getAnalyticsStatus: async () =>
+        node({ nodeKey: "analytics", level: "unknown" }),
+      sendTelegramAlert: vi.fn(),
+    });
+
+    const writes = mocks.nodeUpsert.mock.calls.map(
+      (call: [{ create: { nodeKey: string; counters: unknown } }]) => call[0].create,
+    );
+    const site = writes.find((row) => row.nodeKey === "site-health");
+    const analytics = writes.find((row) => row.nodeKey === "analytics");
+    expect(site?.counters).toEqual(
+      expect.objectContaining({ missingEnv: ["TELEGRAM_CHAT_ID"] }),
+    );
+    expect(analytics?.counters).toEqual(
+      expect.objectContaining({
+        missingEnv: ["GA_PROPERTY_ID", "GA_SERVICE_ACCOUNT_JSON"],
+      }),
+    );
+    const serialized = JSON.stringify(writes);
+    expect(serialized).not.toContain(secret);
+    expect(serialized).not.toContain("telegram-bot-secret");
+    const busKeys = mocks.flowUpsert.mock.calls.map(
+      (call: [{ where: { busKey: string } }]) => call[0].where.busKey,
+    );
+    expect(busKeys).toEqual(
+      expect.arrayContaining([
+        "site_to_db",
+        "shopify_to_products",
+        "orders_pulse",
+        "analytics_pulse",
+      ]),
+    );
+  });
 });
 
 describe("runCollectorProcess", () => {
