@@ -32,7 +32,7 @@ test.describe("Navigation", () => {
   });
 
   test("switches to the compact header before desktop controls crowd", async ({ page }) => {
-    await page.setViewportSize({ width: 1199, height: 900 });
+    await page.setViewportSize({ width: 1023, height: 900 });
     await page.goto("/");
 
     const banner = page.getByRole("banner");
@@ -46,7 +46,7 @@ test.describe("Navigation", () => {
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole("group", { name: "Theme switcher" })).toBeVisible();
 
-    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.setViewportSize({ width: 1024, height: 900 });
     await expect(menuButton).toBeHidden();
     await expect(drawer).toBeHidden();
     await expect(banner.getByRole("navigation")).toBeVisible();
