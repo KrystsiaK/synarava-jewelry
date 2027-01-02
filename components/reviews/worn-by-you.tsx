@@ -25,24 +25,24 @@ export function WornByYou({
     <section
       data-component="WornByYou"
       aria-labelledby="worn-by-you-title"
-      className="relative z-20 overflow-hidden bg-[#ECEEF1] px-[6vw] py-20 text-[#171513] md:py-28"
+      className="relative z-20 overflow-hidden px-[6vw] py-20 text-foreground md:py-28"
     >
       <div className="mx-auto max-w-[1180px]">
-        <p className="font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#a6192e]">
+        <p className="font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-couture-red">
           {t("wornByYou.eyebrow")}
         </p>
         <h2
           id="worn-by-you-title"
           className="mt-5 max-w-[780px] text-balance font-serif text-[clamp(2.6rem,5.4vw,4.9rem)] leading-[0.95] tracking-[-0.02em]"
         >
-          {t("wornByYou.title")} <em className="text-[#a6192e]">{t("wornByYou.titleAccent")}</em>
+          {t("wornByYou.title")} <em className="text-couture-red">{t("wornByYou.titleAccent")}</em>
         </h2>
 
-        <ul className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto py-4 md:mt-16 md:flex-wrap md:justify-center md:gap-0 md:overflow-visible">
+        <ul className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-10 pt-4 md:mt-16 md:flex-wrap md:justify-center md:gap-0 md:overflow-visible">
           {reviews.map((review, index) => (
             <li
               key={review.id}
-              className="flex w-[84%] flex-none snap-start md:-mx-2 md:-my-1.5 md:w-[360px]"
+              className="flex w-[84%] flex-none snap-start text-[#171513] md:-mx-2 md:-my-1.5 md:w-[360px]"
             >
               <Link
                 href={localePath(locale, `/products/${review.product.slug}`)}
@@ -87,8 +87,8 @@ export function WornByYou({
           ))}
         </ul>
 
-        <div className="mt-8 flex justify-end font-sans text-sm">
-          <Link href={localePath(locale, "/shop")} className="text-[#171513] underline underline-offset-[6px]">
+        <div className="mt-2 flex justify-end font-sans text-sm">
+          <Link href={localePath(locale, "/shop")} className="underline underline-offset-[6px]">
             {t("wornByYou.shop")}
           </Link>
         </div>
