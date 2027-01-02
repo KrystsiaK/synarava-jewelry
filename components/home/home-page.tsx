@@ -704,23 +704,23 @@ function EditShowcase({
     <section
       data-component="EditShowcase"
       aria-labelledby="edit-showcase-title"
-      className="edit-showcase-section relative z-20 overflow-hidden px-5 py-20 text-[#171513] md:px-[4vw] md:py-28"
+      className="relative z-20 overflow-hidden px-5 py-20 text-foreground md:px-[4vw] md:py-28"
     >
       <div className="mx-auto max-w-[90rem]">
-        <header className="edit-showcase-header mb-14 grid gap-9 border-b border-[#171513]/20 pb-10 md:mb-16 md:grid-cols-12 md:items-end md:gap-6 md:pb-12">
+        <header className="edit-showcase-header mb-14 grid gap-9 border-b border-foreground/20 pb-10 md:mb-16 md:grid-cols-12 md:items-end md:gap-6 md:pb-12">
           <div className="min-w-0 md:col-span-8">
-            <p className="mb-4 font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-[#a51f32] md:mb-5">
+            <p className="mb-4 font-sans text-[0.62rem] font-bold uppercase tracking-[0.28em] text-couture-red md:mb-5">
               {eyebrow || defaults.eyebrow}
             </p>
             <DisplayHeading
               as="h2"
               id="edit-showcase-title"
               text={title || defaults.title}
-              className="max-w-[8ch] text-balance text-[clamp(4rem,8vw,6rem)] leading-[0.82] tracking-[-0.04em] text-[#171513]"
+              className="max-w-[8ch] text-balance text-[clamp(4rem,8vw,6rem)] leading-[0.82] tracking-[-0.04em] text-foreground"
             />
           </div>
           <div className="flex items-end justify-between gap-6 md:col-span-4 md:pb-1">
-            <div className="max-w-[24ch] text-balance font-sans text-[0.68rem] font-semibold uppercase leading-[1.65] tracking-[0.12em] text-[#615a52] md:ml-auto md:text-right">
+            <div className="max-w-[24ch] text-balance font-sans text-[0.68rem] font-semibold uppercase leading-[1.65] tracking-[0.12em] text-muted md:ml-auto md:text-right">
               <RichText content={body || defaults.body} />
             </div>
           </div>
@@ -736,7 +736,7 @@ function EditShowcase({
                 href={localePath(locale, `/products/${product.slug}`)}
                 className="edit-showcase-card group block"
               >
-                <div className="edit-showcase-image relative aspect-[4/5] overflow-hidden bg-[#e3e5e9]">
+                <div className="edit-showcase-image relative aspect-[4/5] overflow-hidden bg-surface">
                   <Image
                     src={product.image}
                     alt={product.title}
@@ -745,14 +745,14 @@ function EditShowcase({
                     className="object-cover transition duration-700 ease-out group-hover:scale-[1.035]"
                   />
                 </div>
-                <div className="mt-4 grid gap-2 border-t border-[#171513]/25 pt-3 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 md:pt-4">
+                <div className="mt-4 grid gap-2 border-t border-foreground/25 pt-3 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 md:pt-4">
                   <div className="min-w-0">
-                    <h3 className="font-serif text-[clamp(1rem,1.45vw,1.3rem)] leading-[1.02] tracking-[-0.02em] text-[#171513]">
+                    <h3 className="font-serif text-[clamp(1rem,1.45vw,1.3rem)] leading-[1.02] tracking-[-0.02em] text-foreground">
                       {formatDisplayTitle(product.title)}
                     </h3>
-                    {kind ? <p className="mt-2 line-clamp-1 font-sans text-[0.55rem] font-bold uppercase tracking-[0.15em] text-[#746c63]">{kind}</p> : null}
+                    {kind ? <p className="mt-2 line-clamp-1 font-sans text-[0.55rem] font-bold uppercase tracking-[0.15em] text-muted">{kind}</p> : null}
                   </div>
-                  <span className="shrink-0 font-sans text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#171513] md:pt-0.5">
+                  <span className="shrink-0 font-sans text-[0.68rem] font-bold uppercase tracking-[0.06em] text-foreground md:pt-0.5">
                     {product.price}
                   </span>
                 </div>
@@ -761,10 +761,10 @@ function EditShowcase({
           })}
         </div>
 
-        <div className="mt-14 flex justify-end border-t border-[#171513]/20 pt-6 md:mt-20">
+        <div className="mt-14 flex justify-end border-t border-foreground/20 pt-6 md:mt-20">
           <Link
             href={localePath(locale, "/shop")}
-            className="edit-showcase-all-link group inline-flex min-h-11 items-center gap-2 font-sans text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#171513]"
+            className="edit-showcase-all-link group inline-flex min-h-11 items-center gap-2 font-sans text-[0.68rem] font-bold uppercase tracking-[0.16em] text-foreground"
           >
             {viewAllLabel || defaults.viewAllLabel}
             <ArrowRight className="size-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />

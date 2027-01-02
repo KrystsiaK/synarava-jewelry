@@ -915,27 +915,13 @@ html[data-backdrop-filter-url="true"] .site-nav-mobile-glass {
   --color-linen: #211e1b;
   --color-stone-beige: #6b645d;
   --color-couture-red: #a6192e;
-  --home-final-surface: #eceef1;
-  background: #f5f6f8;
+  background: var(--color-background); /* one background for the whole page: sections stay transparent */
 }
 
 html[data-theme="dark"] .home-experience {
   --color-linen: #f9f8f6;
   --color-stone-beige: #ddd8d1;
   --color-couture-red: #e44b61;
-  --home-final-surface: #08090a;
-  background:
-    radial-gradient(circle at 74% 10%, rgba(166, 25, 46, 0.12), transparent 28rem),
-    linear-gradient(180deg, #0a0a0b 0%, #121214 52%, #070708 100%);
-}
-
-.home-department-surface {
-  background: #eceef1;
-}
-
-.edit-showcase-section {
-  color-scheme: light;
-  background: #eceef1;
 }
 
 .edit-showcase-card {
@@ -948,7 +934,7 @@ html[data-theme="dark"] .home-experience {
   left: 0;
   font: 700 0.56rem/1 var(--font-hanken), sans-serif;
   letter-spacing: 0.18em;
-  color: rgba(23, 21, 19, 0.42);
+  color: var(--color-muted);
   content: counter(edit-card, decimal-leading-zero);
   counter-increment: edit-card;
 }
@@ -972,7 +958,7 @@ html[data-theme="dark"] .home-experience {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.35rem;
-  text-decoration-color: rgba(23, 21, 19, 0.35);
+  text-decoration-color: var(--color-border-soft);
   transition: text-decoration-color 180ms ease-out;
 }
 
@@ -996,20 +982,9 @@ html[data-theme="dark"] .home-experience {
   }
 }
 
-.home-final-surface {
-  background: #eceef1;
-}
-
-html[data-theme="dark"] .home-department-surface {
-  background:
-    radial-gradient(circle at 78% 16%, rgba(228, 75, 97, 0.08), transparent 27rem),
-    #0a0a0b;
-}
-
 html[data-theme="dark"] .home-final-surface {
   background:
-    radial-gradient(circle at 52% 45%, rgba(228, 75, 97, 0.12), transparent 28rem),
-    #08090a;
+    radial-gradient(circle at 52% 45%, rgba(228, 75, 97, 0.12), transparent 28rem);
 }
 
 /*
@@ -1149,16 +1124,7 @@ html[data-theme="dark"] .home-hero__eyebrow {
 }
 
 .home-manifesto-glow {
-  background: radial-gradient(circle at 50% 50%, rgba(166, 25, 46, 0.09), transparent 68%);
-}
-
-.home-manifesto::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: clamp(5rem, 14vw, 11rem);
-  pointer-events: none;
-  content: "";
-  background: linear-gradient(to bottom, transparent, var(--home-final-surface));
+  background: radial-gradient(closest-side, rgba(166, 25, 46, 0.09), transparent);
 }
 
 .home-material-plate {
