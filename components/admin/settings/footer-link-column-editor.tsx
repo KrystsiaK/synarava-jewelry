@@ -87,7 +87,7 @@ export function FooterLinkColumnEditor({
   }
 
   return (
-    <section id={`copy-footer-${columnId}`} className={embedded ? "grid gap-4 scroll-mt-24" : "adm-panel grid gap-4 p-5 md:p-6 scroll-mt-24"}>
+    <section id={`copy-footer-${columnId}`} className={embedded ? "grid gap-4 adm-section-scroll" : "adm-panel grid gap-4 p-5 md:p-6 adm-section-scroll"}>
       <div>
         <p className="adm-section-tag">{title}</p>
         <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>
@@ -101,7 +101,7 @@ export function FooterLinkColumnEditor({
         label={listLabel}
         help={
           <AdminHelp>
-            Add or remove links, reorder with the arrows. Empty name falls back to the shipped default
+            Add or remove links, drag to reorder. Empty name falls back to the shipped default
             (placeholder) for built-in rows, or to the path/host for custom rows. Path is required
             {allowExternalHint ? "; absolute https:// URLs are allowed for external destinations." : "."}
           </AdminHelp>
@@ -109,10 +109,19 @@ export function FooterLinkColumnEditor({
         items={items}
         onChange={setItems}
         getKey={(item) => item.id}
+        getSummary={(item) => {
+          const messageKey = defaultLabelKeys[item.id];
+          const placeholder = messageKey
+            ? (labelPlaceholders[messageKey] ?? "")
+            : item.href || hrefPlaceholder;
+          const name = (labels[activeLocale]?.[item.id] ?? "").trim();
+          return { title: name || placeholder || hrefPlaceholder, detail: item.href };
+        }}
         minItems={minItems}
         maxItems={MAX_FOOTER_LINK_ITEMS}
         createItem={createItem}
         addLabel="Add link"
+        getError={(item) => !item.href.trim()}
         renderItem={(item, { index }) => {
           const localeTag = activeLocale.toUpperCase();
           const messageKey = defaultLabelKeys[item.id];

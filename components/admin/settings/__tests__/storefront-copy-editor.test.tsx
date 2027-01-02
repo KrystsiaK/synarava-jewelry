@@ -199,6 +199,7 @@ describe("StorefrontCopyEditor", () => {
     const headerSection = document.getElementById("copy-header-main")!;
     expect(within(headerSection).getByRole("list", { name: "Main links" }).querySelectorAll("[data-component='AdminHrefField']")).toHaveLength(4);
     await user.click(within(headerSection).getByRole("button", { name: "Add link" }));
+    expect(within(headerSection).getByRole("list", { name: "Main links" }).querySelectorAll("[data-row-id]")).toHaveLength(5);
     expect(within(headerSection).getByRole("list", { name: "Main links" }).querySelectorAll("[data-component='AdminHrefField']")).toHaveLength(5);
   }, 30_000);
 

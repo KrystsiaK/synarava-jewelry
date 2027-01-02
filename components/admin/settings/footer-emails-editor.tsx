@@ -39,7 +39,7 @@ export function FooterEmailsEditor({ initialEmails, embedded = false }: FooterEm
   });
 
   return (
-    <section id="copy-footer-emails" className={embedded ? "grid gap-4 scroll-mt-24" : "adm-panel grid gap-4 p-5 md:p-6 scroll-mt-24"}>
+    <section id="copy-footer-emails" className={embedded ? "grid gap-4 adm-section-scroll" : "adm-panel grid gap-4 p-5 md:p-6 adm-section-scroll"}>
       <div>
         <p className="adm-section-tag">Footer — contact emails</p>
         <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>
@@ -59,17 +59,22 @@ export function FooterEmailsEditor({ initialEmails, embedded = false }: FooterEm
         label="Contact emails"
         help={
           <AdminHelp>
-            Add multiple addresses if needed. Reorder with the arrows — the top address is the primary
+            Add multiple addresses if needed. Drag to reorder — the top address is the primary
             contact CTA target.
           </AdminHelp>
         }
         items={rows}
         onChange={setRows}
         getKey={(row) => row.id}
+        getSummary={(row, index) => ({
+          title: row.email.trim() || DEFAULT_FOOTER_CONTACT_EMAIL,
+          detail: index === 0 ? "Primary" : undefined,
+        })}
         minItems={MIN_FOOTER_CONTACT_EMAILS}
         maxItems={MAX_FOOTER_CONTACT_EMAILS}
         createItem={() => ({ id: createRowId(), email: "" })}
         addLabel="Add email"
+        inlineControl
         renderItem={(row, { index }) => (
           <AdminTextField
             label={index === 0 ? "Email (primary)" : "Email"}

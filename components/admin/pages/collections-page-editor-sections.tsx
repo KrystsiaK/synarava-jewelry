@@ -9,9 +9,9 @@ import {
   AdminOrderedList,
   AdminRichTextField,
   AdminSectionCard,
+  AdminSelectField,
   AdminTextField,
 } from "@/components/synarava-cms";
-import { PagePickRow } from "@/components/admin/pages/page-pick-row";
 import type { HomeArchiveCollectionOption } from "@/components/admin/pages/home-page-editor-sections";
 
 export type CollectionsPageDraftFields = {
@@ -117,8 +117,8 @@ export function CollectionsPageEditorSections({
             label="Collections"
             help={
               <AdminHelp>
-                Collections shown on /collections, in this order. Add any number, reorder
-                with the arrows, or remove a row to hide that collection from the page
+                Collections shown on /collections, in this order. Add any number, drag to
+                reorder, or remove a row to hide that collection from the page
                 without deleting it. Leave every row empty to show all published collections
                 in catalog order.
               </AdminHelp>
@@ -126,36 +126,43 @@ export function CollectionsPageEditorSections({
             items={archiveCollectionIds}
             onChange={setArchiveCollectionIds}
             getKey={(_, index) => `collections-index-${index}`}
+            getSummary={(collectionId) => {
+              const collection = collectionOptions.find((item) => item.id === collectionId);
+              return {
+                title: collection?.title || collectionId || "Select a collection",
+                detail: collection ? `/${collection.slug}` : "",
+                thumbnail: collection?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={collection.image} alt="" />
+                ) : undefined,
+              };
+            }}
             minItems={0}
             createItem={() => ""}
             addLabel="Add collection"
-            showItemControls={false}
-            renderItem={(collectionId, controls) => {
-              const collection = collectionOptions.find((item) => item.id === collectionId);
-              return (
-                <PagePickRow
-                  label={`Collection ${controls.index + 1}`}
-                  name="archiveCollectionIds"
-                  value={collectionId}
-                  onChange={(next) =>
-                    setArchiveCollectionIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? next : id)),
-                    )
-                  }
-                  options={collectionOptions}
-                  emptyLabel="Select a collection"
-                  disabledIds={archiveCollectionIds}
-                  photo={collection?.image}
-                  title={collection?.title ?? collectionId}
-                  meta={collection ? `/${collection.slug}` : ""}
-                  canMoveUp={controls.canMoveUp}
-                  canMoveDown={controls.canMoveDown}
-                  onMoveUp={controls.moveUp}
-                  onMoveDown={controls.moveDown}
-                  onRemove={controls.remove}
-                />
-              );
-            }}
+            renderItem={(collectionId, { index }) => (
+              <AdminSelectField
+                label={`Collection ${index + 1}`}
+                name="archiveCollectionIds"
+                value={collectionId}
+                onChange={(event) =>
+                  setArchiveCollectionIds((current) =>
+                    current.map((id, slot) => (slot === index ? event.target.value : id)),
+                  )
+                }
+              >
+                <option value="">Select a collection</option>
+                {collectionOptions.map((option) => (
+                  <option
+                    key={option.id}
+                    value={option.id}
+                    disabled={option.id !== collectionId && archiveCollectionIds.includes(option.id)}
+                  >
+                    {option.title} · /{option.slug}
+                  </option>
+                ))}
+              </AdminSelectField>
+            )}
           />
           <AdminTextField
             label="Collection card link label"

@@ -40,7 +40,7 @@ vi.mock("@/app/admin/actions/product-pairings", () => ({
   searchPairingCandidatesAction: vi.fn().mockResolvedValue([]),
   createProductPairingAction: vi.fn(),
   deleteProductPairingAction: vi.fn(),
-  reorderProductPairingAction: vi.fn(),
+  reorderProductPairingsAction: vi.fn(),
   uploadProductPairingImageAction: vi.fn(),
   deleteProductPairingImageAction: vi.fn(),
   reorderProductPairingImageAction: vi.fn(),

@@ -46,7 +46,7 @@ two visual variants remain. Agent skill encodes this contract.
 | `AdminSortChips` | Compact sort chip bar |
 | `AdminStatusBadge` | Workflow / sync status pill (`published`/`draft`/`archived`/`unlisted`/…; `error` only for real faults) |
 | `AdminHelpIndex` / `AdminHelpArticle` | Read-only admin documentation index and article surface (safe Markdown, status, TOC, diagrams, steps, callouts, recovery cards) |
-| `AdminOrderedList` | Ordered rows with up/down + remove (+ optional Add); same `onChange` API reserved for future DnD |
+| `AdminOrderedList` | Compact rows: drag from the grip, open fields on press, Move up / Move down / Remove; `onChange` once on drop |
 | `AdminMediaGallery` | Product (and future entity) gallery grid — add / move / remove / cover / alt by frame id; confirm via `AdminConfirmModal` |
 | `AdminMediaTiles` | Compact equal-size photo tiles + matching Add tile (← → × under each photo); used by product pair photos |
 | `AdminAlert` | Form-level error or success banner (transparent wash, theme-aware ink) |
@@ -578,6 +578,7 @@ import { AdminOrderedList, AdminSelectField } from "@/components/synarava-cms";
   onChange={setIds}
   getKey={(_, index) => String(index)}
   getValue={(id) => id}
+  getSummary={(id) => ({ title: id || "Default" })}
   minItems={1}
   createItem={() => ""}
   addLabel="Add collection"
@@ -589,16 +590,22 @@ import { AdminOrderedList, AdminSelectField } from "@/components/synarava-cms";
 />
 ```
 
-- Up / down / remove via `AdminIconButton` (`.adm-ordered-list__controls`).
-- `onChange` + `lib/admin/ordered-ids` helpers are the reorder contract — swap the
-  control strip for drag-and-drop later without changing callers.
+- Closed row is 52px: grip, title, muted detail, caret. Open row shows fields, then
+  Move up, Move down, Remove. Add is a full-width dashed button under the list.
+- Drag starts only from the grip (`Reorder` + `useDragControls`). Order stays local
+  while dragging; `onChange` fires once on drop. Stable row ids live inside the
+  component so callers can keep index keys.
+- Keyboard Move up / Move down keep focus and announce the new position.
 - Optional repeated hidden inputs via `name` + `getValue` (`FormData.getAll`).
-- Home Featured collections is the first consumer; Collections index (`collections`
-  page) reuses the same ordered-select pattern for `/collections` display order
-  (all published collections still render); Material lexicon uses the
-  same list with collapsible rows (`AdminCollapsiblePanel` inside
-  `renderItem`, min 2 / max 3, `showItemControls={false}` + `trailing` actions).
-  Incomplete specimens use `tone="warning"` + caption (“won't appear on the site”).
+  Closed rows hide fields; they stay mounted so the form still submits.
+  After the parent form resets (React form actions do this on save), the list
+  remounts its fields so controlled values stay on the controls.
+- Home Featured collections, Collections index, Material lexicon (the row is the
+  panel), and product pairings all use this list. Pairings save the whole order
+  with `reorderProductPairingsAction`. Incomplete material rows open once when
+  the error appears or the save is refused; the owner can then open and close
+  any row, and the red mark stays on a closed row. First-render row ids are
+  `useId()` plus the index.
 
 ### Long text (legacy)
 

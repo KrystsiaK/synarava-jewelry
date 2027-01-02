@@ -72,7 +72,7 @@ export function HeaderNavEditor({
   }
 
   return (
-    <section id="copy-header-main" className={embedded ? "grid gap-4 scroll-mt-24" : "adm-panel grid gap-4 p-5 md:p-6 scroll-mt-24"}>
+    <section id="copy-header-main" className={embedded ? "grid gap-4 adm-section-scroll" : "adm-panel grid gap-4 p-5 md:p-6 adm-section-scroll"}>
       <div>
         <p className="adm-section-tag">Header — main links</p>
         <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>
@@ -86,7 +86,7 @@ export function HeaderNavEditor({
         label="Main links"
         help={
           <AdminHelp>
-            Add or remove links, reorder with the arrows. Empty name falls back to the shipped default
+            Add or remove links, drag to reorder. Empty name falls back to the shipped default
             (shown as placeholder) for the built-in Home / Shop / Collections / About rows, or to the
             path for custom rows. Path is required.
           </AdminHelp>
@@ -94,10 +94,28 @@ export function HeaderNavEditor({
         items={items}
         onChange={setItems}
         getKey={(item) => item.id}
+        getSummary={(item) => {
+          const placeholderKey =
+            item.id === "home"
+              ? "nav.home"
+              : item.id === "shop"
+                ? "nav.shop"
+                : item.id === "collections"
+                  ? "nav.collections"
+                  : item.id === "about"
+                    ? "nav.about"
+                    : "";
+          const placeholder = placeholderKey
+            ? (labelPlaceholders[placeholderKey] ?? labelPlaceholders[`nav.${item.id}`] ?? "")
+            : item.href || "/…";
+          const name = (labels[activeLocale]?.[item.id] ?? "").trim();
+          return { title: name || placeholder, detail: item.href };
+        }}
         minItems={MIN_HEADER_NAV_ITEMS}
         maxItems={MAX_HEADER_NAV_ITEMS}
         createItem={createItem}
         addLabel="Add link"
+        getError={(item) => !item.href.trim()}
         renderItem={(item, { index }) => {
           const localeTag = activeLocale.toUpperCase();
           const placeholderKey =

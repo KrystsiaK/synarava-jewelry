@@ -6,17 +6,15 @@ import { Gem, LayoutGrid, Megaphone, PanelTop, Quote, ShoppingBag } from "lucide
 
 import type { EditablePageContent } from "@/components/admin/pages/page-types";
 import { ImageFileField } from "@/components/admin/shared/image-file-field";
-import { PagePickRow } from "@/components/admin/pages/page-pick-row";
 import {
   AdminCheckboxField,
-  AdminCollapsiblePanel,
   AdminFieldShell,
   AdminHelp,
   AdminHrefField,
   AdminOrderedList,
   AdminRichTextField,
-  AdminOrderedListItemActions,
   AdminSectionCard,
+  AdminSelectField,
   AdminTextField,
   useAdminFieldIds,
 } from "@/components/synarava-cms";
@@ -136,24 +134,6 @@ export const INITIAL_HOME_SECTION_OPEN: HomeSectionOpenMap = {
   finalCta: false,
 };
 
-function materialHeaderTitle(material: MaterialDraft, index: number) {
-  const name = material.name.trim() || "Untitled";
-  const category = material.category.trim();
-  return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="adm-section-tag shrink-0">
-        Material {String(index + 1).padStart(2, "0")}
-      </span>
-      <span className="truncate">{name}</span>
-      {category ? (
-        <span className="truncate text-xs font-normal" style={{ color: "var(--adm-muted)" }}>
-          {category}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 function HomeLexiconMaterialFields({
   material,
   index,
@@ -222,15 +202,6 @@ function HomeLexiconMaterialFields({
   );
 }
 
-function moveId(ids: string[], index: number, direction: -1 | 1) {
-  const nextIndex = index + direction;
-  if (nextIndex < 0 || nextIndex >= ids.length) return ids;
-  const next = [...ids];
-  const [item] = next.splice(index, 1);
-  next.splice(nextIndex, 0, item);
-  return next;
-}
-
 /**
  * Home admin mirrors storefront order: Hero → Archive → Product showcase → Material → Manifesto → Final CTA.
  */
@@ -240,7 +211,6 @@ export function HomePageEditorSections({
   activeLocale,
   updateField,
   updateMaterial,
-  setMaterialPanelOpen,
   setMaterials,
   createMaterial,
   editProductIds,
@@ -362,42 +332,49 @@ export function HomePageEditorSections({
             label="Collections"
             help={
               <AdminHelp>
-                At least one slot. Leave empty to show the newest published collection. Add more and reorder with the arrows.
+                At least one slot. Leave empty to show the newest published collection. Add more and drag to reorder.
               </AdminHelp>
             }
             items={archiveCollectionIds}
             onChange={setArchiveCollectionIds}
             getKey={(_, index) => `archive-collection-${index}`}
+            getSummary={(collectionId) => {
+              const collection = collectionOptions.find((item) => item.id === collectionId);
+              return {
+                title: collection?.title || collectionId || "Newest published (default)",
+                detail: collection ? `/${collection.slug}` : "",
+                thumbnail: collection?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={collection.image} alt="" />
+                ) : undefined,
+              };
+            }}
             minItems={1}
             createItem={() => ""}
             addLabel="Add collection"
-            showItemControls={false}
-            renderItem={(collectionId, controls) => {
-              const collection = collectionOptions.find((item) => item.id === collectionId);
-              return (
-                <PagePickRow
-                  label={`Collection ${controls.index + 1}`}
-                  name="archiveCollectionIds"
-                  value={collectionId}
-                  onChange={(next) =>
-                    setArchiveCollectionIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? next : id)),
-                    )
-                  }
-                  options={collectionOptions}
-                  emptyLabel="Newest published (default)"
-                  disabledIds={archiveCollectionIds}
-                  photo={collection?.image}
-                  title={collection?.title ?? collectionId}
-                  meta={collection ? `/${collection.slug}` : ""}
-                  canMoveUp={controls.canMoveUp}
-                  canMoveDown={controls.canMoveDown}
-                  onMoveUp={controls.moveUp}
-                  onMoveDown={controls.moveDown}
-                  onRemove={controls.remove}
-                />
-              );
-            }}
+            renderItem={(collectionId, { index }) => (
+              <AdminSelectField
+                label={`Collection ${index + 1}`}
+                name="archiveCollectionIds"
+                value={collectionId}
+                onChange={(event) =>
+                  setArchiveCollectionIds((current) =>
+                    current.map((id, slot) => (slot === index ? event.target.value : id)),
+                  )
+                }
+              >
+                <option value="">Newest published (default)</option>
+                {collectionOptions.map((option) => (
+                  <option
+                    key={option.id}
+                    value={option.id}
+                    disabled={option.id !== collectionId && archiveCollectionIds.includes(option.id)}
+                  >
+                    {option.title} · /{option.slug}
+                  </option>
+                ))}
+              </AdminSelectField>
+            )}
           />
         </div>
       </AdminSectionCard>
@@ -449,43 +426,46 @@ export function HomePageEditorSections({
           />
           <AdminOrderedList
             label="Products"
-            help={<AdminHelp>Four published products, left to right on the site. Reorder with the arrows.</AdminHelp>}
+            help={<AdminHelp>Four published products, left to right on the site. Drag to reorder.</AdminHelp>}
             items={editProductIds}
             onChange={setEditProductIds}
             getKey={(_, index) => `edit-product-${index}`}
+            getSummary={(productId) => {
+              const product = productOptions.find((item) => item.id === productId);
+              return {
+                title: product?.title || productId || "Choose a product",
+                detail: product?.category || (product ? `/${product.slug}` : ""),
+                thumbnail: product?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.image} alt="" />
+                ) : undefined,
+              };
+            }}
             minItems={4}
             maxItems={4}
-            showItemControls={false}
-            renderItem={(productId, controls) => {
-              const product = productOptions.find((item) => item.id === productId);
-              return (
-                <PagePickRow
-                  label={`Product ${controls.index + 1}`}
-                  name={`editProductId${controls.index + 1}`}
-                  value={productId}
-                  onChange={(next) =>
-                    setEditProductIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? next : id)),
-                    )
-                  }
-                  options={productOptions}
-                  emptyLabel="Choose a product"
-                  disabledIds={editProductIds}
-                  photo={product?.image}
-                  title={product?.title ?? productId}
-                  meta={product?.category || (product ? `/${product.slug}` : "")}
-                  canMoveUp={controls.canMoveUp}
-                  canMoveDown={controls.canMoveDown}
-                  onMoveUp={controls.moveUp}
-                  onMoveDown={controls.moveDown}
-                  onRemove={() =>
-                    setEditProductIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? "" : id)),
-                    )
-                  }
-                />
-              );
-            }}
+            renderItem={(productId, { index }) => (
+              <AdminSelectField
+                label={`Product ${index + 1}`}
+                name={`editProductId${index + 1}`}
+                value={productId}
+                onChange={(event) =>
+                  setEditProductIds((current) =>
+                    current.map((id, slot) => (slot === index ? event.target.value : id)),
+                  )
+                }
+              >
+                <option value="">Choose a product</option>
+                {productOptions.map((option) => (
+                  <option
+                    key={option.id}
+                    value={option.id}
+                    disabled={option.id !== productId && editProductIds.includes(option.id)}
+                  >
+                    {option.title} · /{option.slug}
+                  </option>
+                ))}
+              </AdminSelectField>
+            )}
           />
         </div>
       </AdminSectionCard>
@@ -533,37 +513,32 @@ export function HomePageEditorSections({
               <AdminHelp>
                 At least two for the scroll carousel (max {MAX_HOME_LEXICON_MATERIALS}). Name, description, and
                 image are required for a specimen to appear — incomplete rows stay orange until filled. Images are
-                shared across languages. Reorder with the arrows.
+                shared across languages. Drag to reorder.
               </AdminHelp>
             }
             items={draft.materials}
             onChange={setMaterials}
             getKey={(material) => material.id}
+            getSummary={(material, index) => ({
+              title: material.name.trim() || `Material ${String(index + 1).padStart(2, "0")}`,
+              detail: material.category.trim() || undefined,
+              thumbnail: material.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={material.image} alt="" />
+              ) : undefined,
+            })}
             minItems={MIN_HOME_LEXICON_MATERIALS}
             maxItems={MAX_HOME_LEXICON_MATERIALS}
             createItem={createMaterial}
             addLabel="Add material"
-            showItemControls={false}
-            renderItem={(material, controls) => {
-              const rowCaption = lexiconMaterialStorefrontCaption(material);
-              return (
-                <AdminCollapsiblePanel
-                  title={materialHeaderTitle(material, controls.index)}
-                  open={material.panelOpen}
-                  onOpenChange={(open) => setMaterialPanelOpen(controls.index, open)}
-                  className="adm-ordered-list__collapse"
-                  trailing={<AdminOrderedListItemActions controls={controls} />}
-                  tone={rowCaption ? "warning" : "default"}
-                  caption={rowCaption}
-                >
-                  <HomeLexiconMaterialFields
-                    material={material}
-                    index={controls.index}
-                    updateMaterial={updateMaterial}
-                  />
-                </AdminCollapsiblePanel>
-              );
-            }}
+            getError={(material) => Boolean(lexiconMaterialStorefrontCaption(material))}
+            renderItem={(material, { index }) => (
+              <HomeLexiconMaterialFields
+                material={material}
+                index={index}
+                updateMaterial={updateMaterial}
+              />
+            )}
           />
         </div>
       </AdminSectionCard>
@@ -686,45 +661,48 @@ export function HomePageEditorSections({
             label="Collage photos"
             help={
               <AdminHelp>
-                Exactly four product images for the cubist collage on the storefront. Reorder with the arrows. Empty slots fall back to Featured collections imagery.
+                Exactly four product images for the cubist collage on the storefront. Drag to reorder. Empty slots fall back to Featured collections imagery.
               </AdminHelp>
             }
             items={finalCtaProductIds}
             onChange={setFinalCtaProductIds}
             getKey={(_, index) => `final-cta-product-${index}`}
+            getSummary={(productId) => {
+              const product = productOptions.find((item) => item.id === productId);
+              return {
+                title: product?.title || productId || "Choose a product",
+                detail: product?.category || (product ? `/${product.slug}` : ""),
+                thumbnail: product?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.image} alt="" />
+                ) : undefined,
+              };
+            }}
             minItems={4}
             maxItems={4}
-            showItemControls={false}
-            renderItem={(productId, controls) => {
-              const product = productOptions.find((item) => item.id === productId);
-              return (
-                <PagePickRow
-                  label={`Photo ${controls.index + 1}`}
-                  name={`finalCtaProductId${controls.index + 1}`}
-                  value={productId}
-                  onChange={(next) =>
-                    setFinalCtaProductIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? next : id)),
-                    )
-                  }
-                  options={productOptions}
-                  emptyLabel="Choose a product"
-                  disabledIds={finalCtaProductIds}
-                  photo={product?.image}
-                  title={product?.title ?? productId}
-                  meta={product?.category || (product ? `/${product.slug}` : "")}
-                  canMoveUp={controls.canMoveUp}
-                  canMoveDown={controls.canMoveDown}
-                  onMoveUp={() => setFinalCtaProductIds((current) => moveId(current, controls.index, -1))}
-                  onMoveDown={() => setFinalCtaProductIds((current) => moveId(current, controls.index, 1))}
-                  onRemove={() =>
-                    setFinalCtaProductIds((current) =>
-                      current.map((id, slot) => (slot === controls.index ? "" : id)),
-                    )
-                  }
-                />
-              );
-            }}
+            renderItem={(productId, { index }) => (
+              <AdminSelectField
+                label={`Photo ${index + 1}`}
+                name={`finalCtaProductId${index + 1}`}
+                value={productId}
+                onChange={(event) =>
+                  setFinalCtaProductIds((current) =>
+                    current.map((id, slot) => (slot === index ? event.target.value : id)),
+                  )
+                }
+              >
+                <option value="">Choose a product</option>
+                {productOptions.map((option) => (
+                  <option
+                    key={option.id}
+                    value={option.id}
+                    disabled={option.id !== productId && finalCtaProductIds.includes(option.id)}
+                  >
+                    {option.title} · /{option.slug}
+                  </option>
+                ))}
+              </AdminSelectField>
+            )}
           />
           <AdminTextField
             label="Closing statement"
