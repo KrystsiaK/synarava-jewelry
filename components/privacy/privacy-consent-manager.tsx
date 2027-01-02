@@ -274,7 +274,7 @@ export function PrivacyConsentManager({
         >
           {/* Inverted theme tokens: dark card on the light site, pearl card on the dark one. */}
           <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-foreground bg-[radial-gradient(120%_90%_at_90%_0,color-mix(in_srgb,var(--color-accent)_24%,transparent),transparent_58%)] px-5.5 pt-13 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-background [clip-path:polygon(0_26px,100%_0,100%_100%,0_100%)] in-data-[theme=dark]:bg-[#f5f6f8] in-data-[theme=dark]:bg-none sm:px-8.5 sm:pt-11 sm:pb-4 sm:[clip-path:polygon(0_20px,100%_0,98.5%_100%,0_98%)]">
-            <h2 id="privacy-consent-title" className="font-serif text-[2.5rem] font-medium leading-none tracking-[-0.02em]">
+            <h2 id="privacy-consent-title" className="font-serif text-[2.5rem] font-normal leading-none tracking-[-0.02em]">
               {t("privacyConsent.title")}{" "}
               <em className="block text-[#e9a9a0] in-data-[theme=dark]:text-[#a6192e]">
                 {t("privacyConsent.titleAccent")}

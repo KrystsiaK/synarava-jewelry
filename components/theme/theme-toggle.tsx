@@ -24,7 +24,7 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
 
   return (
     <div data-component="ThemeToggle"
-      className={`inline-flex items-center bg-background/80 backdrop-blur ${
+      className={`inline-flex items-center ${
         compact ? "gap-1 p-1" : "gap-1 p-1.5"
       }`}
       role="group"
@@ -43,12 +43,12 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
             aria-label={option.label}
             className={`inline-flex min-h-11 min-w-11 items-center gap-2 px-2.5 py-2 transition-[background-color,color,transform] ${
               active
-                ? "bg-foreground text-background"
-                : "text-muted hover:bg-foreground/5 hover:text-foreground"
+                ? "bg-foreground/7 text-foreground"
+                : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
             } ${compact ? "justify-center" : ""}`}
           >
             <Icon
-              className={`size-5.5 ${active ? "text-background" : "text-couture-red"}`}
+              className="size-5.5"
               weight="regular"
               aria-hidden="true"
             />

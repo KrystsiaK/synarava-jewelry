@@ -20,6 +20,8 @@ These tokens live in CSS variables and should remain the only source of truth:
   - `--color-stone-beige`
   - `--color-charcoal`
   - `--color-couture-red`
+  - `--color-cta` — primary button (light `#a6192e`, dark `#c41e3a`)
+  - `--color-garnet` — primary button hover, hero cut and eyebrow (`#7f1424`)
   - `--color-muted-ink`
   - `--color-glass`
   - `--color-glass-strong`
@@ -27,7 +29,9 @@ These tokens live in CSS variables and should remain the only source of truth:
   - `--color-border-soft`
 - type
   - `--font-sans` — Hanken Grotesk variable (`latin`, `latin-ext`, `cyrillic-ext`), `display: swap`
-  - `--font-serif` — Playfair Display variable normal+italic (`latin`, `latin-ext`, `cyrillic`), `display: swap`
+  - `--font-serif` — Newsreader variable normal+italic with optical sizes (`latin`, `latin-ext`), `display: swap`.
+    Display titles use weight 300 (`.type-display`)
+  - `html:lang(ru)` switches `--font-serif` to Cormorant Garamond: Newsreader has no Cyrillic. Not preloaded
   - `--font-mono`
   - `--font-size-label-caps`
   - `--font-size-label-mono`
@@ -38,7 +42,7 @@ These tokens live in CSS variables and should remain the only source of truth:
 Root layout (`app/layout.tsx`) owns `next/font` loading. Prefer the variable
 files over static weight lists so LCP does not pull one file per weight×style.
 Hanken has no basic `cyrillic` subset on Google Fonts — only `cyrillic-ext` —
-so Russian body copy may still fall back for some glyphs; Playfair covers
+so Russian body copy may still fall back for some glyphs; Cormorant covers
 display Cyrillic.
 - layout
   - `--spacing-page-x-mobile`

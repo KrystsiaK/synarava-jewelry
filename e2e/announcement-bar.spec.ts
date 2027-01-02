@@ -52,7 +52,6 @@ test.describe("announcement marquee (storefront)", () => {
         const heroEl = document.querySelector('[data-component="HeroSection"]');
         const media = heroEl?.querySelector(".home-hero-media") as HTMLElement | null;
         const copy = document.querySelector("[data-home-hero-copy]");
-        const invite = document.querySelector("[data-home-scroll-invite]");
         const nav = document.querySelector("header.artifact-nav");
         const main = document.querySelector("#main-content");
         if (!banner || !heroEl || !nav || !main) return { error: "missing" as const };
@@ -61,7 +60,6 @@ test.describe("announcement marquee (storefront)", () => {
         const navBox = nav.getBoundingClientRect();
         const mediaBox = media?.getBoundingClientRect() ?? null;
         const copyBox = copy?.getBoundingClientRect() ?? null;
-        const inviteBox = invite?.getBoundingClientRect() ?? null;
         const overlaps = (a: DOMRect, c: DOMRect) =>
           a.height > 0 &&
           c.height > 0 &&
@@ -80,9 +78,6 @@ test.describe("announcement marquee (storefront)", () => {
           bannerIsMainChild: banner.parentElement === main,
           overlapsHeader: overlaps(b, navBox),
           copyOverlapsBanner: copyBox ? overlaps(copyBox, b) : false,
-          inviteOverlapsBanner: inviteBox ? overlaps(inviteBox, b) : false,
-          copyOverlapsInvite:
-            copyBox && inviteBox ? overlaps(copyBox, inviteBox) : false,
           fontSize: parseFloat(getComputedStyle(banner).fontSize),
           height: parseFloat(getComputedStyle(banner).height),
           fontWeight: getComputedStyle(banner).fontWeight,
@@ -98,8 +93,6 @@ test.describe("announcement marquee (storefront)", () => {
       expect(geometry.heroBottom).toBeLessThanOrEqual(geometry.viewportHeight + 1);
       expect(geometry.overlapsHeader).toBe(false);
       expect(geometry.copyOverlapsBanner).toBe(false);
-      expect(geometry.inviteOverlapsBanner).toBe(false);
-      expect(geometry.copyOverlapsInvite).toBe(false);
       if (geometry.mediaTop != null) {
         expect(geometry.mediaTop).toBeGreaterThanOrEqual(geometry.navBottom - 1);
       }
