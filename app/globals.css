@@ -6178,6 +6178,17 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
   margin-top: 0;
 }
 
+/* Clear the shared-page sticky locale band and section tabs on hash scroll. */
+#shared-header,
+.adm-section-scroll {
+  scroll-margin-top: calc(
+    var(--adm-product-workspace-sticky-height, 0px)
+    + var(--adm-locale-workspace-sticky-height, 4.75rem)
+    + var(--adm-product-section-tabs-sticky-height, 3.25rem)
+    + 0.5rem
+  );
+}
+
 /* Ordered list — compact drag rows. */
 .adm-ordered-list {
   display: grid;

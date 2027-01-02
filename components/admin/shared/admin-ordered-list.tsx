@@ -63,6 +63,11 @@ function createRowId(): string {
   return `row-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** First-render ids must match on the server and in the browser. */
+function firstRenderRowId(prefix: string, index: number): string {
+  return `${prefix}-${index}`;
+}
+
 function summaryLabel(title: ReactNode): string {
   return typeof title === "string" || typeof title === "number" ? String(title) : "row";
 }
@@ -292,14 +297,23 @@ export function AdminOrderedList<T>({
     || (typeof window !== "undefined"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const liveId = useId();
+  const rowIdPrefix = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const slotsRef = useRef<Slot<T>[]>([]);
   const pendingFocusId = useRef<string | null>(null);
   const [slots, setSlots] = useState<Slot<T>[]>(() =>
-    items.map((item) => ({ id: createRowId(), item })),
+    items.map((item, index) => ({ id: firstRenderRowId(rowIdPrefix, index), item })),
   );
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => {
+    const index = items.findIndex((item, itemIndex) => getError?.(item, itemIndex));
+    return index >= 0 ? firstRenderRowId(rowIdPrefix, index) : null;
+  });
+  const [openedErrorKey, setOpenedErrorKey] = useState(() =>
+    items.flatMap((item, index) =>
+      getError?.(item, index) ? [firstRenderRowId(rowIdPrefix, index)] : [],
+    ).join("\0"),
+  );
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [formEpoch, setFormEpoch] = useState(0);
@@ -313,9 +327,16 @@ export function AdminOrderedList<T>({
           id: slots[index]?.id ?? `pending-${index}`,
           item,
         }));
-  const errorIndex = items.findIndex((item, index) => getError?.(item, index));
-  const errorId = errorIndex >= 0 ? displaySlots[errorIndex]?.id : undefined;
-  const shownOpenId = errorId ?? openId;
+  const errorIds = displaySlots.flatMap((slot, index) =>
+    getError?.(slot.item, index) ? [slot.id] : [],
+  );
+  const errorKey = errorIds.join("\0");
+  if (errorKey !== openedErrorKey) {
+    const previous = new Set(openedErrorKey.split("\0").filter(Boolean));
+    const appeared = errorIds.find((id) => !previous.has(id));
+    setOpenedErrorKey(errorKey);
+    if (appeared) setOpenId(appeared);
+  }
 
   useEffect(() => {
     slotsRef.current = displaySlots;
@@ -513,7 +534,7 @@ export function AdminOrderedList<T>({
             slot={slot}
             index={index}
             total={displaySlots.length}
-            open={shownOpenId === slot.id}
+            open={openId === slot.id}
             dragging={draggingId === slot.id}
             inlineControl={inlineControl}
             canMoveUp={index > 0}

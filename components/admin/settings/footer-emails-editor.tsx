@@ -39,7 +39,7 @@ export function FooterEmailsEditor({ initialEmails, embedded = false }: FooterEm
   });
 
   return (
-    <section id="copy-footer-emails" className={embedded ? "grid gap-4 scroll-mt-24" : "adm-panel grid gap-4 p-5 md:p-6 scroll-mt-24"}>
+    <section id="copy-footer-emails" className={embedded ? "grid gap-4 adm-section-scroll" : "adm-panel grid gap-4 p-5 md:p-6 adm-section-scroll"}>
       <div>
         <p className="adm-section-tag">Footer — contact emails</p>
         <p className="mt-1 text-xs" style={{ color: "var(--adm-muted)" }}>

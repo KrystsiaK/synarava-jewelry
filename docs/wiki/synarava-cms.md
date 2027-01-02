@@ -602,8 +602,10 @@ import { AdminOrderedList, AdminSelectField } from "@/components/synarava-cms";
   remounts its fields so controlled values stay on the controls.
 - Home Featured collections, Collections index, Material lexicon (the row is the
   panel), and product pairings all use this list. Pairings save the whole order
-  with `reorderProductPairingsAction`. Incomplete material rows open and show a
-  red mark when closed.
+  with `reorderProductPairingsAction`. Incomplete material rows open once when
+  the error appears or the save is refused; the owner can then open and close
+  any row, and the red mark stays on a closed row. First-render row ids are
+  `useId()` plus the index.
 
 ### Long text (legacy)
 

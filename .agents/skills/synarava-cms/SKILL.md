@@ -87,7 +87,7 @@ When the user says **общий компонент**, **shared control**, or **l
 | Custom labeled block | `AdminFieldShell` + control |
 | Home section on/off | Keep existing **switch** UI — not checkbox |
 
-Material lexicon rows: `AdminOrderedList` (the row is the panel; summary shows name / category; incomplete rows mark an error).
+Material lexicon rows: `AdminOrderedList` (the row is the panel; summary shows name / category; an error opens the row once, and the red mark stays when the row is closed).
 
 ## Migration / “apply shared control” workflow
 

@@ -1,6 +1,8 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdminOrderedList, AdminSelectField } from "@/components/synarava-cms";
@@ -355,6 +357,65 @@ describe("AdminOrderedList", () => {
     await user.click(screen.getByRole("button", { name: "Open ok" }));
     expect(emptyOpen.closest("[data-row-id]")).toHaveAttribute("data-error", "true");
     expect(within(emptyOpen.closest("[data-row-id]") as HTMLElement).getByLabelText("Has an error")).toBeInTheDocument();
+  });
+
+  it("lets the owner open and close any row after two errors appear", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        getError={() => true}
+        initial={[
+          { id: "a", value: "a" },
+          { id: "b", value: "b" },
+        ]}
+      />,
+    );
+    const row1 = screen.getByRole("button", { name: "Open a" });
+    const row2 = screen.getByRole("button", { name: "Open b" });
+    await user.click(row2);
+    expect(row2).toHaveAttribute("aria-expanded", "true");
+    expect(row1).toHaveAttribute("aria-expanded", "false");
+    await user.click(row2);
+    expect(row1).toHaveAttribute("aria-expanded", "false");
+    expect(row2).toHaveAttribute("aria-expanded", "false");
+    expect(row1.closest("[data-row-id]")).toHaveAttribute("data-error", "true");
+    expect(row2.closest("[data-row-id]")).toHaveAttribute("data-error", "true");
+    expect(within(row1.closest("[data-row-id]") as HTMLElement).getByLabelText("Has an error")).toBeInTheDocument();
+    expect(within(row2.closest("[data-row-id]") as HTMLElement).getByLabelText("Has an error")).toBeInTheDocument();
+  });
+
+  it("hydrates the first render without a console error", async () => {
+    const list = (
+      <AdminOrderedList
+        label="Slots"
+        items={[
+          { id: "a", value: "a" },
+          { id: "b", value: "b" },
+        ]}
+        onChange={() => {}}
+        getKey={(item) => item.id}
+        getSummary={(item) => ({ title: item.value })}
+        renderItem={(item) => <span>{item.value}</span>}
+      />
+    );
+    const html = renderToString(list);
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = html;
+    const errors: unknown[][] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args);
+    });
+    const onRecoverableError = vi.fn();
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      root = await act(async () => hydrateRoot(host, list, { onRecoverableError }));
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(errors).toEqual([]);
+    } finally {
+      spy.mockRestore();
+      act(() => root?.unmount());
+      host.remove();
+    }
   });
 
   it("restores controlled field values after the parent form resets", async () => {
