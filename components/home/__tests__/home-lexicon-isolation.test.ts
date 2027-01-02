@@ -31,7 +31,7 @@ describe("HomePage material lexicon isolation", () => {
     expect(source).toContain("MATERIAL_LAB_MOBILE_SPRING");
     expect(source).toMatch(/const progress = reduceMotion \? rawTrackProgress : smoothProgress/);
     expect(source).not.toMatch(/reduceMotion \|\| !isDesktop \? rawTrackProgress/);
-    expect(source).toContain("data-home-scroll-invite");
+    expect(source).toContain("data-lexicon-scroll-invite");
     expect(source).toContain("data-lexicon-mobile-progress");
     expect(source).not.toMatch(/scaleX:\s*mobileProgressScale/);
   });

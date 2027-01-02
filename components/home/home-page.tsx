@@ -14,7 +14,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 import type { MotionValue } from "motion/react";
-import type { ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ease } from "@/lib/animation";
@@ -388,7 +388,7 @@ function HeroSection({
     [0, 1],
     reduceMotion
       ? ["translate3d(0,0,0) scale(1)", "translate3d(0,0,0) scale(1)"]
-      : ["translate3d(0,0,0) scale(1.035)", "translate3d(0,32px,0) scale(0.97)"],
+      : ["translate3d(0,0,0) scale(1)", "translate3d(0,24px,0) scale(1.04)"],
   );
   const textOpacity = useTransform(progress, [0, 0.66], [1, 0]);
   const textTransform = useTransform(
@@ -402,16 +402,9 @@ function HeroSection({
   return (
     <section data-component="HeroSection"
       ref={containerRef}
-      /* Viewport-budget hero: exact height (not min) so short viewports cannot
-         grow past the fold; leaves room for sticky nav (layout marquee sits above). */
-      className="home-hero relative flex h-[calc(100svh-var(--artifact-nav-height))] w-full items-end overflow-x-clip overflow-y-hidden bg-transparent px-5 pb-16 pt-20 md:px-[4vw] md:pb-20 md:pt-24"
+      className="home-hero"
     >
-      <motion.div
-        className="absolute -right-[9%] top-[4.5rem] z-0 h-[min(75svh,calc(100%-4.5rem))] w-[96%] overflow-hidden transform-gpu [backface-visibility:hidden] md:-right-[2%] md:top-[5.5rem] md:h-[min(86vh,calc(100%-5.5rem))] md:w-[72%]"
-        style={{
-          clipPath: "polygon(13% 4%, 93% 0, 100% 84%, 78% 100%, 0 91%, 5% 23%)",
-        }}
-      >
+      <div className="home-hero__media">
         <motion.div className="relative h-full w-full transform-gpu [backface-visibility:hidden]" style={{ transform: mediaTransform }}>
           {activeVideoSrc ? (
             <PerformanceVideo
@@ -438,83 +431,44 @@ function HeroSection({
               alt={heroImageAlt?.trim() ?? ""}
               fill
               preload
-              sizes="100vw"
-              className="home-hero-media h-full w-full object-cover"
+              /* Wider than the box: the photo is zoomed to the jewellery. */
+              sizes="(min-width: 920px) 90vw, 160vw"
+              className="home-hero-media object-cover"
               aria-hidden={heroImageAlt?.trim() ? undefined : true}
             />
           ) : null}
         </motion.div>
+      </div>
+      <span className="home-hero__blade" aria-hidden="true" />
 
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(8,8,10,0.1)_20%,transparent_48%,rgba(8,8,10,0.65)_100%)]" />
-        <div className="pointer-events-none absolute inset-[5%] border border-linen/20 [clip-path:polygon(7%_0,100%_0,100%_82%,78%_100%,0_89%,0_21%)]" />
-        <div className="pointer-events-none absolute -bottom-[14%] left-[23%] h-[46%] w-[18%] -rotate-[18deg] border-x border-linen/15 bg-linen/[0.035] backdrop-blur-[2px]" aria-hidden="true" />
-      </motion.div>
-
-      {/* Positioned against the section, not the media div above — that div's
-          diagonal clip-path excludes its own bottom-right corner, which would
-          clip this button's default placement there. */}
+      {/* Outside the media box: its clip-path would cut the button. */}
       {activeVideoSrc ? (
-        <VideoPlaybackButton isPlaying={isPlaying} onToggle={toggle} className="absolute bottom-6 right-6 z-20 grid size-11 place-items-center border border-white/35 bg-black/45 text-white transition-colors hover:bg-black/70 md:bottom-10 md:right-[6%]" />
+        <VideoPlaybackButton isPlaying={isPlaying} onToggle={toggle} className="absolute right-4 top-4 z-20 grid size-11 place-items-center border border-white/35 bg-black/45 text-white transition-colors hover:bg-black/70 min-[920px]:bottom-10 min-[920px]:right-[6%] min-[920px]:top-auto" />
       ) : null}
-
-      <div className="home-hero-fade pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[58%]" aria-hidden="true" />
 
       <motion.div
         data-home-hero-copy
-        className="relative z-10 w-full transform-gpu pb-14 [backface-visibility:hidden] md:pb-16 md:pl-[4vw]"
+        className="home-hero__copy"
         style={{ opacity: textOpacity, transform: textTransform }}
       >
-        <div className="mb-5 flex items-center gap-4 md:mb-7">
-          <span className="h-px w-10 bg-couture-red" aria-hidden="true" />
-          {eyebrow ? (
-            <p className="font-sans text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-linen/75">
-              {eyebrow}
-            </p>
-          ) : null}
-        </div>
-
+        {eyebrow ? <p className="home-hero__eyebrow">{eyebrow}</p> : null}
         {title ? (
           <DisplayHeading
             text={title}
-            className="max-w-[9ch] text-balance text-[clamp(3.4rem,9vw,6rem)] uppercase leading-[0.86] tracking-[-0.035em] text-linen"
+            className="home-hero__title"
+            /* Sizes the title by its longest word before hydration, so it never crosses the photo. */
+            style={{ "--hero-word": Math.max(7, ...title.split(/\s+/).map((word) => word.length)) } as CSSProperties}
           />
         ) : null}
-
-        {excerpt ? (
-          <RichText
-            content={excerpt}
-            className="mt-6 max-w-[31rem] text-pretty font-sans text-sm font-medium leading-relaxed text-stone-beige md:mt-8 md:text-base"
-          />
-        ) : null}
-
+        {excerpt ? <RichText content={excerpt} className="home-hero__text" /> : null}
         {resolvedCtaHref && ctaLabel ? (
-          <div className="mt-7 pl-8 sm:pl-14 md:mt-9">
+          <div className="home-hero__cta">
             <PrimaryCtaButton href={resolvedCtaHref}>
               {ctaLabel}
             </PrimaryCtaButton>
           </div>
         ) : null}
       </motion.div>
-
-      {/*
-        First-screen rail: fills the viewport-budget hero so the invite sits
-        above the in-flow marquee (not on a taller-than-viewport absolute rail).
-      */}
-      {!reduceMotion ? (
-        <div
-          className="pointer-events-none absolute inset-0 z-20 min-[920px]:hidden"
-          aria-hidden="true"
-        >
-          <div
-            data-home-scroll-invite
-            className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center"
-          >
-            <span className="home-scroll-invite__capsule">
-              <span className="home-scroll-invite__thumb" />
-            </span>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -587,8 +541,8 @@ function ArchiveRecord({
           text={item.title}
           className={
             mirror
-              ? "mb-8 text-5xl uppercase leading-[1.08] tracking-tighter text-right text-linen md:text-7xl"
-              : "mb-8 text-5xl uppercase leading-[1.08] tracking-tighter text-linen md:text-7xl"
+              ? "mb-8 text-5xl leading-[1.08] tracking-tighter text-right text-linen md:text-7xl"
+              : "mb-8 text-5xl leading-[1.08] tracking-tighter text-linen md:text-7xl"
           }
         />
         <div
@@ -762,7 +716,7 @@ function EditShowcase({
               as="h2"
               id="edit-showcase-title"
               text={title || defaults.title}
-              className="max-w-[8ch] text-balance text-[clamp(4rem,8vw,6rem)] font-medium uppercase leading-[0.82] tracking-[-0.04em] text-[#171513]"
+              className="max-w-[8ch] text-balance text-[clamp(4rem,8vw,6rem)] leading-[0.82] tracking-[-0.04em] text-[#171513]"
             />
           </div>
           <div className="flex items-end justify-between gap-6 md:col-span-4 md:pb-1">
@@ -793,7 +747,7 @@ function EditShowcase({
                 </div>
                 <div className="mt-4 grid gap-2 border-t border-[#171513]/25 pt-3 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 md:pt-4">
                   <div className="min-w-0">
-                    <h3 className="font-serif text-[clamp(1rem,1.45vw,1.3rem)] uppercase leading-[1.02] tracking-[-0.02em] text-[#171513]">
+                    <h3 className="font-serif text-[clamp(1rem,1.45vw,1.3rem)] leading-[1.02] tracking-[-0.02em] text-[#171513]">
                       {formatDisplayTitle(product.title)}
                     </h3>
                     {kind ? <p className="mt-2 line-clamp-1 font-sans text-[0.55rem] font-bold uppercase tracking-[0.15em] text-[#746c63]">{kind}</p> : null}
@@ -960,7 +914,7 @@ function MaterialPlate({
               <DisplayHeading
                 as="h3"
                 text={material.name}
-                className="mb-4 max-w-[11ch] text-balance text-[clamp(1.85rem,7.5vw,3.4rem)] font-bold uppercase leading-[1.08] tracking-[-0.03em] text-linen md:mb-0 md:max-w-[9ch] md:text-[clamp(2.8rem,6vw,5.8rem)] md:leading-[0.84] md:tracking-[-0.035em]"
+                className="mb-4 max-w-[11ch] text-balance text-[clamp(1.85rem,7.5vw,3.4rem)] leading-[1.08] tracking-[-0.03em] text-linen md:mb-0 md:max-w-[9ch] md:text-[clamp(2.8rem,6vw,5.8rem)] md:leading-[0.84] md:tracking-[-0.035em]"
               />
             </div>
             <RichText
@@ -1154,7 +1108,7 @@ function MaterialLab({ materials: rawMaterials, eyebrow, title, noteLabel }: { m
                 as="h2"
                 id="lexicon-title"
                 text={title?.trim() || "Lexicon"}
-                className="text-[clamp(1.85rem,8vw,4.5rem)] font-bold uppercase leading-none tracking-[-0.035em] text-linen md:text-[clamp(2rem,4.5vw,4.5rem)]"
+                className="text-[clamp(1.85rem,8vw,4.5rem)] leading-none tracking-[-0.035em] text-linen md:text-[clamp(2rem,4.5vw,4.5rem)]"
               />
             </div>
             <div className="hidden items-center gap-3 pt-2 font-sans text-[0.58rem] font-bold uppercase tracking-[0.2em] text-stone-beige/60 min-[920px]:flex">
@@ -1270,7 +1224,7 @@ function ManifestoQuote({ quote, label, attribution }: { quote?: string; label?:
               {t("home.manifesto.quoteBefore")}
               <br />
               {t("home.manifesto.quoteBridge")}{" "}
-              <span className="font-bold uppercase tracking-tighter text-couture-red not-italic">
+              <span className="text-couture-red">
                 {t("home.manifesto.quoteEmphasis")}
               </span>
               <br />
@@ -1382,7 +1336,7 @@ function CompactFinalCTA({
             <DisplayHeading
               as="h2"
               text={resolvedTitle}
-              className="mt-5 max-w-[10ch] text-balance text-[clamp(3rem,14vw,4.5rem)] font-bold leading-[0.88] tracking-[-0.04em] text-linen"
+              className="mt-5 max-w-[10ch] text-balance text-[clamp(3rem,14vw,4.5rem)] leading-[0.88] tracking-[-0.04em] text-linen"
             />
             <div className="mt-8 flex flex-wrap items-center gap-6">
               <ArtifactLink
@@ -1611,7 +1565,7 @@ function DesktopFinalCTA({
           <DisplayHeading
             as="h2"
             text={resolvedTitle}
-            className="max-w-[10ch] text-balance text-[clamp(3.2rem,7.3vw,6rem)] font-bold leading-[0.88] tracking-[-0.035em] text-linen"
+            className="max-w-[10ch] text-balance text-[clamp(3.2rem,7.3vw,6rem)] leading-[0.88] tracking-[-0.035em] text-linen"
           />
 
           <div className="mt-9 flex flex-wrap items-center gap-6 md:mt-12">
@@ -1770,14 +1724,6 @@ export function HomePage({
     <main
       className="home-experience relative min-h-screen overflow-x-clip text-linen selection:bg-couture-red selection:text-white"
     >
-      {/* Fixed Technical Serials in margins */}
-      <div data-home-fixed-rail="left" className="fixed top-1/4 left-10 z-40 font-sans text-[10px] tracking-[0.2em] text-stone-beige/60 select-none pointer-events-none hidden min-[1440px]:block" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
-        REF_ID // 001-SYN ⧫ 53.90° N, 27.56° E
-      </div>
-      <div data-home-fixed-rail="right" className="fixed bottom-20 right-10 z-40 font-sans text-[10px] tracking-[0.2em] text-couture-red select-none pointer-events-none hidden min-[1440px]:block rotate-180" style={{ writingMode: "vertical-rl" }} aria-hidden="true">
-        ✧ DOC.VER 9.4.1 // SECURE_ARCHIVE
-      </div>
-
       {visibility.hero ? <HeroSection
         heroVideoSrc={resolvedHeroVideoSrc}
         heroImage={content?.heroImage}

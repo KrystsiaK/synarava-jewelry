@@ -11,7 +11,7 @@ describe("ArtifactButton", () => {
   it("applies primary variant by default", () => {
     render(<ArtifactButton>Explore</ArtifactButton>);
     const btn = screen.getByRole("button");
-    expect(btn).toHaveClass("bg-[#7f1424]");
+    expect(btn).toHaveClass("bg-cta");
     expect(btn).toHaveClass("!text-white");
   });
 
@@ -78,7 +78,7 @@ describe("ArtifactLink", () => {
 
   it("applies primary variant by default", () => {
     render(<ArtifactLink href="/shop">Shop</ArtifactLink>);
-    expect(screen.getByRole("link")).toHaveClass("bg-[#7f1424]");
+    expect(screen.getByRole("link")).toHaveClass("bg-cta");
     expect(screen.getByRole("link")).toHaveClass("!text-white");
   });
 

@@ -93,7 +93,7 @@ export function ShopHero({
         <DisplayHeading
           text={title}
           accentClassName="font-light italic text-couture-red"
-          className="max-w-[9ch] text-balance text-[clamp(3.6rem,8vw,6rem)] uppercase leading-[0.84] tracking-[-0.035em] text-foreground"
+          className="max-w-[9ch] text-balance text-[clamp(3.6rem,8vw,6rem)] leading-[0.84] tracking-[-0.035em] text-foreground"
         />
 
         <RichText

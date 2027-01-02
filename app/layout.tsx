@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { getRequestLocale, getServerTranslations } from "@/lib/i18n/server";
 import { getPublishedStorefrontLocales } from "@/lib/i18n/storefront-locale-cache";
-import { Cormorant_Garamond, Hanken_Grotesk } from "next/font/google";
+import { Cormorant_Garamond, Hanken_Grotesk, Newsreader } from "next/font/google";
 import { MotionConfig } from "motion/react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -43,7 +43,9 @@ import {
 import "./globals.css";
 
 // Variable files + explicit subsets: RU/IE need cyrillic & latin-ext.
-// Both families are self-hosted by next/font, so browsers never call Google.
+// Headings are Newsreader, text is Hanken Grotesk. Newsreader has no Cyrillic, so
+// Russian headings use Cormorant (see html:lang(ru) in globals.css); nobody else downloads it.
+// All families are self-hosted by next/font, so browsers never call Google.
 // https://nextjs.org/docs/app/api-reference/components/font
 const sans = Hanken_Grotesk({
   variable: "--font-hanken",
@@ -51,10 +53,19 @@ const sans = Hanken_Grotesk({
   display: "swap",
 });
 
-const serif = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
+const serif = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
   display: "swap",
+  style: ["normal", "italic"],
+});
+
+const serifCyrillic = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
+  preload: false,
   style: ["normal", "italic"],
 });
 
@@ -175,7 +186,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${sans.variable} ${serif.variable}`}
+      className={`${sans.variable} ${serif.variable} ${serifCyrillic.variable}`}
       data-scroll-behavior="smooth"
       data-theme-preference={themePreference}
       data-theme="light"

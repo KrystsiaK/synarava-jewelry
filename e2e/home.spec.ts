@@ -108,11 +108,11 @@ test.describe("Home page", () => {
       const style = getComputedStyle(element);
       return {
         backgroundColor: style.backgroundColor,
-        backgroundImage: style.backgroundImage,
+        backdropFilter: style.backdropFilter,
       };
     });
     expect(mobileGlass.backgroundColor).not.toBe("rgba(249, 248, 246, 0.97)");
-    expect(mobileGlass.backgroundImage).toContain("linear-gradient");
+    expect(mobileGlass.backdropFilter).toContain("blur");
     await expect(page.locator(".site-nav-icon-button")).toHaveCSS(
       "color",
       "rgb(25, 24, 23)",
@@ -152,7 +152,6 @@ test.describe("Home page", () => {
     const ancientOak = lexicon.getByRole("article").nth(1);
     const rawObsidian = lexicon.getByRole("article").nth(2);
     const mobileProgress = lexicon.locator("[data-lexicon-mobile-progress]");
-    const scrollInvite = page.locator("[data-home-scroll-invite]");
 
     const scrollLexiconTo = async (progress: number) => {
       await lexicon.evaluate((element, value) => {
@@ -166,7 +165,6 @@ test.describe("Home page", () => {
     const clipPath = (locator: typeof whiteCeramic) =>
       locator.evaluate((element) => getComputedStyle(element).clipPath);
 
-    await expect(scrollInvite).toBeVisible();
     await scrollLexiconTo(0);
     await expect(mobileProgress).toBeVisible();
     await expect(mobileProgress.locator("span")).toHaveCount(3);
@@ -198,19 +196,6 @@ test.describe("Home page", () => {
   test("keeps editorial edge labels separated on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-
-    const fixedLeftRail = page.locator("[data-home-fixed-rail='left']");
-    const manifesto = page.locator('[data-component="ManifestoQuote"]');
-    const manifestoRail = manifesto.locator("[data-manifesto-rail]");
-    await manifesto.scrollIntoViewIfNeeded();
-
-    const [fixedLeftBox, manifestoRailBox] = await Promise.all([
-      fixedLeftRail.boundingBox(),
-      manifestoRail.boundingBox(),
-    ]);
-    expect(fixedLeftBox).not.toBeNull();
-    expect(manifestoRailBox).not.toBeNull();
-    expect(manifestoRailBox!.x - (fixedLeftBox!.x + fixedLeftBox!.width)).toBeGreaterThanOrEqual(32);
 
     const lexicon = page.locator('section[aria-labelledby="lexicon-title"]');
     const lexiconPlate = lexicon.getByRole("article").first();

@@ -40,9 +40,6 @@ describe("announcement marquee stacking guard", () => {
   });
 
   it("uses viewport-budget hero height without announcement subtraction", () => {
-    expect(pageSource).toContain(
-      "h-[calc(100svh-var(--artifact-nav-height))]",
-    );
     expect(pageSource).not.toContain("--announcement-marquee-height");
     // Shared --first-screen-height: nav-only by default; marquee subtracts via :has.
     expect(cssSource).toContain("--first-screen-height: calc(100svh - var(--artifact-nav-height))");
@@ -51,7 +48,7 @@ describe("announcement marquee stacking guard", () => {
       /#main-content:has\(>\s*\.announcement-marquee\)\s*\{[^}]*--first-screen-height:/s,
     );
     expect(cssSource).toMatch(
-      /#main-content:has\(>\s*\.announcement-marquee\)\s*\.home-hero\s*\{[^}]*height:\s*var\(--first-screen-height\)/s,
+      /\.home-hero\s*\{[^}]*min-height:\s*var\(--first-screen-height\)/s,
     );
     expect(pageSource).not.toMatch(/min-h-\[108svh\]/);
     expect(pageSource).not.toMatch(/md:min-h-\[112vh\]/);
