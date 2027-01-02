@@ -214,34 +214,37 @@ export async function deleteProductPairingAction(
   }
 }
 
-export async function reorderProductPairingAction(
+const pairingOrderSchema = z.array(idSchema).max(64);
+
+export async function reorderProductPairingsAction(
   productId: string,
-  pairingId: string,
-  direction: "up" | "down",
+  orderedIds: string[],
 ): Promise<ProductPairingActionState> {
   await requireAdminSession("/admin/products");
   try {
     const ownerId = idSchema.parse(productId);
-    const id = idSchema.parse(pairingId);
+    const ids = pairingOrderSchema.parse(orderedIds);
+    if (new Set(ids).size !== ids.length) {
+      return { error: "Pairing order has a duplicate id." };
+    }
     const rows = await db.productPairing.findMany({
       where: { baseProductId: ownerId },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      select: { id: true, sortOrder: true, addonProductId: true },
+      select: { id: true, addonProductId: true },
     });
-    const index = rows.findIndex((row) => row.id === id);
-    if (index < 0) return { error: "Pairing not found on this base product." };
-    const swapWith = direction === "up" ? index - 1 : index + 1;
-    if (swapWith < 0 || swapWith >= rows.length) {
-      return { pairings: await loadAdminPairings(ownerId) };
+    const currentIds = new Set(rows.map((row) => row.id));
+    const sameSet =
+      ids.length === rows.length && ids.every((id) => currentIds.has(id));
+    if (!sameSet) {
+      return { error: "Pairing ids must be exactly this product's pairs." };
     }
-    const left = rows[index];
-    const right = rows[swapWith];
-    await db.$transaction([
-      db.productPairing.update({ where: { id: left.id }, data: { sortOrder: right.sortOrder } }),
-      db.productPairing.update({ where: { id: right.id }, data: { sortOrder: left.sortOrder } }),
-    ]);
+    await db.$transaction(
+      ids.map((id, index) =>
+        db.productPairing.update({ where: { id }, data: { sortOrder: index } }),
+      ),
+    );
     return finish(
-      [ownerId, left.addonProductId, right.addonProductId],
+      [ownerId, ...rows.map((row) => row.addonProductId)],
       "Pairing order updated.",
     );
   } catch (error) {

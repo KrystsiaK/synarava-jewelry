@@ -76,7 +76,7 @@ When the user says **общий компонент**, **shared control**, or **l
 | Locale / problem / conflict glyph | `AdminSignalChip` |
 | Compact sort chips | `AdminSortChips` |
 | Status / workflow pill | `AdminStatusBadge` |
-| Ordered rows (up/down; DnD later) | `AdminOrderedList` |
+| Ordered rows (compact drag + open fields) | `AdminOrderedList` — grip drag, `onChange` once on drop, closed fields stay mounted; remount fields after a parent form reset |
 | Product / entity media gallery | `AdminMediaGallery` — add/move/remove/cover/alt by frame id; confirm via `AdminConfirmModal` |
 | Compact equal photo tiles | `AdminMediaTiles` — add/move/remove; matching Add tile; used by product pair photos |
 | Form-level error / success banner | `AdminAlert` — transparent wash, `--adm-danger-ink`. Not `AuthMessage` |
@@ -87,7 +87,7 @@ When the user says **общий компонент**, **shared control**, or **l
 | Custom labeled block | `AdminFieldShell` + control |
 | Home section on/off | Keep existing **switch** UI — not checkbox |
 
-Material lexicon rows: `AdminOrderedList` + nested `AdminCollapsiblePanel` (new rows `defaultOpen`, header shows index / name / category).
+Material lexicon rows: `AdminOrderedList` (the row is the panel; summary shows name / category; incomplete rows mark an error).
 
 ## Migration / “apply shared control” workflow
 

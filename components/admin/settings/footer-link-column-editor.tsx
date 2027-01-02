@@ -101,7 +101,7 @@ export function FooterLinkColumnEditor({
         label={listLabel}
         help={
           <AdminHelp>
-            Add or remove links, reorder with the arrows. Empty name falls back to the shipped default
+            Add or remove links, drag to reorder. Empty name falls back to the shipped default
             (placeholder) for built-in rows, or to the path/host for custom rows. Path is required
             {allowExternalHint ? "; absolute https:// URLs are allowed for external destinations." : "."}
           </AdminHelp>
@@ -109,10 +109,19 @@ export function FooterLinkColumnEditor({
         items={items}
         onChange={setItems}
         getKey={(item) => item.id}
+        getSummary={(item) => {
+          const messageKey = defaultLabelKeys[item.id];
+          const placeholder = messageKey
+            ? (labelPlaceholders[messageKey] ?? "")
+            : item.href || hrefPlaceholder;
+          const name = (labels[activeLocale]?.[item.id] ?? "").trim();
+          return { title: name || placeholder || hrefPlaceholder, detail: item.href };
+        }}
         minItems={minItems}
         maxItems={MAX_FOOTER_LINK_ITEMS}
         createItem={createItem}
         addLabel="Add link"
+        getError={(item) => !item.href.trim()}
         renderItem={(item, { index }) => {
           const localeTag = activeLocale.toUpperCase();
           const messageKey = defaultLabelKeys[item.id];

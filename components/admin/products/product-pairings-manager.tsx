@@ -10,7 +10,7 @@ import {
   deleteProductPairingAction,
   deleteProductPairingImageAction,
   listProductPairingsAction,
-  reorderProductPairingAction,
+  reorderProductPairingsAction,
   reorderProductPairingImageAction,
   searchPairingCandidatesAction,
   uploadProductPairingImageAction,
@@ -24,7 +24,6 @@ import {
   AdminHelp,
   AdminMediaTiles,
   AdminOrderedList,
-  AdminOrderedListItemActions,
   AdminTextControl,
 } from "@/components/synarava-cms";
 
@@ -191,29 +190,38 @@ export function ProductPairingsManager({
             label="Linked charms"
             items={pairings}
             getKey={(row) => row.id}
+            getSummary={(row) => ({
+              title: row.partner.name,
+              detail: partnerStatusLine(row.partner),
+              thumbnail: row.partner.imageUrl ? (
+                <Image
+                  src={row.partner.imageUrl}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="object-cover"
+                />
+              ) : undefined,
+            })}
             minItems={0}
-            showItemControls={false}
-            variant="card"
+            onRemoveItem={(row) => setPendingDelete(row)}
             onChange={(next) => {
-              const previousIds = pairings.map((row) => row.id);
-              const nextIds = next.map((row) => row.id);
+              const previous = pairings;
               setPairings(next);
-              const movedId = nextIds.find((id, index) => previousIds[index] !== id);
-              if (!movedId) return;
-              const prevIndex = previousIds.indexOf(movedId);
-              const nextIndex = nextIds.indexOf(movedId);
-              if (prevIndex < 0 || nextIndex < 0 || prevIndex === nextIndex) return;
               startTransition(async () => {
-                applyResult(
-                  await reorderProductPairingAction(
-                    productId,
-                    movedId,
-                    nextIndex < prevIndex ? "up" : "down",
-                  ),
+                const result = await reorderProductPairingsAction(
+                  productId,
+                  next.map((row) => row.id),
                 );
+                if (result.error) {
+                  setPairings(previous);
+                  setError(result.error);
+                  return;
+                }
+                applyResult(result);
               });
             }}
-            renderItem={(row, controls) => (
+            renderItem={(row) => (
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-bg-soft)]">
@@ -249,13 +257,6 @@ export function ProductPairingsManager({
                       </p>
                     ) : null}
                   </div>
-                  <AdminOrderedListItemActions
-                    controls={{
-                      ...controls,
-                      canRemove: true,
-                      remove: () => setPendingDelete(row),
-                    }}
-                  />
                 </div>
 
                 <div className="space-y-2">

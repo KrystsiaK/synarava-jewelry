@@ -234,7 +234,7 @@ describe("PageEditor", () => {
     expect(screen.getByRole("textbox", { name: "Material section title" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Material note label" })).toHaveValue("Material notes");
     expect(screen.getByRole("button", { name: "Add material" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Material 01/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Material 01" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Manifesto attribution" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Final CTA label" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Secondary CTA label" })).toBeInTheDocument();

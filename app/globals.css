@@ -6178,7 +6178,7 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
   margin-top: 0;
 }
 
-/* Ordered list — up/down strip; DnD can replace .adm-ordered-list__controls later. */
+/* Ordered list — compact drag rows. */
 .adm-ordered-list {
   display: grid;
   gap: 0.75rem;
@@ -6193,7 +6193,7 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
 
 .adm-ordered-list__rows {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -6201,104 +6201,234 @@ html[data-theme="light"] .adm-section-tab[aria-selected="true"] .adm-section-tab
 
 .adm-ordered-list__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--adm-border);
-  border-radius: 8px;
-  background: var(--adm-panel-elevated);
-}
-
-.adm-ordered-list__body {
   min-width: 0;
 }
 
-.adm-ordered-list__body .adm-field-unit {
-  margin: 0;
+.adm-ordered-list__card {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--adm-field);
+  border: 1px solid transparent;
 }
 
-.adm-ordered-list__controls {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding-top: 0.15rem;
+.adm-ordered-list__row[data-open="true"] .adm-ordered-list__card {
+  background: transparent;
+  border-color: var(--adm-border);
 }
 
-.adm-ordered-list__inline-controls {
-  display: inline-flex;
-  flex-direction: row;
+.adm-ordered-list__row[data-dragging="true"] .adm-ordered-list__card {
+  background: var(--adm-panel);
+  box-shadow: 0 10px 28px rgba(15, 15, 18, 0.16);
+  transform: scale(1.02);
+  z-index: 2;
+}
+
+.adm-ordered-list__line {
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
+  min-width: 0;
+  min-height: 50px;
 }
 
-.adm-ordered-list__controls .adm-ordered-list__inline-controls {
-  flex-direction: column;
-  gap: 0.25rem;
+.adm-ordered-list__grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 50px;
+  color: var(--adm-muted);
+  touch-action: none;
+  cursor: grab;
 }
 
-/* Collapse owns the row chrome — no double border / side strip. */
-.adm-ordered-list__row--solo {
-  display: block;
-  padding: 0;
-  border: none;
-  border-radius: 0;
+.adm-ordered-list__summary,
+.adm-ordered-list__caret-btn {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 50px;
+  padding: 0 0.75rem 0 0;
+  text-align: left;
+  color: inherit;
   background: transparent;
 }
 
-.adm-ordered-list__row--solo .adm-ordered-list__body {
-  min-width: 0;
-}
-
-/* Card variant — bordered rows even when solo (no side strip). Plain CSS only. */
-.adm-ordered-list--card {
-  position: relative;
-}
-
-.adm-ordered-list--card .adm-ordered-list__header {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.adm-ordered-list__caret-btn {
+  flex: none;
+  width: 44px;
+  justify-content: center;
   padding: 0;
-  margin: -1px;
+}
+
+.adm-ordered-list__thumb {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.adm-ordered-list--card .adm-ordered-list__rows {
-  gap: 0.75rem; /* 12px between pair cards */
-}
-
-.adm-ordered-list--card .adm-ordered-list__row,
-.adm-ordered-list--card .adm-ordered-list__row--solo {
-  display: block;
-  padding: 1rem;
-  border: 1px solid var(--adm-border);
-  border-radius: var(--adm-radius);
+  border-radius: 8px;
   background: var(--adm-panel);
 }
 
-/* Partner name — link look (global `a { text-decoration: none }` + no Tailwind `.underline` in admin CSS). */
-.adm-ordered-list--card .adm-pair-partner-link {
+.adm-ordered-list__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adm-ordered-list__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.adm-ordered-list__title {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-ordered-list__detail {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--adm-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-ordered-list__caret {
+  flex: none;
+  color: var(--adm-muted);
+}
+
+.adm-ordered-list__error-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  background: var(--adm-danger);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.adm-ordered-list__inline {
+  min-width: 0;
+  flex: 1;
+  padding: 0.35rem 0;
+}
+
+.adm-ordered-list__inline .adm-field-unit {
+  margin: 0;
+}
+
+.adm-ordered-list__fields {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.adm-ordered-list__fields-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0.85rem 0.85rem 44px;
+}
+
+.adm-ordered-list__fields-inner .adm-field-unit,
+.adm-ordered-list__fields-inner .adm-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.adm-ordered-list__fields[data-open="false"] {
+  grid-template-rows: 0fr;
+}
+
+.adm-ordered-list__fields[data-open="false"] .adm-ordered-list__fields-inner {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.adm-ordered-list__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.adm-ordered-list__push {
+  flex: 1 1 0.5rem;
+  min-width: 0.5rem;
+}
+
+.adm-ordered-list__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  border: 1px dashed var(--adm-border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--adm-ink);
+  font-weight: 600;
+}
+
+.adm-ordered-list .adm-pair-partner-link {
   color: var(--adm-ink);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.adm-ordered-list--card .adm-pair-partner-link:hover {
+.adm-ordered-list .adm-pair-partner-link:hover {
   color: var(--adm-accent);
 }
 
-.adm-ordered-list__collapse.adm-collapse-root .adm-collapse {
-  /* Keep overflow clip so closed 0fr panels do not leak height. */
-  overflow: clip;
+@media (prefers-reduced-motion: reduce) {
+  .adm-ordered-list__row[data-dragging="true"] .adm-ordered-list__card {
+    transform: none;
+  }
 }
 
-.adm-ordered-list__collapse .adm-collapse__body {
-  padding: 1.1rem 1rem 1.15rem;
+@media (max-width: 639px) {
+  .adm-ordered-list__grip,
+  .adm-ordered-list__caret-btn,
+  .adm-ordered-list__summary {
+    min-height: 44px;
+  }
+
+  .adm-ordered-list__add {
+    min-height: 48px;
+  }
+
+  .adm-ordered-list__actions {
+    gap: 0.35rem;
+  }
+
+  .adm-ordered-list__actions .adm-btn-secondary,
+  .adm-ordered-list__actions .adm-btn-danger {
+    min-height: 44px;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
 }
 
 .admin-terminal :focus-visible {

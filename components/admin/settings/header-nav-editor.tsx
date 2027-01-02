@@ -86,7 +86,7 @@ export function HeaderNavEditor({
         label="Main links"
         help={
           <AdminHelp>
-            Add or remove links, reorder with the arrows. Empty name falls back to the shipped default
+            Add or remove links, drag to reorder. Empty name falls back to the shipped default
             (shown as placeholder) for the built-in Home / Shop / Collections / About rows, or to the
             path for custom rows. Path is required.
           </AdminHelp>
@@ -94,10 +94,28 @@ export function HeaderNavEditor({
         items={items}
         onChange={setItems}
         getKey={(item) => item.id}
+        getSummary={(item) => {
+          const placeholderKey =
+            item.id === "home"
+              ? "nav.home"
+              : item.id === "shop"
+                ? "nav.shop"
+                : item.id === "collections"
+                  ? "nav.collections"
+                  : item.id === "about"
+                    ? "nav.about"
+                    : "";
+          const placeholder = placeholderKey
+            ? (labelPlaceholders[placeholderKey] ?? labelPlaceholders[`nav.${item.id}`] ?? "")
+            : item.href || "/…";
+          const name = (labels[activeLocale]?.[item.id] ?? "").trim();
+          return { title: name || placeholder, detail: item.href };
+        }}
         minItems={MIN_HEADER_NAV_ITEMS}
         maxItems={MAX_HEADER_NAV_ITEMS}
         createItem={createItem}
         addLabel="Add link"
+        getError={(item) => !item.href.trim()}
         renderItem={(item, { index }) => {
           const localeTag = activeLocale.toUpperCase();
           const placeholderKey =

@@ -59,17 +59,22 @@ export function FooterEmailsEditor({ initialEmails, embedded = false }: FooterEm
         label="Contact emails"
         help={
           <AdminHelp>
-            Add multiple addresses if needed. Reorder with the arrows — the top address is the primary
+            Add multiple addresses if needed. Drag to reorder — the top address is the primary
             contact CTA target.
           </AdminHelp>
         }
         items={rows}
         onChange={setRows}
         getKey={(row) => row.id}
+        getSummary={(row, index) => ({
+          title: row.email.trim() || DEFAULT_FOOTER_CONTACT_EMAIL,
+          detail: index === 0 ? "Primary" : undefined,
+        })}
         minItems={MIN_FOOTER_CONTACT_EMAILS}
         maxItems={MAX_FOOTER_CONTACT_EMAILS}
         createItem={() => ({ id: createRowId(), email: "" })}
         addLabel="Add email"
+        inlineControl
         renderItem={(row, { index }) => (
           <AdminTextField
             label={index === 0 ? "Email (primary)" : "Email"}

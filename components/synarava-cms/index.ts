@@ -187,9 +187,8 @@ export {
 
 export {
   AdminOrderedList,
-  AdminOrderedListItemActions,
-  type AdminOrderedListItemControls,
   type AdminOrderedListProps,
+  type AdminOrderedListSummary,
 } from "@/components/admin/shared/admin-ordered-list";
 
 export {
